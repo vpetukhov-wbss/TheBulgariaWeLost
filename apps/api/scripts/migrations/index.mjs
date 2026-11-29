@@ -1,3 +1,4 @@
+import { advertisingMigration } from './016-advertising.mjs';
 import { archiveSearchMigration } from './015-archive-search.mjs';
 import { authFoundationMigration } from './001-auth-foundation.mjs';
 import { mediaUploadsMigration } from './002-media-uploads.mjs';
@@ -30,4 +31,5 @@ export const migrations = [
   storageAdminMigration,
   operationsMigration,
   archiveSearchMigration,
+  advertisingMigration,
 ];

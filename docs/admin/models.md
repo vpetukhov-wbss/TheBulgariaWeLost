@@ -85,9 +85,9 @@
 
 ## Реклама, настройки и табло
 
-- `AdvertiserSummary / AdvertiserDetail` включва `id, name, status, version` и в детайла `contact`. Рекламодател може да бъде деактивиран, което спира показването на кампаниите му.
-- `AdCampaignSummary / AdCampaignDetail` включва `id, advertiserId, placement, topicId?, episodeMaterialId?, startsAtUtc, endsAtUtc, reviewStatus, deliveryStatus, version`. Детайлът добавя `creative`, `approvedCreativeVersion?` и договорени сума и валута. `creative` съдържа `mediaAssetId, text, destinationUrl`. `reviewStatus` е `Draft, InReview, Approved, Stopped`. `deliveryStatus` се изчислява спрямо времето, одобрения банер и рекламодателя. Промяна на снимка или целеви адрес връща кампанията в `InReview` и преустановява показването до одобрение. Подаденият банер и датите са задължителни за одобрение. Кампанията се показва само в активния интервал и в одобрената позиция. [Модел за приходи](../monetization.md)
-- `AdDailyMetric` използва `dateUtc, campaignId, placement, impressions, clicks`. Един запис за ден, кампания и позиция.
+- `Advertiser` включва `id, name, contact, active, version`. Деактивирането спира доставянето на кампаниите му.
+- `Campaign` включва `id, name, advertiserId, placement, contextId?, startsAtUtc, endsAtUtc, reviewStatus, version` и незадължителен `creative` с `mediaAssetId, text, destinationUrl`. Позициите са `Home, Topic, Category, Episode`. Статусите са `Draft, InReview, Approved, Stopped`. Запис на одобрена кампания я връща в `InReview`. Банерът трябва да е обработено изображение с уредени права. Активният период и видимостта се проверяват при доставка. [Модел за приходи](../monetization.md)
+- `AdDailyMetric` връща `day, placement, impressions, clicks` за избраната кампания.
 - `SiteSettings / SiteSettingsInput` включва `siteName, supportContact, footerLinks[], socialLinks[], banners[], featuredMaterialIds[]`. Лентата има текст, видимост и връзка по избор. `SiteSettings` връща версия и време на последния запис. Връзките в лентите и долната част приемат вътрешен път или HTTPS. Социалните адреси се проверяват срещу домейните на съответната платформа. Публичният изглед проверява актуалната видимост на акцентите през Publishing. Данните за вход и тайните се управляват през инфраструктурната конфигурация.
 - `DashboardSummary` включва редакторски броячи `pendingMaterials, openCases, restrictedMedia`. За админ добавя `failedJobs, storageHealth, backupFreshness, activeCampaigns`. Картите връщат `measuredAtUtc` и дълбока връзка към филтриран списък.
 

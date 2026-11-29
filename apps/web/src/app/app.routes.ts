@@ -15,6 +15,12 @@ export const routes: Routes = [
   { path: 'archive/periods', data: { periods: true }, loadComponent: archivePage },
   { path: 'archive/:kind/:slug', loadComponent: archivePage },
   { path: 'archive/:kind', loadComponent: archivePage },
+  {
+    path: 'advertisers',
+    title: 'За рекламодатели',
+    loadComponent: () =>
+      import('./features/advertising/advertiser-info').then((m) => m.AdvertiserInfo),
+  },
   { path: 'login', data: { action: 'login' }, loadComponent: authPage },
   { path: 'register', data: { action: 'register' }, loadComponent: authPage },
   { path: 'forgot-password', data: { action: 'forgot' }, loadComponent: authPage },

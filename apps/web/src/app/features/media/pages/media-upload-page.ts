@@ -11,7 +11,7 @@ import {
 import type { ElementRef, OnDestroy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   NbAlertModule,
   NbButtonModule,
@@ -56,6 +56,9 @@ export class MediaUploadPage implements OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly media = inject(MediaUploadService);
   private destroyed = false;
+
+  protected readonly adUpload =
+    inject(ActivatedRoute).snapshot.queryParamMap.get('purpose') === 'advertisement-creative';
 
   protected readonly form = this.builder.nonNullable.group({
     alternativeText: [
@@ -105,10 +108,17 @@ export class MediaUploadPage implements OnDestroy {
       this.stage.set('idle');
       return;
     }
-    if (!supportedTypes.has(selected.type)) {
+    if (
+      !supportedTypes.has(selected.type) ||
+      (this.adUpload && selected.type === 'application/pdf')
+    ) {
       this.file.set(null);
       input.value = '';
-      this.fail('Поддържат се JPEG, PNG и PDF файлове.');
+      this.fail(
+        this.adUpload
+          ? 'Избери JPEG или PNG за рекламата.'
+          : 'Поддържат се JPEG, PNG и PDF файлове.',
+      );
       return;
     }
     if (selected.size <= 0 || selected.size > maxUploadBytes) {
@@ -141,7 +151,7 @@ export class MediaUploadPage implements OnDestroy {
       this.stage.set('creating-session');
       const session = await lastValueFrom(
         this.media
-          .createSession(selected, checksum, this.form.getRawValue())
+          .createSession(selected, checksum, this.form.getRawValue(), this.adUpload)
           .pipe(takeUntilDestroyed(this.destroyRef)),
       );
       if (this.destroyed) return;

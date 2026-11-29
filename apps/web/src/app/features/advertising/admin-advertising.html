@@ -1,0 +1,356 @@
+@if (editor) {
+  <a routerLink="/admin/advertising">Към реклами и спонсори</a>
+} @else {
+  <a routerLink="/admin">Към работния панел</a>
+}
+<h1>
+  {{
+    editor === 'advertiser'
+      ? 'Рекламодател'
+      : editor === 'campaign'
+        ? 'Кампания'
+        : 'Реклами и спонсори'
+  }}
+</h1>
+@if (error(); as text) {
+  <nb-alert status="danger" role="alert">{{ text }}</nb-alert>
+}
+@if (message(); as text) {
+  <p role="status">{{ text }}</p>
+}
+@if (!loaded()) {
+  @if (pending()) {
+    <p role="status">Зареждане…</p>
+  } @else {
+    <button nbButton type="button" (click)="load()">Опитай отново</button>
+  }
+} @else if (!editor) {
+  <div class="layout">
+    <nb-card>
+      <nb-card-header><h2>Кампании</h2></nb-card-header>
+      <nb-card-body>
+        @if (advertisers().length) {
+          <a nbButton outline routerLink="campaigns/new">Нова кампания</a>
+        }
+        <ul>
+          @for (item of campaigns(); track item.id) {
+            <li>
+              <a [routerLink]="['campaigns', item.id]">{{ item.name }}</a> ·
+              {{ positions[item.placement] }} · {{ stages[item.reviewStatus] }}
+            </li>
+          } @empty {
+            <li>Няма кампании.</li>
+          }
+        </ul>
+      </nb-card-body>
+    </nb-card>
+    <nb-card>
+      <nb-card-header><h2>Рекламодатели</h2></nb-card-header>
+      <nb-card-body>
+        <a nbButton outline routerLink="advertisers/new">Нов рекламодател</a>
+        <ul>
+          @for (item of advertisers(); track item.id) {
+            <li>
+              <a [routerLink]="['advertisers', item.id]">{{ item.name }}</a> ·
+              {{ item.active ? 'Активен' : 'Неактивен' }}
+            </li>
+          } @empty {
+            <li>Няма рекламодатели.</li>
+          }
+        </ul>
+      </nb-card-body>
+    </nb-card>
+  </div>
+} @else if (editor === 'advertiser') {
+  <nb-card
+    ><nb-card-body>
+      <form #details="ngForm" (ngSubmit)="saveAdvertiser()">
+        <label
+          >Име
+          <input
+            nbInput
+            fullWidth
+            name="name"
+            required
+            maxlength="160"
+            [ngModel]="advertiser().name"
+            (ngModelChange)="patchAdvertiser({ name: $event })"
+        /></label>
+        <label
+          >Контакт
+          <input
+            nbInput
+            fullWidth
+            name="contact"
+            required
+            maxlength="320"
+            [ngModel]="advertiser().contact"
+            (ngModelChange)="patchAdvertiser({ contact: $event })"
+        /></label>
+        <label class="check"
+          ><input
+            type="checkbox"
+            name="active"
+            [ngModel]="advertiser().active"
+            (ngModelChange)="patchAdvertiser({ active: $event })"
+          />
+          Активен рекламодател</label
+        >
+        <button nbButton status="primary" type="submit" [disabled]="pending() || details.invalid">
+          Запази рекламодателя
+        </button>
+      </form>
+    </nb-card-body></nb-card
+  >
+} @else {
+  @let draft = campaign();
+  @let current = selectedCampaign();
+  <nb-card
+    ><nb-card-body>
+      @if (current) {
+        <p>Статус {{ stages[current.reviewStatus] }}</p>
+      }
+      <form #details="ngForm" (ngSubmit)="saveCampaign()">
+        <fieldset [disabled]="current?.reviewStatus === 'Stopped' || pending()">
+          <label
+            >Име
+            <input
+              nbInput
+              fullWidth
+              name="name"
+              maxlength="160"
+              required
+              [ngModel]="draft.name"
+              (ngModelChange)="patchCampaign({ name: $event })"
+          /></label>
+          <label
+            >Рекламодател
+            <select
+              name="advertiser"
+              required
+              [ngModel]="draft.advertiserId"
+              (ngModelChange)="patchCampaign({ advertiserId: $event })"
+            >
+              <option value="">Избери рекламодател</option>
+              @for (item of advertisers(); track item.id) {
+                <option [value]="item.id">
+                  {{ item.name }}{{ item.active ? '' : ' (неактивен)' }}
+                </option>
+              }
+            </select>
+          </label>
+          <label
+            >Позиция
+            <select
+              name="placement"
+              [ngModel]="draft.placement"
+              (ngModelChange)="patchCampaign({ placement: $event, contextId: undefined })"
+            >
+              @for (position of placementKeys; track position) {
+                <option [value]="position">{{ positions[position] }}</option>
+              }
+            </select>
+          </label>
+          @if (draft.placement === 'Topic' || draft.placement === 'Category') {
+            <app-author-catalog-picker
+              [field]="draft.placement === 'Topic' ? 'topicIds' : 'categoryIds'"
+              [label]="positions[draft.placement]"
+              [selected]="draft.contextId ? [draft.contextId] : []"
+              (selectionChange)="patchCampaign({ contextId: $event.at(-1) })"
+            />
+          }
+          @if (draft.placement === 'Episode') {
+            <label
+              >Публичен епизод
+              <select
+                name="episode"
+                required
+                [ngModel]="draft.contextId ?? ''"
+                (ngModelChange)="patchCampaign({ contextId: $event || undefined })"
+              >
+                <option value="">Избери епизод</option>
+                @if (draft.contextId && !hasEpisode(draft.contextId)) {
+                  <option [value]="draft.contextId">Запазен епизод</option>
+                }
+                @for (episode of episodes(); track episode.id) {
+                  <option [value]="episode.id">{{ episode.title }}</option>
+                }
+              </select>
+            </label>
+          }
+          <div class="layout">
+            <label
+              >Начало (UTC)
+              <input
+                nbInput
+                fullWidth
+                name="starts"
+                type="datetime-local"
+                required
+                [ngModel]="draft.startsAtUtc"
+                (ngModelChange)="patchCampaign({ startsAtUtc: $event })"
+            /></label>
+            <label
+              >Край (UTC)
+              <input
+                nbInput
+                fullWidth
+                name="ends"
+                type="datetime-local"
+                required
+                [ngModel]="draft.endsAtUtc"
+                (ngModelChange)="patchCampaign({ endsAtUtc: $event })"
+            /></label>
+          </div>
+          <h2>Банер</h2>
+          <p>
+            <a
+              routerLink="/media/upload"
+              [queryParams]="{ purpose: 'advertisement-creative' }"
+              target="_blank"
+              rel="noopener"
+              >Качи рекламно изображение (нов раздел)</a
+            >
+          </p>
+          <label
+            >Идентификатор на изображението
+            <input
+              nbInput
+              fullWidth
+              name="asset"
+              maxlength="36"
+              [ngModel]="creative().mediaAssetId"
+              (ngModelChange)="patchCreative({ mediaAssetId: $event })"
+          /></label>
+          <label
+            >Текст на банера
+            <input
+              nbInput
+              fullWidth
+              name="text"
+              maxlength="180"
+              [ngModel]="creative().text"
+              (ngModelChange)="patchCreative({ text: $event })"
+          /></label>
+          <label
+            >Адрес на банера
+            <input
+              nbInput
+              fullWidth
+              name="destination"
+              type="url"
+              maxlength="2048"
+              [ngModel]="creative().destinationUrl"
+              (ngModelChange)="patchCreative({ destinationUrl: $event })"
+          /></label>
+          <button
+            nbButton
+            outline
+            type="button"
+            [disabled]="!creative().mediaAssetId || previewBusy()"
+            (click)="preview()"
+          >
+            Виж банера
+          </button>
+          @if (previewUrl(); as url) {
+            <div class="ad-preview">
+              <p>Реклама</p>
+              <img [src]="url" alt="" />
+              <p>{{ creative().text }}</p>
+            </div>
+          }
+          <button
+            nbButton
+            status="primary"
+            type="submit"
+            [disabled]="details.invalid || !campaignDirty()"
+          >
+            Запази кампанията
+          </button>
+        </fieldset>
+      </form>
+      @if (current) {
+        <div class="actions">
+          @for (action of availableActions(current.reviewStatus); track action) {
+            <button
+              nbButton
+              outline
+              type="button"
+              [disabled]="pending() || (action !== 'Stop' && campaignDirty())"
+              (click)="transition(action)"
+            >
+              {{ actionLabels[action] }}
+            </button>
+          }
+        </div>
+      }
+    </nb-card-body></nb-card
+  >
+  @if (current) {
+    <nb-card
+      ><nb-card-header><h2>Дневен отчет</h2></nb-card-header
+      ><nb-card-body>
+        <form #range="ngForm" (ngSubmit)="report()">
+          <div class="layout">
+            <label
+              >От (UTC)
+              <input
+                nbInput
+                fullWidth
+                type="date"
+                name="from"
+                required
+                [ngModel]="from()"
+                (ngModelChange)="from.set($event)"
+            /></label>
+            <label
+              >До (UTC)
+              <input
+                nbInput
+                fullWidth
+                type="date"
+                name="to"
+                required
+                [ngModel]="to()"
+                (ngModelChange)="to.set($event)"
+            /></label>
+          </div>
+          <button nbButton outline type="submit" [disabled]="pending() || range.invalid">
+            Зареди отчета
+          </button>
+        </form>
+        @if (metrics(); as reportRows) {
+          @if (reportRows.length) {
+            <div class="table-scroll">
+              <table>
+                <caption>
+                  Обобщени данни по UTC дата и позиция
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Дата</th>
+                    <th scope="col">Позиция</th>
+                    <th scope="col">Показвания</th>
+                    <th scope="col">Кликвания</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of reportRows; track row.day + row.placement) {
+                    <tr>
+                      <td>{{ row.day }}</td>
+                      <td>{{ positions[row.placement] }}</td>
+                      <td>{{ row.impressions }}</td>
+                      <td>{{ row.clicks }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p role="status">Няма данни за избрания период.</p>
+          }
+        }
+      </nb-card-body></nb-card
+    >
+  }
+}

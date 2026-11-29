@@ -8,6 +8,10 @@ const storage = () => import('../storage/storage-page').then((m) => m.StoragePag
 
 const operations = () => import('../operations/operations-page').then((m) => m.OperationsPage);
 
+const advertising = () =>
+  import('../advertising/admin-advertising').then((m) => m.AdminAdvertising);
+const advertisingPermission = 'Advertising.Manage';
+
 export const editorialRoutes: Routes = [
   {
     path: '',
@@ -97,6 +101,32 @@ export const editorialRoutes: Routes = [
     title: 'Детайл на задача',
     data: { requiredPermission: 'Operations.Manage' },
     loadComponent: operations,
+  },
+  {
+    path: 'advertising',
+    pathMatch: 'full',
+    data: { requiredPermission: advertisingPermission },
+    loadComponent: advertising,
+  },
+  {
+    path: 'advertising/advertisers/new',
+    data: { requiredPermission: advertisingPermission, editor: 'advertiser' },
+    loadComponent: advertising,
+  },
+  {
+    path: 'advertising/advertisers/:id',
+    data: { requiredPermission: advertisingPermission, editor: 'advertiser' },
+    loadComponent: advertising,
+  },
+  {
+    path: 'advertising/campaigns/new',
+    data: { requiredPermission: advertisingPermission, editor: 'campaign' },
+    loadComponent: advertising,
+  },
+  {
+    path: 'advertising/campaigns/:id',
+    data: { requiredPermission: advertisingPermission, editor: 'campaign' },
+    loadComponent: advertising,
   },
   {
     path: 'settings',

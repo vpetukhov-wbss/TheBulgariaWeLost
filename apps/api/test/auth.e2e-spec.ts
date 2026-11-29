@@ -1136,6 +1136,214 @@ void describe('NestJS archive API', { timeout: 30_000 }, () => {
     assert.equal(quota?.reservedBytes, 800);
   });
 
+  void it('should review, target, count and stop advertisements with administrator MFA', async () => {
+    const admin = await createAdministrator();
+    const editor = await createEditor();
+    const advertisers = '/api/admin/v1/advertisers';
+    const campaigns = '/api/admin/v1/ad-campaigns';
+    const placement = '/api/v1/ads/placement';
+    const count = '/api/v1/ads/interactions';
+    const auth = { type: 'bearer' } as const;
+    await api.get(advertisers).expect(401);
+    await api.get(advertisers).auth(editor.token, auth).expect(403);
+    const advertiser = (
+      await api
+        .post(advertisers)
+        .auth(admin.token, auth)
+        .send({
+          name: 'Архивна книжарница',
+          contact: 'sponsor@example.test',
+          active: true,
+        })
+        .expect(201)
+    ).body as { id: string; version: number };
+    const assetId = uuidv7();
+    const category = uuidv7();
+    await db
+      .db()
+      .collection<{ _id: string } & Record<string, unknown>>('categories')
+      .insertOne({
+        _id: category,
+        kind: 'categories',
+        status: 'Approved',
+        isVisible: true,
+        slug: 'ad-test-category',
+        name: 'Архивна тестова категория',
+      });
+    await db
+      .db()
+      .collection<{ _id: string } & Record<string, unknown>>('mediaUploads')
+      .insertOne({
+        _id: assetId,
+        purpose: 'advertisement-creative',
+        status: 'Completed',
+        processingStatus: 'Ready',
+        accessStatus: 'Active',
+        accessVersion: 1,
+        rightsEvidence: 'Потвърдено право за публикуване',
+        contentType: 'image/png',
+        previewContentType: 'image/png',
+        previewLength: 100,
+        previewStorageLocationId: 'archive',
+        previewFileKey: 'a'.repeat(64),
+      });
+    const now = Date.now();
+    const draft = {
+      advertiserId: advertiser.id,
+      name: 'Подкрепа на архива',
+      placement: 'Category',
+      contextId: category,
+      startsAtUtc: new Date(now - 60_000).toISOString(),
+      endsAtUtc: new Date(now + 3_600_000).toISOString(),
+      creative: {
+        mediaAssetId: assetId,
+        destinationUrl: 'https://example.test/sponsor',
+        text: 'Архивни издания',
+      },
+    };
+    const created = (
+      await api.post(campaigns).auth(admin.token, auth).send(draft).expect(201)
+    ).body as { id: string; version: number };
+    const path = campaigns + '/' + created.id;
+    const target = { placement: 'Category', contextId: category };
+    const lookup = () => api.get(placement).query(target).expect(200);
+    const transition = (action: string, expectedVersion: number) =>
+      api
+        .post(path + '/transitions')
+        .auth(admin.token, auth)
+        .send({ action, expectedVersion });
+    assert.deepEqual((await lookup()).body, {});
+    await transition('Approve', 1).expect(422);
+    await transition('SubmitForReview', 1).expect(200);
+    assert.deepEqual((await lookup()).body, {});
+    await transition('Approve', 2).expect(200);
+    assert.deepEqual(
+      (
+        await api
+          .get(placement)
+          .query({ placement: 'Episode', contextId: category })
+          .expect(200)
+      ).body,
+      {},
+    );
+    assert.deepEqual(
+      (
+        await api
+          .get(placement)
+          .query({ placement: 'Category', contextId: uuidv7() })
+          .expect(200)
+      ).body,
+      {},
+    );
+    const response = (await lookup()).body as {
+      ad: { grant: string; mediaAssetId: string; text: string };
+    };
+    assert.equal(response.ad.mediaAssetId, assetId);
+    assert.equal(response.ad.text, draft.creative.text);
+    assert(!JSON.stringify(response).includes('sponsor@example.test'));
+    const grant = response.ad.grant;
+    sensitiveSamples.push(grant);
+    await authorizeRead(assetId, 'preview', grant).expect(200);
+    await authorizeRead(assetId, 'original', grant).expect(403);
+    await Promise.all([
+      api.post(count).send({ grant, event: 'Impression' }).expect(204),
+      api.post(count).send({ grant, event: 'Impression' }).expect(204),
+    ]);
+    await api.post(count).send({ grant, event: 'Click' }).expect(204);
+    const day = new Date().toISOString().slice(0, 10);
+    const report = () =>
+      api
+        .get(path + '/metrics')
+        .auth(admin.token, auth)
+        .query({ from: day, to: day })
+        .expect(200);
+    assert.deepEqual((await report()).body, [
+      { day, placement: 'Category', impressions: 1, clicks: 1 },
+    ]);
+    await api
+      .patch(path)
+      .auth(admin.token, auth)
+      .send({
+        ...draft,
+        expectedVersion: 3,
+        creative: { ...draft.creative, destinationUrl: 'http://example.test' },
+      })
+      .expect(422);
+    const changed = await api
+      .patch(path)
+      .auth(admin.token, auth)
+      .send({
+        ...draft,
+        expectedVersion: 3,
+        creative: {
+          ...draft.creative,
+          destinationUrl: 'https://example.test/next',
+        },
+      })
+      .expect(200);
+    assert.equal(changed.body.reviewStatus, 'InReview');
+    await authorizeRead(assetId, 'preview', grant).expect(403);
+    assert.deepEqual((await lookup()).body, {});
+    await transition('Approve', 3).expect(412);
+    await transition('Approve', 4).expect(200);
+    const periodRows = db.db().collection<{ _id: string }>('ad_campaigns');
+    await periodRows.updateOne(
+      { _id: created.id },
+      { $set: { endsAt: new Date(now - 1) } },
+    );
+    assert.deepEqual((await lookup()).body, {});
+    await periodRows.updateOne(
+      { _id: created.id },
+      {
+        $set: {
+          endsAt: new Date(now + 60_000),
+          startsAt: new Date(now + 20_000),
+        },
+      },
+    );
+    assert.deepEqual((await lookup()).body, {});
+    await periodRows.updateOne(
+      { _id: created.id },
+      { $set: { startsAt: new Date(now - 1) } },
+    );
+    const advertiserPath = advertisers + '/' + advertiser.id;
+    const changeAdvertiser = (active: boolean, expectedVersion: number) =>
+      api
+        .patch(advertiserPath)
+        .auth(admin.token, auth)
+        .send({
+          active,
+          expectedVersion,
+          name: 'Архивна книжарница',
+          contact: 'sponsor@example.test',
+        })
+        .expect(200);
+    await changeAdvertiser(false, advertiser.version);
+    assert.deepEqual((await lookup()).body, {});
+    await changeAdvertiser(true, advertiser.version + 1);
+    const afterChange = (await lookup()).body.ad.grant as string;
+    await transition('Stop', 5).expect(200);
+    await authorizeRead(assetId, 'preview', afterChange).expect(403);
+    await api
+      .post(count)
+      .send({ grant: afterChange, event: 'Click' })
+      .expect(204);
+    assert.deepEqual((await lookup()).body, {});
+    assert.equal((await report()).body[0].clicks, 1);
+    assert.ok(
+      await db.db().collection('auditEvents').findOne({
+        targetId: created.id,
+        targetType: 'Advertising',
+        action: 'CampaignStop',
+      }),
+    );
+    await db
+      .db()
+      .collection('sessions')
+      .updateMany({ accountId: admin.id }, { $unset: { mfaVerifiedAt: '' } });
+    await api.get(advertisers).auth(admin.token, auth).expect(403);
+  });
+
   void it('should publish verified episode revisions and serve safe share metadata', async () => {
     const author = await createEditor();
     const reviewer = await createEditor();

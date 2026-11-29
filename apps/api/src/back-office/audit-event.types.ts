@@ -1,5 +1,6 @@
 export enum AuditTargetType {
   Account = 'Account',
+  Advertising = 'Advertising',
   Catalog = 'Catalog',
   Job = 'Job',
   Material = 'Material',

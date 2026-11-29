@@ -8,6 +8,7 @@ import { AuditTargetType } from './audit-target-type';
  */
 export const AUDIT_TARGET_TYPE: AuditTargetType[] = [
   'Account',
+  'Advertising',
   'Catalog',
   'Job',
   'Material',

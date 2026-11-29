@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AdvertisingModule } from '../advertising/advertising.module';
 import { AuthModule } from '../auth/auth.module';
 import { AdministratorGuard } from '../back-office/administrator.guard';
 import { BackOfficeGuard } from '../back-office/back-office.guard';
@@ -66,6 +67,7 @@ import {
 @Module({
   imports: [
     AuthModule,
+    AdvertisingModule,
     JwtModule.register({}),
     MongooseModule.forFeature([
       { name: MediaUpload.name, schema: MediaUploadSchema },

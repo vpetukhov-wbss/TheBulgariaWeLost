@@ -11,6 +11,15 @@
     @if (description()) {
       <p>{{ description() }}</p>
     }
+    @if (entry.hasValue()) {
+      @let section = entry.value();
+      @if (section.kind === 'topics' || section.kind === 'categories') {
+        <app-ad-slot
+          [placement]="section.kind === 'topics' ? 'Topic' : 'Category'"
+          [contextId]="section.id"
+        />
+      }
+    }
     @if (!directory() && !unavailable() && (!slug() || entry.hasValue())) {
       <form #filterForm class="filters" (submit)="submit($event, filterForm)">
         <label>

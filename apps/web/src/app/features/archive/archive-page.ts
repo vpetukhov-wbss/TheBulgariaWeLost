@@ -1,3 +1,4 @@
+import { AdSlot } from '../advertising/ad-slot';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -31,7 +32,7 @@ function validYear(input: string | null): number | undefined {
 }
 
 @Component({
-  imports: [RouterLink, NbAlertModule, NbButtonModule, NbCardModule, NbInputModule],
+  imports: [AdSlot, RouterLink, NbAlertModule, NbButtonModule, NbCardModule, NbInputModule],
   templateUrl: './archive-page.html',
   styleUrl: './archive-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

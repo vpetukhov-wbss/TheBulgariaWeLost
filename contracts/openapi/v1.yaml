@@ -12,6 +12,8 @@ tags:
   - name: Auth
   - name: Back office
   - name: Dashboard
+  - name: Admin Advertising
+  - name: Advertising
   - name: Admin site settings
   - name: Public site settings
   - name: Audit
@@ -2538,6 +2540,230 @@ paths:
           $ref: "#/components/responses/NoContent"
         default:
           $ref: "#/components/responses/Problem"
+  /api/admin/v1/advertisers:
+    get:
+      tags: [Admin Advertising]
+      operationId: listAdvertisers
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Administrative list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Advertiser" }
+    post:
+      tags: [Admin Advertising]
+      operationId: createAdvertiser
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdvertiserInput" }
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Advertiser" }
+  /api/admin/v1/advertisers/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Admin Advertising]
+      operationId: getAdvertiser
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Administrative detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Advertiser" }
+    patch:
+      tags: [Admin Advertising]
+      operationId: updateAdvertiser
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdvertiserUpdate" }
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Advertiser" }
+  /api/admin/v1/ad-campaigns:
+    get:
+      tags: [Admin Advertising]
+      operationId: listCampaigns
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Administrative list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Campaign" }
+    post:
+      tags: [Admin Advertising]
+      operationId: createCampaign
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignInput" }
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+  /api/admin/v1/ad-campaigns/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Admin Advertising]
+      operationId: getCampaign
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Administrative detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+    patch:
+      tags: [Admin Advertising]
+      operationId: updateCampaign
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignUpdate" }
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+  /api/admin/v1/ad-campaigns/{id}/transitions:
+    post:
+      tags: [Admin Advertising]
+      operationId: transitionCampaign
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignTransition" }
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: Campaign after transition
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+  /api/admin/v1/ad-campaigns/{id}/metrics:
+    get:
+      tags: [Admin Advertising]
+      operationId: listCampaignMetrics
+      security: [bearerAuth: []]
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+        - { in: query, name: from, required: true, schema: { type: string, format: date } }
+        - { in: query, name: to, required: true, schema: { type: string, format: date } }
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: UTC daily totals
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdDailyMetric" }
+  /api/v1/ads/placement:
+    get:
+      tags: [Advertising]
+      operationId: getAd
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - { in: query, name: placement, required: true, schema: { $ref: "#/components/schemas/Placement" } }
+        - { in: query, name: contextId, schema: { type: string, format: uuid } }
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "200":
+          description: An empty object when no eligible campaign exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdPlacementResult" }
+  /api/v1/ads/interactions:
+    post:
+      tags: [Advertising]
+      operationId: recordAdInteraction
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdInteraction" }
+      responses:
+        default:
+          $ref: "#/components/responses/Problem"
+        "204": { description: Acknowledged }
 components:
   securitySchemes:
     bearerAuth:
@@ -2750,6 +2976,99 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
   schemas:
+    Placement:
+      type: string
+      enum: [Home, Topic, Category, Episode]
+    ReviewStatus:
+      type: string
+      enum: [Draft, InReview, Approved, Stopped]
+    AdvertiserInput:
+      type: object
+      required: [name, contact, active]
+      properties:
+        name: { type: string, maxLength: 160 }
+        contact: { type: string, maxLength: 320 }
+        active: { type: boolean }
+    Advertiser:
+      allOf:
+        - { $ref: "#/components/schemas/AdvertiserInput" }
+        - type: object
+          required: [id, version]
+          properties:
+            id: { type: string, format: uuid }
+            version: { type: integer, minimum: 1 }
+    AdvertiserUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/AdvertiserInput" }
+        - type: object
+          required: [expectedVersion]
+          properties:
+            expectedVersion: { type: integer, minimum: 1 }
+    Creative:
+      type: object
+      required: [mediaAssetId, text, destinationUrl]
+      properties:
+        mediaAssetId: { type: string, format: uuid }
+        text: { type: string, maxLength: 180 }
+        destinationUrl: { type: string, format: uri, maxLength: 2048 }
+    CampaignInput:
+      type: object
+      required: [name, advertiserId, placement, startsAtUtc, endsAtUtc]
+      properties:
+        name: { type: string, maxLength: 160 }
+        advertiserId: { type: string, format: uuid }
+        placement: { $ref: "#/components/schemas/Placement" }
+        contextId: { type: string, format: uuid }
+        startsAtUtc: { type: string, format: date-time }
+        endsAtUtc: { type: string, format: date-time }
+        creative: { $ref: "#/components/schemas/Creative" }
+    Campaign:
+      allOf:
+        - { $ref: "#/components/schemas/CampaignInput" }
+        - type: object
+          required: [id, reviewStatus, version]
+          properties:
+            id: { type: string, format: uuid }
+            reviewStatus: { $ref: "#/components/schemas/ReviewStatus" }
+            version: { type: integer, minimum: 1 }
+    CampaignUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/CampaignInput" }
+        - type: object
+          required: [expectedVersion]
+          properties:
+            expectedVersion: { type: integer, minimum: 1 }
+    CampaignTransition:
+      type: object
+      required: [action, expectedVersion]
+      properties:
+        action: { type: string, enum: [SubmitForReview, Approve, Stop] }
+        expectedVersion: { type: integer, minimum: 1 }
+    PublicAd:
+      allOf:
+        - { $ref: "#/components/schemas/Creative" }
+        - type: object
+          required: [grant]
+          properties:
+            grant: { type: string }
+    AdPlacementResult:
+      type: object
+      properties:
+        ad: { $ref: "#/components/schemas/PublicAd" }
+    AdInteraction:
+      type: object
+      required: [event, grant]
+      properties:
+        event: { type: string, enum: [Impression, Click] }
+        grant: { type: string, maxLength: 2048 }
+    AdDailyMetric:
+      type: object
+      required: [day, placement, impressions, clicks]
+      properties:
+        day: { type: string, format: date }
+        placement: { $ref: "#/components/schemas/Placement" }
+        impressions: { type: integer, minimum: 0 }
+        clicks: { type: integer, minimum: 0 }
     ArchiveSearchItem:
       type: object
       required:
@@ -4522,7 +4841,7 @@ components:
             $ref: "#/components/schemas/OperationsAlert"
     AuditTargetType:
       type: string
-      enum: [Account, Catalog, Job, Material, Media, Moderation, Other, SiteSettings, StorageLocation]
+      enum: [Account, Advertising, Catalog, Job, Material, Media, Moderation, Other, SiteSettings, StorageLocation]
     AuditOutcome:
       type: string
       enum: [Succeeded, Failed, Denied]
