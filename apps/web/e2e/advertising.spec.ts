@@ -3,10 +3,6 @@ import type { AdInteraction } from '../src/app/api/generated/models/ad-interacti
 
 const mediaAssetId = '019a9451-2b60-7000-8000-000000001001';
 const grant = 'fixture-delivery-grant';
-const image = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aL1sAAAAASUVORK5CYII=',
-  'base64',
-);
 const advertiser = {
   id: '019a9451-2b60-7000-8000-000000001002',
   name: 'Архивна книжарница',
@@ -52,7 +48,7 @@ test('shows one labelled public banner, counts impressions and does not send an 
   });
   await page.route('**/media/v1/assets/**', (route) => {
     expect(new URL(route.request().url()).searchParams.get('grant')).toBe(grant);
-    return route.fulfill({ contentType: 'image/png', body: image });
+    return route.fulfill({ path: 'src/mock-assets/train.jpg' });
   });
   const events: AdInteraction[] = [];
   await page.route('**/api/v1/ads/interactions', (route) => {
@@ -64,6 +60,9 @@ test('shows one labelled public banner, counts impressions and does not send an 
   await page.goto('/');
   const slot = page.getByRole('complementary', { name: 'Реклама' });
   await expect(slot).toBeVisible();
+  await expect
+    .poll(() => slot.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
   const link = slot.getByRole('link', { name: /Архивни издания/ });
   await expect(link).toHaveAttribute('rel', /sponsored/);
   await link.scrollIntoViewIfNeeded();
@@ -93,12 +92,16 @@ test('lets an administrator approve an advertisement and view aggregated daily m
       mfaEnabled: true,
     };
     if (path === '/api/v1/auth/email/login') {
-      const payload = Buffer.from(
-        JSON.stringify({ id: user.id, role: user.role, exp: Math.floor(Date.now() / 1000) + 3600 }),
-      ).toString('base64url');
+      const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+      const header = encode({ alg: 'HS256', typ: 'JWT' });
+      const payload = encode({
+        id: user.id,
+        role: user.role,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      });
       return route.fulfill({
         json: {
-          token: 'eyJhbGciOiJIUzI1NiJ9.' + payload + '.fixture-signature',
+          token: [header, payload, 'fixture-signature'].join('.'),
           refreshToken: 'fixture-admin-refresh',
           tokenExpires: Date.now() + 3600_000,
           user,
