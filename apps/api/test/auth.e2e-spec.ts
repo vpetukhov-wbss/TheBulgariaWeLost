@@ -52,7 +52,7 @@ let staleHits:
   | { _id: string; _source: { revision: number }; sort: [number, string] }[]
   | undefined;
 let mappingReceived = false;
-let rejectNextPublishedProjection = true;
+let rejectPublishedProjectionFor: string | undefined;
 const storageService = createServer((request, response) => {
   if (request.url === indexPath && request.method === 'HEAD') {
     response.writeHead(mappingReceived ? 200 : 404).end();
@@ -85,8 +85,8 @@ const storageService = createServer((request, response) => {
         return;
       }
       const document = JSON.parse(body) as Record<string, unknown>;
-      if (document.visible === true && rejectNextPublishedProjection) {
-        rejectNextPublishedProjection = false;
+      if (document.visible === true && rejectPublishedProjectionFor === id) {
+        rejectPublishedProjectionFor = undefined;
         response.writeHead(503).end();
         return;
       }
@@ -1799,6 +1799,7 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       { _id: upload.uploadId },
       { $set: { processingStatus: 'Ready', accessStatus: 'Active' } },
     );
+    rejectPublishedProjectionFor = initial.id;
     const publishedResponse = await transition(
       reviewer.token,
       'Publish',
