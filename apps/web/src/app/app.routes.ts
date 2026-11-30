@@ -9,6 +9,8 @@ const materialComposer = () =>
 
 const archivePage = () => import('./features/archive/archive-page').then((m) => m.ArchivePage);
 
+const projectPage = () => import('./features/project/project-page').then((m) => m.ProjectPage);
+
 export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./home').then((m) => m.Home) },
   { path: 'archive', pathMatch: 'full', loadComponent: archivePage },
@@ -21,6 +23,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/advertising/advertiser-info').then((m) => m.AdvertiserInfo),
   },
+  { path: 'about', data: { page: 'about' }, loadComponent: projectPage },
+  { path: 'contribute', data: { page: 'contribute' }, loadComponent: projectPage },
+  { path: 'privacy', data: { page: 'privacy' }, loadComponent: projectPage },
+  { path: 'report', data: { page: 'report' }, loadComponent: projectPage },
   { path: 'login', data: { action: 'login' }, loadComponent: authPage },
   { path: 'register', data: { action: 'register' }, loadComponent: authPage },
   { path: 'forgot-password', data: { action: 'forgot' }, loadComponent: authPage },
