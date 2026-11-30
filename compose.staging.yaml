@@ -1,0 +1,104 @@
+name: the-bulgaria-we-lost-staging
+
+services:
+  mongo:
+    ports: !reset []
+    networks: [database]
+    restart: unless-stopped
+
+  opensearch:
+    networks: [search]
+    restart: unless-stopped
+
+  sftp:
+    ports: !reset []
+    networks: [files]
+    volumes: !override
+      - ${STAGING_SFTP_KEYS_DIR:?Set the staging SFTP key directory}/media_ed25519.pub:/home/media/.ssh/keys/media_ed25519.pub:ro
+      - ${STAGING_SFTP_KEYS_DIR}/ssh_host_ed25519_key:/etc/ssh/ssh_host_ed25519_key:ro
+      - ${STAGING_SFTP_KEYS_DIR}/ssh_host_ed25519_key.pub:/etc/ssh/ssh_host_ed25519_key.pub:ro
+      - ./infra/sftp/init.sh:/etc/sftp.d/init.sh:ro
+      - sftp-data:/home/media/archive
+    restart: unless-stopped
+
+  mailpit:
+    profiles: [development-only]
+
+  seed:
+    profiles: !override [development-only]
+
+  api:
+    image: bulgaria-staging-api:${STAGING_RELEASE:?Set the staging release tag}
+    ports: !reset []
+    networks: [application, database, search]
+    depends_on: !override
+      mongo:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      FRONTEND_DOMAIN: https://${STAGING_HOST:?Set the staging hostname}
+      APP_CORS_ORIGINS: https://${STAGING_HOST}
+      APP_TRUST_PROXY_HOPS: 1
+      DATABASE_URL: mongodb://mongo:27017/bulgaria_archive_staging?replicaSet=rs0&directConnection=true
+      AUTH_MFA_ENCRYPTION_KEY: ${AUTH_MFA_ENCRYPTION_KEY:?Set the staging MFA encryption key}
+      OPERATIONS_BACKUP_REPORT_TOKEN: ${OPERATIONS_BACKUP_REPORT_TOKEN:?Set the staging operations credential}
+      MEDIA_UPLOAD_LEASE_SECONDS: 300
+      MAIL_HOST: ${STAGING_SMTP_HOST:?Set the staging SMTP server}
+      MAIL_PORT: ${STAGING_SMTP_PORT:-587}
+      MAIL_USER: ${STAGING_SMTP_USER:-}
+      MAIL_PASSWORD: ${STAGING_SMTP_PASSWORD:-}
+      MAIL_DEFAULT_EMAIL: ${STAGING_MAIL_FROM:?Set the staging sender address}
+      MAIL_IGNORE_TLS: "false"
+      MAIL_SECURE: ${STAGING_SMTP_IMPLICIT_TLS:-false}
+      MAIL_REQUIRE_TLS: "true"
+    restart: unless-stopped
+
+  media:
+    image: bulgaria-staging-media:${STAGING_RELEASE}
+    ports: !reset []
+    networks: [application, files]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      MediaStorage__Profiles__archive__PrivateKeyPath: /run/staging-secrets/media_ed25519
+    volumes: !override
+      - ${STAGING_SFTP_KEYS_DIR}/media_ed25519:/run/staging-secrets/media_ed25519:ro
+      - media-quarantine:/var/lib/media-quarantine
+    restart: unless-stopped
+
+  web:
+    image: bulgaria-staging-web:${STAGING_RELEASE}
+    ports: !reset []
+    networks: [application]
+    restart: unless-stopped
+
+  edge:
+    image: caddy:2.11-alpine
+    environment:
+      STAGING_HOST: ${STAGING_HOST}
+    ports:
+      - "${STAGING_BIND_ADDRESS:-0.0.0.0}:80:80"
+      - "${STAGING_BIND_ADDRESS:-0.0.0.0}:443:443"
+    volumes:
+      - ${STAGING_CADDY_CONFIG:-./infra/staging/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [application]
+    restart: unless-stopped
+
+networks:
+  application:
+  database:
+    internal: true
+  search:
+    internal: true
+  files:
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:

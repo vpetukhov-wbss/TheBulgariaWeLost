@@ -1,0 +1,21 @@
+{$STAGING_HOST} {
+	@private path /internal /internal/*
+	handle @private {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle /media/* {
+		request_body {
+			max_size 34MiB
+		}
+		reverse_proxy media:8080
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+}

@@ -1,0 +1,69 @@
+name: Staging topology and rollback
+
+on:
+  pull_request:
+    paths:
+      - compose.yaml
+      - compose.staging.yaml
+      - infra/staging/**
+      - infra/sftp/**
+      - scripts/staging-check.sh
+      - apps/**/Dockerfile
+      - apps/web/nginx.conf
+      - .dockerignore
+      - .github/workflows/staging-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      STAGING_ENV_FILE: .dev/staging.env
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate isolated test settings
+        run: |
+          ./scripts/dev-bootstrap.sh
+          cp .dev/compose.env "$STAGING_ENV_FILE"
+          {
+            echo "STAGING_HOST=localhost"
+            echo "STAGING_RELEASE=$GITHUB_SHA"
+            echo "STAGING_SFTP_KEYS_DIR=$PWD/.dev/sftp"
+            echo "STAGING_BIND_ADDRESS=127.0.0.1"
+            echo "STAGING_SMTP_HOST=localhost"
+            echo "STAGING_MAIL_FROM=archive@example.test"
+          } >> "$STAGING_ENV_FILE"
+          docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" config --format json |
+            jq -e '(.services | keys) == ["api","edge","media","mongo","opensearch","sftp","web"] and
+              ([.services | to_entries[] | select(.value.ports != null) | .key] == ["edge"])'
+      - name: Build and verify staging over HTTPS
+        run: |
+          compose() { docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" "$@"; }
+          compose up -d --build --wait --wait-timeout 240
+          for attempt in $(seq 1 20); do
+            if compose cp edge:/data/caddy/pki/authorities/local/root.crt .dev/staging-ca.crt; then
+              break
+            fi
+            sleep 2
+          done
+          CURL_CA_BUNDLE="$PWD/.dev/staging-ca.crt" ./scripts/staging-check.sh "$STAGING_ENV_FILE" https://localhost
+      - name: Reject a failed ingress configuration and restore the previous one
+        run: |
+          compose() { docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" "$@"; }
+          export CURL_CA_BUNDLE="$PWD/.dev/staging-ca.crt"
+          printf 'localhost {\n  respond "rollback fixture" 503\n}\n' > .dev/broken.Caddyfile
+          STAGING_CADDY_CONFIG="$PWD/.dev/broken.Caddyfile" compose up -d --no-deps --force-recreate edge
+          result=$(curl --silent --show-error --retry 5 --retry-connrefused --retry-delay 2 -o /dev/null -w '%{http_code}' https://localhost/healthz)
+          test "$result" = 503
+          compose up -d --no-deps --force-recreate edge
+          ./scripts/staging-check.sh "$STAGING_ENV_FILE" https://localhost
+      - name: Stop the disposable staging stack
+        if: always()
+        run: |
+          if [ -f "$STAGING_ENV_FILE" ]; then
+            docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" down --volumes
+          fi
