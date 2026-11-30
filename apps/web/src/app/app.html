@@ -36,7 +36,12 @@
       <router-outlet />
     </main>
   </nb-layout-column>
-  @if (!inBackOffice() && hasFooter()) {
-    <nb-layout-footer><app-site-footer [settings]="presentation()" /></nb-layout-footer>
+  @if (!inBackOffice()) {
+    <nb-layout-footer>
+      <a routerLink="/advertisers">За рекламодатели</a>
+      @if (hasFooter()) {
+        <app-site-footer [settings]="presentation()" />
+      }
+    </nb-layout-footer>
   }
 </nb-layout>

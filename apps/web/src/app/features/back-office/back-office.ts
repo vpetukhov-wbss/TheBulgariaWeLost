@@ -59,6 +59,7 @@ function hasBackOfficeAccess(
                 state.principal.permissions.includes('Audit.Read') ||
                 state.principal.permissions.includes('Storage.Manage') ||
                 state.principal.permissions.includes('Operations.Manage') ||
+                state.principal.permissions.includes('Advertising.Manage') ||
                 state.principal.permissions.includes('SiteSettings.Manage')
               ) {
                 <nav aria-label="Управление">
@@ -73,6 +74,9 @@ function hasBackOfficeAccess(
                   }
                   @if (state.principal.permissions.includes('Operations.Manage')) {
                     <a nbButton outline routerLink="/admin/operations">Задачи и бекъпи</a>
+                  }
+                  @if (state.principal.permissions.includes('Advertising.Manage')) {
+                    <a nbButton outline routerLink="/admin/advertising">Реклами и спонсори</a>
                   }
                   @if (state.principal.permissions.includes('SiteSettings.Manage')) {
                     <a nbButton outline routerLink="/admin/settings">Настройки на сайта</a>

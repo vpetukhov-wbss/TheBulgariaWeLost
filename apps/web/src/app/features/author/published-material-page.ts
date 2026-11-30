@@ -1,3 +1,4 @@
+import { AdSlot } from '../advertising/ad-slot';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -22,6 +23,7 @@ import { MaterialReportForm } from '../moderation/material-report-form';
 
 @Component({
   imports: [
+    AdSlot,
     RouterLink,
     NbAlertModule,
     NbButtonModule,
@@ -56,6 +58,7 @@ import { MaterialReportForm } from '../moderation/material-report-form';
             }
             @if (current.type === 'Episode') {
               <app-published-episode [material]="current" />
+              <app-ad-slot placement="Episode" [contextId]="current.id" />
             }
             <div class="actions">
               @if (signedIn()) {

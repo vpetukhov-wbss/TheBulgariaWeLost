@@ -62,6 +62,7 @@ export class BackOfficeController {
               'Editorial.Manage',
               'Users.Manage',
               'Audit.Read',
+              'Advertising.Manage',
               'Storage.Manage',
               'Operations.Manage',
               'SiteSettings.Manage',

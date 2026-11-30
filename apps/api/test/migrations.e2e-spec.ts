@@ -96,6 +96,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           '013-storage-admin',
           '014-operations',
           '015-archive-search',
+          '016-advertising',
         ]);
         assert.deepEqual(second.skipped, [
           '001-auth-foundation',
@@ -113,6 +114,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           '013-storage-admin',
           '014-operations',
           '015-archive-search',
+          '016-advertising',
         ]);
 
         const client = new mongo.MongoClient(url);
@@ -121,7 +123,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           const database = client.db();
           assert.equal(
             await database.collection('_schemaMigrations').countDocuments(),
-            15,
+            16,
           );
           const initialized = await database
             .collection('siteSettings')
@@ -130,6 +132,23 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           const indexes = await database.collection('sessions').indexes();
           const ttl = indexes.find((index) => index.name === 'expiresAt_1');
           assert.equal(ttl?.expireAfterSeconds, 0);
+          const adReceipts = await database
+            .collection('ad_interaction_receipts')
+            .indexes();
+          assert.equal(
+            adReceipts.find(({ name }) => name === 'expiresAt_1')
+              ?.expireAfterSeconds,
+            0,
+          );
+          const adMetrics = await database
+            .collection('ad_daily_metrics')
+            .indexes();
+          assert.equal(
+            adMetrics.find(
+              ({ name }) => name === 'campaignId_1_day_1_placement_1',
+            )?.unique,
+            true,
+          );
           assert(indexes.some((index) => index.name === 'accountId_1'));
           assert(
             indexes.some(

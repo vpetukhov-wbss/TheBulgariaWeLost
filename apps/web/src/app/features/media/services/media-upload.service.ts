@@ -28,8 +28,13 @@ export class MediaUploadService {
     file: File,
     sha256: string,
     metadata: MediaUploadMetadata,
+    advertising = false,
   ): Observable<UploadSession> {
-    const purpose = file.type === 'application/pdf' ? 'source-document' : 'material-original';
+    const purpose = advertising
+      ? 'advertisement-creative'
+      : file.type === 'application/pdf'
+        ? 'source-document'
+        : 'material-original';
     return this.api.createUploadSession({
       body: {
         purpose,

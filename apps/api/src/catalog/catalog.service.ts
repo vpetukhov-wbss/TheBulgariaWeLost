@@ -197,13 +197,13 @@ export class CatalogService {
   async authorSelectionValid(
     field: AuthorCatalogField,
     ids: string[],
-    session: ClientSession,
+    session?: ClientSession,
   ) {
     const { kind, ...visibility } = authorCatalog[field];
     const unique = [...new Set(ids)];
     const count = await this.model(kind)
       .countDocuments({ ...visibility, _id: { $in: unique } })
-      .session(session)
+      .session(session ?? null)
       .exec();
     return count === unique.length;
   }

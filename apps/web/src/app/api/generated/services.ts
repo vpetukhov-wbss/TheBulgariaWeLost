@@ -19,3 +19,5 @@ export { AuthoringService } from './services/authoring.service';
 export { ModerationService } from './services/moderation.service';
 export { CatalogService } from './services/catalog.service';
 export { MediaService } from './services/media.service';
+export { AdminAdvertisingService } from './services/admin-advertising.service';
+export { AdvertisingService } from './services/advertising.service';

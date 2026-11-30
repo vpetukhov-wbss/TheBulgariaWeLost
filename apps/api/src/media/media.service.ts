@@ -14,6 +14,7 @@ import { isUUID } from 'class-validator';
 import { randomBytes } from 'node:crypto';
 import { Connection, Model, mongo } from 'mongoose';
 import { uuidv7 } from 'uuidv7';
+import { AdvertisingService } from '../advertising/advertising.service';
 import { AuthService } from '../auth/auth.service';
 import type { SignedInAccount } from '../auth/strategies/jwt.strategy';
 import { BackOfficeGuard } from '../back-office/back-office.guard';
@@ -76,6 +77,7 @@ export class MediaService {
     private readonly backOffice: BackOfficeGuard,
     private readonly library: MediaLibraryScope,
     private readonly storage: StorageAdminService,
+    private readonly advertising: AdvertisingService,
     @InjectModel(MediaWorkerHeartbeat.name)
     private readonly workerHeartbeats: Model<MediaWorkerHeartbeat>,
     private readonly config: ConfigService<AllConfigType>,
@@ -398,6 +400,12 @@ export class MediaService {
     assetId: string,
     dto: AuthorizeReadRequestDto,
   ): Promise<ReadDecisionDto> {
+    if (this.jwt.decode(dto.grant)?.purpose === 'campaign-delivery') {
+      if (dto.variant !== MediaVariant.Preview) this.invalidReadGrant();
+      const asset = await this.advertising.authorizePreview(assetId, dto.grant);
+      if (!asset) this.invalidReadGrant();
+      return this.readDecision(asset, dto.variant);
+    }
     const claims = await this.verifyReadGrant(dto.grant);
     if (claims.assetId !== assetId || claims.variant !== dto.variant) {
       this.invalidReadGrant();
@@ -419,8 +427,15 @@ export class MediaService {
       this.backOffice.requireAccess(principal);
       await this.library.requireVisible(asset, principal.profile);
     }
-    this.requireReadable(asset, dto.variant);
-    return dto.variant === MediaVariant.Original
+    return this.readDecision(asset, dto.variant);
+  }
+
+  private readDecision(
+    asset: MediaUpload,
+    variant: MediaVariant,
+  ): ReadDecisionDto {
+    this.requireReadable(asset, variant);
+    return variant === MediaVariant.Original
       ? {
           object: {
             storageLocationId: asset.storageLocationId,

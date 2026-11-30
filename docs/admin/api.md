@@ -111,18 +111,20 @@
 
 | Метод и маршрут | Политика | Вход и резултат |
 | --- | --- | --- |
-| `GET /advertisers` | Advertising.Manage | `q, status` → `Page<AdvertiserSummary>` |
-| `POST /advertisers` | Advertising.Manage | `name, contact` → `201 AdvertiserDetail` |
-| `GET /advertisers/{id}` | Advertising.Manage | `AdvertiserDetail` |
-| `PATCH /advertisers/{id}` | Advertising.Manage | `name, contact, status` → `AdvertiserDetail` |
-| `GET /ad-campaigns` | Advertising.Manage | `status, advertiserId, placement` → `Page<AdCampaignSummary>` |
-| `POST /ad-campaigns` | Advertising.Manage | `advertiserId, placement, startsAtUtc, endsAtUtc` → `201 AdCampaignDetail` |
-| `GET /ad-campaigns/{id}` | Advertising.Manage | `AdCampaignDetail` с работен банер и текущ статус |
-| `PATCH /ad-campaigns/{id}` | Advertising.Manage | `placement, topicId?, episodeMaterialId?, startsAtUtc, endsAtUtc, agreedAmount?, currency?, creative?` → `AdCampaignDetail` |
-| `POST /ad-campaigns/{id}/transitions` | Advertising.Manage | `action = SubmitForReview / Approve / Stop` → `AdCampaignDetail` |
-| `GET /ad-campaigns/{id}/metrics` | Advertising.Manage | `fromUtc, toUtc, placement` → `Page<AdDailyMetric>`. Интервал до 366 дни |
+| `GET /advertisers` | Advertising.Manage | `Advertiser[]` |
+| `POST /advertisers` | Advertising.Manage | `name, contact, active` → `201 Advertiser` |
+| `GET /advertisers/{id}` | Advertising.Manage | `Advertiser` |
+| `PATCH /advertisers/{id}` | Advertising.Manage | `name, contact, active, expectedVersion` → `Advertiser` |
+| `GET /ad-campaigns` | Advertising.Manage | `Campaign[]` |
+| `POST /ad-campaigns` | Advertising.Manage | `CampaignInput` → `201 Campaign` |
+| `GET /ad-campaigns/{id}` | Advertising.Manage | `Campaign` с работен банер и статус |
+| `PATCH /ad-campaigns/{id}` | Advertising.Manage | `CampaignInput` с `expectedVersion` → `Campaign` |
+| `POST /ad-campaigns/{id}/transitions` | Advertising.Manage | `action = SubmitForReview / Approve / Stop, expectedVersion` → `Campaign` |
+| `GET /ad-campaigns/{id}/metrics` | Advertising.Manage | `from, to` като UTC дати → `AdDailyMetric[]` за до 366 дни |
 | `GET /site-settings` | SiteSettings.Manage | `SiteSettings` с ETag |
 | `PUT /site-settings` | SiteSettings.Manage | `UpdateSiteSettingsRequest` с причина и актуален `If-Match` → `SiteSettings` и ETag |
+
+Публичният `GET /api/v1/ads/placement` връща `ad` за избрана позиция и незадължителен `contextId`. `POST /api/v1/ads/interactions` записва агрегирано събитие след проверка на краткотрайното разрешение. Каченото изображение се чете през съществуващия маршрут за преглед на Media API.
 
 Публичният `GET /api/v1/site-settings` връща активните информационни ленти и видимите акценти в зададения ред. Админският запис с липсващ `If-Match` връща `428 precondition_required`. При остарял ETag връща `412 version_conflict`. Успешният запис с променени стойности създава `SiteSettingsUpdated` с причината, оператора, имената на полетата и Correlation ID.
 

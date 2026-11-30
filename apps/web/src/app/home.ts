@@ -1,3 +1,4 @@
+import { AdSlot } from './features/advertising/ad-slot';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NbSecurityModule } from '@nebular/security';
@@ -6,7 +7,7 @@ import { ArchiveSeo } from './features/archive/archive-seo';
 import { SitePresentationResource } from './core/site-presentation/site-presentation.resource';
 
 @Component({
-  imports: [RouterLink, NbButtonModule, NbCardModule, NbSecurityModule],
+  imports: [AdSlot, RouterLink, NbButtonModule, NbCardModule, NbSecurityModule],
   template: `
     <nb-card>
       <nb-card-body>
@@ -21,6 +22,7 @@ import { SitePresentationResource } from './core/site-presentation/site-presenta
         </a>
       </nb-card-body>
     </nb-card>
+    <app-ad-slot placement="Home" />
     @if (presentation().featuredMaterials.length) {
       <nb-card>
         <nb-card-header><h2>Избрано от архива</h2></nb-card-header>
