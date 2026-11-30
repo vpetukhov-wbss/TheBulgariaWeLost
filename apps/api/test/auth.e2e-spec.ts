@@ -52,7 +52,7 @@ let staleHits:
   | { _id: string; _source: { revision: number }; sort: [number, string] }[]
   | undefined;
 let mappingReceived = false;
-let rejectNextPublishedProjection = true;
+let rejectPublishedProjectionFor: string | undefined;
 const storageService = createServer((request, response) => {
   if (request.url === indexPath && request.method === 'HEAD') {
     response.writeHead(mappingReceived ? 200 : 404).end();
@@ -85,8 +85,8 @@ const storageService = createServer((request, response) => {
         return;
       }
       const document = JSON.parse(body) as Record<string, unknown>;
-      if (document.visible === true && rejectNextPublishedProjection) {
-        rejectNextPublishedProjection = false;
+      if (document.visible === true && rejectPublishedProjectionFor === id) {
+        rejectPublishedProjectionFor = undefined;
         response.writeHead(503).end();
         return;
       }
@@ -466,7 +466,7 @@ function bootstrapAdmin(email: string, password: string) {
   });
 }
 
-void describe('NestJS archive API', { timeout: 30_000 }, () => {
+void describe('NestJS archive API', { timeout: 60_000 }, () => {
   before(async () => {
     await db.connect();
     const hello: { setName?: string } = await db
@@ -1136,6 +1136,157 @@ void describe('NestJS archive API', { timeout: 30_000 }, () => {
     assert.equal(quota?.reservedBytes, 800);
   });
 
+  void it('should publish the editorial starter catalog and accept a guest report', async () => {
+    const starter = JSON.parse(
+      await readFile(resolve('content/editorial-starter.json'), 'utf8'),
+    ) as {
+      category: { slug: string; isVisible: boolean };
+      topic: { slug: string };
+      sources: { slug: string; title: string; url: string }[];
+      materials: {
+        type: 'Document' | 'Episode';
+        title: string;
+        summary: string;
+        body: string;
+        rights: { publicDisplayAllowed: boolean; statement: string };
+        episode?: { transcript: string };
+      }[];
+    };
+    const author = await createEditor();
+    const reviewer = await createEditor();
+    const editor = { type: 'bearer' } as const;
+    const catalog = '/api/admin/v1/catalog';
+    const createEntry = async (kind: string, input: object) => {
+      const response = await api
+        .post(`${catalog}/${kind}`)
+        .auth(author.token, editor)
+        .send(input)
+        .expect(201);
+      return response.body as CatalogResponse;
+    };
+    const category = await createEntry('categories', starter.category);
+    const topic = await createEntry('topics', starter.topic);
+    const transitionCatalog = async (
+      kind: string,
+      entry: CatalogResponse,
+      action: string,
+    ) => {
+      const response = await api
+        .post(`${catalog}/${kind}/${entry.id}/transitions`)
+        .auth(reviewer.token, editor)
+        .send({ action, expectedVersion: entry.version })
+        .expect(200);
+      return response.body as CatalogResponse;
+    };
+    await transitionCatalog('categories', category, 'Approve');
+    await transitionCatalog(
+      'topics',
+      await transitionCatalog('topics', topic, 'Propose'),
+      'Publish',
+    );
+    const categoryPage = await api
+      .get('/api/v1/catalog/categories/' + starter.category.slug)
+      .expect(200);
+    assert.equal(categoryPage.body.id, category.id);
+    const topicPage = await api
+      .get('/api/v1/catalog/topics/' + starter.topic.slug)
+      .expect(200);
+    assert.equal(topicPage.body.id, topic.id);
+    const sourceIds: string[] = [];
+    for (const source of starter.sources) {
+      const entry = await createEntry('sources', source);
+      sourceIds.push(entry.id);
+    }
+
+    let episode: MaterialResponse | undefined;
+    for (const { type, title, ...draft } of starter.materials) {
+      const materials = '/api/admin/v1/materials';
+      const created = await api
+        .post(materials)
+        .auth(author.token, editor)
+        .send({ type, language: 'bg', title })
+        .expect(201);
+      const entry = created.body as MaterialResponse;
+      const path = materials + '/' + entry.id;
+      const publicPath = '/api/v1/materials/' + entry.slug;
+      const updated = await api
+        .patch(path)
+        .auth(author.token, editor)
+        .set('If-Match', String(created.headers.etag))
+        .send({
+          ...draft,
+          sourceIds,
+          topicIds: [topic.id],
+          categoryIds: [category.id],
+        })
+        .expect(200);
+      await api.get(publicPath).expect(404);
+      const transition = async (
+        action: string,
+        expectedVersion: number,
+        token: string,
+      ) => {
+        const response = await api
+          .post(path + '/transitions')
+          .auth(token, editor)
+          .send({ action, expectedVersion })
+          .expect(200);
+        return response.body as MaterialResponse;
+      };
+      const submitted = await transition(
+        'SubmitForReview',
+        (updated.body as MaterialResponse).version,
+        author.token,
+      );
+      const reviewing = await transition(
+        'StartReview',
+        submitted.version,
+        reviewer.token,
+      );
+      await transition('Publish', reviewing.version, reviewer.token);
+      const published = await api.get(publicPath).expect(200);
+      assert.equal(published.body.content.title, title);
+      assert.deepEqual(published.body.content.sourceIds, sourceIds);
+      assert.equal(published.body.content.rights.publicDisplayAllowed, true);
+      assert.match(String(published.body.content.body), /Кредит/);
+      if (type === 'Episode') {
+        episode = entry;
+        assert.equal(
+          published.body.content.episode.transcript,
+          draft.episode?.transcript,
+        );
+        assert.deepEqual(
+          (
+            published.body.episode.sources as { title: string; url: string }[]
+          ).map(({ title, url }) => ({ title, url })),
+          starter.sources.map(({ title, url }) => ({ title, url })),
+        );
+        assert.equal(published.body.episode.youtubeVideoId, undefined);
+      }
+    }
+    assert(episode);
+    const sitemap = await api.get('/api/v1/archive/sitemap.xml').expect(200);
+    assert.ok(sitemap.text.includes('/materials/' + episode.slug + '</loc>'));
+    await api
+      .post('/api/v1/materials/' + episode.slug + '/reports')
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        reasonCode: 'Inaccuracy',
+        description: 'Приемателен сигнал за справката.',
+      })
+      .expect(202);
+    const queue = await api
+      .get('/api/admin/v1/moderation-cases')
+      .auth(reviewer.token, editor)
+      .query({ status: 'Open' })
+      .expect(200);
+    assert.ok(
+      (queue.body.items as { targetId: string }[]).some(
+        ({ targetId }) => targetId === episode.id,
+      ),
+    );
+  });
+
   void it('should review, target, count and stop advertisements with administrator MFA', async () => {
     const admin = await createAdministrator();
     const editor = await createEditor();
@@ -1648,6 +1799,7 @@ void describe('NestJS archive API', { timeout: 30_000 }, () => {
       { _id: upload.uploadId },
       { $set: { processingStatus: 'Ready', accessStatus: 'Active' } },
     );
+    rejectPublishedProjectionFor = initial.id;
     const publishedResponse = await transition(
       reviewer.token,
       'Publish',

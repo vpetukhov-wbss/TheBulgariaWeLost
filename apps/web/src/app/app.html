@@ -38,7 +38,13 @@
   </nb-layout-column>
   @if (!inBackOffice()) {
     <nb-layout-footer>
-      <a routerLink="/advertisers">За рекламодатели</a>
+      <nav class="project-links" aria-label="Връзки за проекта">
+        <a routerLink="/about">За проекта</a>
+        <a routerLink="/contribute">Правила за принос</a>
+        <a routerLink="/privacy">Поверителност</a>
+        <a routerLink="/report">Подай сигнал</a>
+        <a routerLink="/advertisers">За рекламодатели</a>
+      </nav>
       @if (hasFooter()) {
         <app-site-footer [settings]="presentation()" />
       }

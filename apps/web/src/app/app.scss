@@ -25,3 +25,9 @@ main {
   max-width: 70rem;
   margin-inline: auto;
 }
+
+.project-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+}
