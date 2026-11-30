@@ -19,3 +19,13 @@
 		reverse_proxy web:8080
 	}
 }
+
+https://edge:8443 {
+	tls /run/control-tls/edge.pem /run/control-tls/edge.key
+	handle /internal/media/* {
+		reverse_proxy api:3000
+	}
+	handle {
+		respond 404
+	}
+}

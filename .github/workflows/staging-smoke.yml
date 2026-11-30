@@ -7,7 +7,7 @@ on:
       - compose.staging.yaml
       - infra/staging/**
       - infra/sftp/**
-      - scripts/staging-check.sh
+      - scripts/staging-*.sh
       - apps/**/Dockerfile
       - apps/web/nginx.conf
       - .dockerignore
@@ -28,10 +28,12 @@ jobs:
       - name: Generate isolated test settings
         run: |
           ./scripts/dev-bootstrap.sh
+          ./scripts/staging-control-tls.sh "$PWD/.dev/control-tls"
           cp .dev/compose.env "$STAGING_ENV_FILE"
           {
             echo "STAGING_HOST=localhost"
             echo "STAGING_RELEASE=$GITHUB_SHA"
+            echo "STAGING_CONTROL_TLS_DIR=$PWD/.dev/control-tls"
             echo "STAGING_SFTP_KEYS_DIR=$PWD/.dev/sftp"
             echo "STAGING_BIND_ADDRESS=127.0.0.1"
             echo "STAGING_SMTP_HOST=localhost"
@@ -61,6 +63,10 @@ jobs:
           test "$result" = 503
           compose up -d --no-deps --force-recreate edge
           ./scripts/staging-check.sh "$STAGING_ENV_FILE" https://localhost
+      - name: Diagnose failed services
+        if: failure()
+        run: |
+          docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" logs --tail 70 edge api media
       - name: Stop the disposable staging stack
         if: always()
         run: |

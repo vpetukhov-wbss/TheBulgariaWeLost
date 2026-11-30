@@ -61,9 +61,12 @@ services:
     networks: [application, files]
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      MediaControl__BaseUrl: https://edge:8443/
+      SSL_CERT_FILE: /run/staging-secrets/control-ca.pem
       MediaStorage__Profiles__archive__PrivateKeyPath: /run/staging-secrets/media_ed25519
     volumes: !override
       - ${STAGING_SFTP_KEYS_DIR}/media_ed25519:/run/staging-secrets/media_ed25519:ro
+      - ${STAGING_CONTROL_TLS_DIR:?Set the private TLS directory}/ca.pem:/run/staging-secrets/control-ca.pem:ro
       - media-quarantine:/var/lib/media-quarantine
     restart: unless-stopped
 
@@ -82,10 +85,12 @@ services:
       - "${STAGING_BIND_ADDRESS:-0.0.0.0}:443:443"
     volumes:
       - ${STAGING_CADDY_CONFIG:-./infra/staging/Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ${STAGING_CONTROL_TLS_DIR}/edge.pem:/run/control-tls/edge.pem:ro
+      - ${STAGING_CONTROL_TLS_DIR}/edge.key:/run/control-tls/edge.key:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      web:
+      api:
         condition: service_healthy
     networks: [application]
     restart: unless-stopped
