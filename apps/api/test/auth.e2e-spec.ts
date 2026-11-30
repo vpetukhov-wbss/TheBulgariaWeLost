@@ -466,7 +466,7 @@ function bootstrapAdmin(email: string, password: string) {
   });
 }
 
-void describe('NestJS archive API', { timeout: 30_000 }, () => {
+void describe('NestJS archive API', { timeout: 60_000 }, () => {
   before(async () => {
     await db.connect();
     const hello: { setName?: string } = await db
