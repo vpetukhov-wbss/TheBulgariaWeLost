@@ -59,7 +59,13 @@ jobs:
           export CURL_CA_BUNDLE="$PWD/.dev/staging-ca.crt"
           printf 'localhost {\n  respond "rollback fixture" 503\n}\n' > .dev/broken.Caddyfile
           STAGING_CADDY_CONFIG="$PWD/.dev/broken.Caddyfile" compose up -d --no-deps --force-recreate edge
-          result=$(curl --silent --show-error --retry 5 --retry-connrefused --retry-delay 2 -o /dev/null -w '%{http_code}' https://localhost/healthz)
+          for attempt in $(seq 1 15); do
+            result=$(curl --silent --max-time 4 -o /dev/null -w '%{http_code}' https://localhost/healthz) || result=
+            if [ "$result" = 503 ]; then
+              break
+            fi
+            sleep 2
+          done
           test "$result" = 503
           compose up -d --no-deps --force-recreate edge
           ./scripts/staging-check.sh "$STAGING_ENV_FILE" https://localhost
