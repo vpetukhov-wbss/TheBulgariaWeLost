@@ -502,6 +502,8 @@ test('guest, author, editor and administrator can complete the staging archive f
     }
     await test.step('Administrator can read the dashboard at a narrow viewport', async () => {
       await adminPage.setViewportSize({ width: 360, height: 780 });
+      // Playwright routing disables the HTTP cache for this cold-load measurement.
+      await adminPage.route('**/*', (route) => route.continue());
       await adminPage.reload();
       await expect(adminPage.getByRole('link', { name: 'Чакат преглед' })).toBeVisible();
       await expect(adminPage.getByRole('button', { name: 'Обнови' })).toBeEnabled();
