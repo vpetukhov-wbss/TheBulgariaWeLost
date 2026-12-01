@@ -22,7 +22,7 @@ const episodeTitle = 'Приемателен епизод за читалище�
 const transcript = 'Синтетична транскрипция за проверка на публичния архив.';
 const rights = { publicDisplayAllowed: true, statement: 'Синтетични данни за приемане.' };
 const creative = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMB/ab8x4sAAAAASUVORK5CYII=',
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGM0TjNmYGBgYmBgYGBgAAAJugDQaMsNCQAAAABJRU5ErkJggg==',
   'base64',
 );
 
