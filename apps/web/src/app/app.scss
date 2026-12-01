@@ -7,7 +7,6 @@
   gap: 0.5rem 1rem;
 }
 
-.brand,
 .header-actions {
   display: flex;
   align-items: center;
@@ -30,4 +29,23 @@ main {
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem 1.25rem;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  color: #172752;
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+}
+
+main:focus-visible {
+  outline: 2px solid #2645ae;
+  outline-offset: 3px;
 }

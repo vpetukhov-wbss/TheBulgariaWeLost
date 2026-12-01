@@ -79,9 +79,30 @@ jobs:
           test "$result" = 503
           compose up -d --no-deps --force-recreate edge
           ./scripts/staging-check.sh "$STAGING_ENV_FILE" https://localhost
+      - name: Roll back a failed web image
+        run: |
+          compose() { docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" "$@"; }
+          export CURL_CA_BUNDLE="$PWD/.dev/staging-ca.crt"
+          mkdir .dev/rollback-image
+          printf 'server { listen 8080; location / { return 503; } }\n' > .dev/rollback-image/failed-web.conf
+          printf 'FROM bulgaria-staging-web:%s\nCOPY failed-web.conf /etc/nginx/conf.d/default.conf\n' "$GITHUB_SHA" |
+            docker build --tag bulgaria-staging-web:rollback-fixture --file - .dev/rollback-image
+          printf 'services:\n  web:\n    image: bulgaria-staging-web:rollback-fixture\n' > .dev/failed-web.yaml
+          compose -f .dev/failed-web.yaml up -d --no-deps --no-build --force-recreate web
+          for attempt in $(seq 1 15); do
+            result=$(curl --silent --max-time 4 -o /dev/null -w '%{http_code}' https://localhost/healthz) || result=
+            if [ "$result" = 503 ]; then
+              break
+            fi
+            sleep 2
+          done
+          test "$result" = 503
+          compose up -d --no-deps --no-build --force-recreate web
+          ./scripts/staging-check.sh "$STAGING_ENV_FILE" https://localhost
       - name: Verify the roles against the real staging stack
         env:
           STAGING_ACCEPTANCE: '1'
+          STAGING_RESTORE_DIRECTORY: ${{ github.workspace }}/.dev/staging-restore
         run: |
           compose() { docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" "$@"; }
           SEED_PASSWORD=$(sed -n 's/^SEED_PASSWORD=//p' "$STAGING_ENV_FILE")
@@ -90,11 +111,18 @@ jobs:
           export SEED_PASSWORD
           compose exec -T -e NODE_ENV=staging -e ALLOW_SYNTHETIC_STAGING=LOAD_EXAMPLE_TEST_DATA \
             -e SEED_PROFILE=minimal -e SEED_PASSWORD api npm run seed:staging
+          mkdir -m 700 "$STAGING_RESTORE_DIRECTORY"
           npm --prefix apps/web run test:e2e
       - name: Diagnose failed services
         if: failure()
         run: |
           docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" logs --tail 70 edge api media
+      - name: Stop the isolated restore stack
+        if: always()
+        run: |
+          if [ -f "$STAGING_ENV_FILE" ] && [ -d .dev/staging-restore ]; then
+            ./scripts/staging-restore.sh cleanup "$PWD/$STAGING_ENV_FILE" "$PWD/.dev/staging-restore"
+          fi
       - name: Stop the disposable staging stack
         if: always()
         run: |

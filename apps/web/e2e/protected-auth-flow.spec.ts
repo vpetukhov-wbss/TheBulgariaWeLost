@@ -165,3 +165,21 @@ test('shows the explicit unavailable state on the login screen', async ({ page }
   await page.getByRole('button', { name: 'Влез' }).click();
   await expect(page.getByRole('alert')).toContainText('Услугата е временно недостъпна');
 });
+
+test('exposes an invalid login field and its description to assistive technology', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  const email = page.getByLabel('Имейл');
+  const password = page.getByLabel('Парола');
+
+  await email.fill('invalid');
+  await email.press('Tab');
+  await expect(password).toBeFocused();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAccessibleDescription('Въведи валиден имейл.');
+
+  await email.fill('user@example.test');
+  await expect(email).not.toHaveAttribute('aria-invalid');
+  await expect(email).not.toHaveAttribute('aria-describedby');
+});
