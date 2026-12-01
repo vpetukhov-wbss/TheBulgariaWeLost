@@ -9,3 +9,16 @@ body {
     padding-block: 0.75rem;
   }
 }
+
+// Nebular's muted basic buttons are too light against the default card background.
+.nb-theme-default
+  [nbButton]:is(.appearance-outline, .appearance-ghost).status-basic:not(:disabled):not(
+    [aria-disabled='true']
+  ) {
+  color: #424f6c;
+}
+
+.nb-theme-default
+  [nbButton].appearance-outline.status-basic:not(:disabled):not([aria-disabled='true']) {
+  border-color: #65728e;
+}

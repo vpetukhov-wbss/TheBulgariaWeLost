@@ -1,7 +1,9 @@
 <nb-layout>
   <nb-layout-header>
     <div class="header">
-      <a class="skip-link" href="#main-content">Към основното съдържание</a>
+      <a class="skip-link" href="#main-content" (click)="skipToContent($event, mainContent)">
+        Към основното съдържание
+      </a>
       <a class="brand" routerLink="/">
         <span>{{ presentation().siteName }}</span>
       </a>
@@ -29,7 +31,7 @@
   </nb-layout-header>
 
   <nb-layout-column>
-    <main id="main-content" tabindex="-1">
+    <main #mainContent id="main-content" tabindex="-1">
       @if (!inBackOffice() && presentation().banners.length) {
         <app-site-notices [banners]="presentation().banners" />
       }

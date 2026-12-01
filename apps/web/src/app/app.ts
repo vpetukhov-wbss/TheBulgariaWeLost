@@ -40,6 +40,11 @@ export class App {
   });
   protected readonly signingOut = signal(false);
 
+  protected skipToContent(event: MouseEvent, content: HTMLElement): void {
+    event.preventDefault();
+    content.focus();
+  }
+
   protected async logout(): Promise<void> {
     if (this.signingOut()) return;
     this.signingOut.set(true);
