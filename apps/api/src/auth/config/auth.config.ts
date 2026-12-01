@@ -59,9 +59,10 @@ export default registerAs<AuthConfig>('auth', () => {
   ];
   if (new Set(secrets).size !== secrets.length)
     throw new Error('Configure five distinct auth secrets.');
-  const weak = secrets.some(
-    (value) => sampleSecrets.includes(value) || Buffer.byteLength(value) < 32,
-  );
+  const weak = secrets.some((value) => {
+    const trimmed = value.trim();
+    return sampleSecrets.includes(trimmed) || Buffer.byteLength(trimmed) < 32;
+  });
   if (weak && process.env.NODE_ENV === 'production') {
     throw new Error(
       'Configure five strong auth secrets before running in production.',

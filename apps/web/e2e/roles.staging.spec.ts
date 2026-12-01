@@ -67,6 +67,7 @@ async function login(page: Page, email: string, password: string): Promise<Login
   await page.getByRole('button', { name: 'Влез' }).click();
   const loginResponse = await response;
   expect(loginResponse.status()).toBe(200);
+  expect(loginResponse.headers()['x-ratelimit-limit']).toBe('12');
   await expect(page.getByRole('heading', { name: 'Моят профил' })).toBeVisible();
   return (await loginResponse.json()) as LoginResponse;
 }
@@ -84,32 +85,36 @@ function totp(secret: string): string {
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
-async function uploadCreative(request: APIRequestContext, token: string): Promise<string> {
+async function sendCreative(request: APIRequestContext, token: string, bytes: Buffer) {
   const admin = api(request, token);
   const upload = await json<UploadSession>(
     await admin.post('/api/v1/media/uploads', {
       purpose: 'advertisement-creative',
-      length: creative.length,
-      sha256: createHash('sha256').update(creative).digest('hex'),
+      length: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
       rightsEvidence: rights.statement,
       alternativeText: 'Синтетична графика за тестов банер.',
     }),
     201,
   );
   expect(upload.uploadUrl.startsWith('/media/')).toBe(true);
-  await check(
-    await request.put(upload.uploadUrl, {
-      data: creative,
-      headers: { ...authenticated(upload.grant), 'content-type': 'application/octet-stream' },
-      maxRedirects: 0,
-    }),
-    204,
-  );
+  const response = await request.put(upload.uploadUrl, {
+    data: bytes,
+    headers: { ...authenticated(upload.grant), 'content-type': 'application/octet-stream' },
+    maxRedirects: 0,
+  });
+  return { uploadId: upload.uploadId, response };
+}
+
+async function uploadCreative(request: APIRequestContext, token: string): Promise<string> {
+  const admin = api(request, token);
+  const { uploadId, response } = await sendCreative(request, token, creative);
+  await check(response, 204);
   await expect
     .poll(
       async () => {
         const asset = await json<MediaAsset>(
-          await admin.get('/api/v1/media/assets/' + upload.uploadId),
+          await admin.get('/api/v1/media/assets/' + uploadId),
           200,
         );
         return asset.processingStatus;
@@ -117,7 +122,7 @@ async function uploadCreative(request: APIRequestContext, token: string): Promis
       { timeout: 45_000 },
     )
     .toBe('Ready');
-  return upload.uploadId;
+  return uploadId;
 }
 
 test('guest, author, editor and administrator can complete the staging archive flow', async ({
@@ -295,6 +300,14 @@ test('guest, author, editor and administrator can complete the staging archive f
       });
     const admin = api(request, adminSession.token);
 
+    await test.step('Media API rejects an unsupported file before it becomes readable', async () => {
+      const wrongFormat = Buffer.from('Synthetic plain text fixture');
+      const { uploadId, response } = await sendCreative(request, adminSession.token, wrongFormat);
+      const problem = await json<{ code: string }>(response, 415);
+      expect(problem.code).toBe('unsupported_media_format');
+      await check(await admin.get('/api/v1/media/assets/' + uploadId), 404);
+    });
+
     await test.step('Administrator probes the active SFTP profile and the guest sees a real creative', async () => {
       const storage = backOffice + '/storage-locations';
       const locations = await json<StorageLocationPage>(
@@ -387,6 +400,7 @@ test('guest, author, editor and administrator can complete the staging archive f
         201,
       );
       await check(await author.get(auth + '/me'), 401);
+      await check(await api(request, authorSession.refreshToken).post(auth + '/refresh', {}), 401);
       await check(await editor.get(backOffice + '/audit-events'), 403);
       const journal = backOffice + '/audit-events?targetId=' + authorSession.user.id;
       const audit = await json<AuditEventPage>(await admin.get(journal), 200);
