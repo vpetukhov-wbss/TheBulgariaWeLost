@@ -1,5 +1,10 @@
+import { execFile } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, request as createRequest, test } from '@playwright/test';
 import type { APIRequestContext, APIResponse, Page } from '@playwright/test';
 import type { AdDailyMetric } from '../src/app/api/generated/models/ad-daily-metric';
 import type { AdPlacementResult } from '../src/app/api/generated/models/ad-placement-result';
@@ -10,10 +15,15 @@ import type { CatalogDetail } from '../src/app/api/generated/models/catalog-deta
 import type { LoginResponse } from '../src/app/api/generated/models/login-response';
 import type { MaterialDetail } from '../src/app/api/generated/models/material-detail';
 import type { MediaAsset } from '../src/app/api/generated/models/media-asset';
+import type { MediaReadGrant } from '../src/app/api/generated/models/media-read-grant';
+import type { PublicMaterial } from '../src/app/api/generated/models/public-material';
+import type { RebuildSearchResult } from '../src/app/api/generated/models/rebuild-search-result';
 import type { StorageHealth } from '../src/app/api/generated/models/storage-health';
 import type { StorageLocationPage } from '../src/app/api/generated/models/storage-location-page';
 import type { UploadSession } from '../src/app/api/generated/models/upload-session';
 
+const runFile = promisify(execFile);
+const restoreDirectory = process.env['STAGING_RESTORE_DIRECTORY'];
 const auth = '/api/v1/auth';
 const backOffice = '/api/admin/v1';
 const contributions = '/api/v1/author/materials';
@@ -53,6 +63,37 @@ function api(client: APIRequestContext, token?: string) {
     patch: (path: string, data: object, etag: string) =>
       client.patch(path, { data, headers: { ...headers, 'if-match': etag }, maxRedirects: 0 }),
   };
+}
+
+async function checkAccessibility(page: Page) {
+  const result = await new AxeBuilder({ page })
+    .include('main')
+    .withRules(['color-contrast', 'label', 'button-name', 'link-name', 'heading-order'])
+    .analyze();
+  expect(
+    result.violations.map(({ id, nodes }) => ({
+      id,
+      nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+    })),
+  ).toEqual([]);
+}
+
+async function checkPageBudget(page: Page, maximumBytes: number) {
+  const bytes = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .filter(
+        (entry): entry is PerformanceResourceTiming =>
+          entry instanceof PerformanceResourceTiming &&
+          /\.(?:js|css)$/.test(new URL(entry.name).pathname),
+      )
+      .reduce((total, entry) => total + entry.decodedBodySize, 0),
+  );
+  expect(bytes, 'Uncompressed JavaScript and CSS loaded over the wire').toBeGreaterThan(0);
+  expect(bytes).toBeLessThanOrEqual(maximumBytes);
+  console.log(
+    `Page resources ${new URL(page.url()).pathname}: ${bytes} bytes, budget ${maximumBytes}`,
+  );
 }
 
 async function login(page: Page, email: string, password: string): Promise<LoginResponse> {
@@ -132,7 +173,7 @@ test('guest, author, editor and administrator can complete the staging archive f
 }) => {
   const password = process.env['SEED_PASSWORD'];
   if (!password) throw new Error('SEED_PASSWORD must match the disposable staging seed.');
-  test.setTimeout(150_000);
+  test.setTimeout(restoreDirectory ? 480_000 : 150_000);
 
   const guest = api(request);
   const contexts = await Promise.all(
@@ -214,6 +255,11 @@ test('guest, author, editor and administrator can complete the staging archive f
           );
 
         await check(await guest.get(publicPath), 404);
+        const draftHtml = await check(await guest.get('/materials/' + draft.slug), 200);
+        expect(await draftHtml.text()).toContain('content="noindex,follow"');
+        expect(await draftHtml.text()).not.toContain(episodeTitle);
+        const sitemap = await check(await guest.get('/sitemap.xml'), 200);
+        expect(await sitemap.text()).not.toContain('/materials/' + draft.slug + '</loc>');
         await check(await editor.get(authorPath), 404);
         const content = {
           summary: 'Епизод за приемателна проверка на публикуването.',
@@ -275,6 +321,43 @@ test('guest, author, editor and administrator can complete the staging archive f
       ).toBeVisible();
     });
 
+    await test.step('HTTPS redirect, canonical metadata and sitemap reflect the released episode', async () => {
+      const path = '/materials/' + episode.slug;
+      const canonical = 'https://localhost' + path;
+      const redirect = await check(await guest.get('http://localhost' + path), 308);
+      expect(redirect.headers()['location']).toBe(canonical);
+      const html = await check(await guest.get(path), 200);
+      const source = await html.text();
+      expect(source).toContain(`<link rel="canonical" href="${canonical}">`);
+      expect(source).toContain(episodeTitle);
+      expect(source).not.toContain('content="noindex,follow"');
+      const sitemap = await check(await guest.get('/sitemap.xml'), 200);
+      expect(sitemap.headers()['content-type']).toContain('application/xml');
+      expect(await sitemap.text()).toContain(`<loc>${canonical}</loc>`);
+      const shareImage = await check(await guest.get('/assets/episode-share.png'), 200);
+      expect(shareImage.headers()['content-type']).toContain('image/png');
+      expect((await shareImage.body()).length).toBeLessThanOrEqual(250_000);
+    });
+
+    await test.step('Guest can skip navigation and reach archive filters on a narrow screen', async () => {
+      await guestPage.setViewportSize({ width: 360, height: 780 });
+      await guestPage.goto('/archive');
+      await expect(guestPage.getByRole('link', { name: episodeTitle })).toBeVisible();
+      await guestPage.keyboard.press('Tab');
+      const skip = guestPage.getByRole('link', { name: 'Към основното съдържание' });
+      await expect(skip).toBeFocused();
+      await guestPage.keyboard.press('Enter');
+      await expect(guestPage.getByRole('main')).toBeFocused();
+      await guestPage.keyboard.press('Tab');
+      await expect(guestPage.getByRole('link', { name: 'Всички материали' })).toBeFocused();
+      await expect(guestPage.getByRole('searchbox', { name: 'Търси в архива' })).toBeVisible();
+      expect(
+        await guestPage.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(360);
+      await checkAccessibility(guestPage);
+      await checkPageBudget(guestPage, 1_200_000);
+    });
+
     const adminSession =
       await test.step('Administrator enrolls in MFA before opening protected pages', async () => {
         const session = await login(adminPage, 'admin@example.test', password);
@@ -308,7 +391,7 @@ test('guest, author, editor and administrator can complete the staging archive f
       await check(await admin.get('/api/v1/media/assets/' + uploadId), 404);
     });
 
-    await test.step('Administrator probes the active SFTP profile and the guest sees a real creative', async () => {
+    const archivedAsset = await test.step('Verify SFTP and public advertising', async () => {
       const storage = backOffice + '/storage-locations';
       const locations = await json<StorageLocationPage>(
         await admin.get(storage + '?status=ActiveForNewWrites'),
@@ -346,7 +429,11 @@ test('guest, author, editor and administrator can complete the staging archive f
           placement: 'Home',
           startsAtUtc: new Date(now - 60_000).toISOString(),
           endsAtUtc: new Date(now + 3_600_000).toISOString(),
-          creative: { mediaAssetId, destinationUrl: 'https://example.test/sponsor', text: adText },
+          creative: {
+            mediaAssetId,
+            destinationUrl: 'https://example.test/sponsor',
+            text: adText,
+          },
         }),
         201,
       );
@@ -362,6 +449,7 @@ test('guest, author, editor and administrator can complete the staging archive f
       const ad = (await json<AdPlacementResult>(await guest.get(placement), 200)).ad;
       expect(ad?.mediaAssetId).toBe(mediaAssetId);
 
+      await guestPage.setViewportSize({ width: 1280, height: 720 });
       await guestPage.goto('/');
       const banner = guestPage.getByRole('complementary', { name: 'Реклама' });
       await expect(banner.getByRole('link', { name: new RegExp(adText) })).toBeVisible();
@@ -382,6 +470,7 @@ test('guest, author, editor and administrator can complete the staging archive f
 
       await transition('Stop', approved.version);
       expect((await json<AdPlacementResult>(await guest.get(placement), 200)).ad).toBeUndefined();
+      return mediaAssetId;
     });
 
     await test.step('Sanction revokes the author session and appears in the protected audit', async () => {
@@ -406,7 +495,106 @@ test('guest, author, editor and administrator can complete the staging archive f
       const audit = await json<AuditEventPage>(await admin.get(journal), 200);
       expect(audit.items.map(({ action }) => action)).toContain('AccountSanctionIssued');
     });
+    if (restoreDirectory) {
+      await test.step('Restore MongoDB and SFTP in an isolated stack and rebuild search', async () => {
+        await verifyRestore(restoreDirectory, adminSession.token, episode, archivedAsset);
+      });
+    }
+    await test.step('Administrator can read the dashboard at a narrow viewport', async () => {
+      await adminPage.setViewportSize({ width: 360, height: 780 });
+      // Playwright routing disables the HTTP cache for this cold-load measurement.
+      await adminPage.route('**/*', (route) => route.continue());
+      await adminPage.reload();
+      await expect(adminPage.getByRole('link', { name: 'Чакат преглед' })).toBeVisible();
+      await expect(adminPage.getByRole('button', { name: 'Обнови' })).toBeEnabled();
+      expect(
+        await adminPage.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(360);
+      await checkAccessibility(adminPage);
+      await checkPageBudget(adminPage, 1_300_000);
+    });
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }
 });
+
+async function verifyRestore(
+  directory: string,
+  token: string,
+  episode: MaterialDetail,
+  assetId: string,
+) {
+  const repository = resolve('../..');
+  const configuration = process.env['STAGING_ENV_FILE'];
+  if (!configuration) throw new Error('STAGING_ENV_FILE is required for the restore rehearsal.');
+  await runFile(
+    resolve(repository, 'scripts/staging-restore.sh'),
+    ['prepare', resolve(repository, configuration), directory],
+    { cwd: repository, timeout: 300_000 },
+  );
+
+  const recovery = await createRequest.newContext({
+    baseURL: 'https://localhost:8443',
+    ignoreHTTPSErrors: true,
+    timeout: 10_000,
+  });
+  try {
+    const guest = api(recovery);
+    const admin = api(recovery, token);
+    await expect
+      .poll(async () => (await guest.get('/api/v1/health').catch(() => undefined))?.status(), {
+        timeout: 30_000,
+      })
+      .toBe(200);
+    const publication = await json<PublicMaterial>(
+      await guest.get('/api/v1/materials/' + episode.slug),
+      200,
+    );
+    expect(publication.content.episode?.transcript).toBe(transcript);
+    const searchPath = '/api/v1/archive/search?q=' + encodeURIComponent('читалището');
+    const before = await json<ArchiveSearchPage>(await guest.get(searchPath), 200);
+    expect(before.items.map(({ id }) => id)).not.toContain(episode.id);
+    let after: string | undefined;
+    do {
+      const result = await json<RebuildSearchResult>(
+        await admin.post(backOffice + '/search/rebuild', after ? { after } : {}),
+        200,
+      );
+      after = result.nextAfter;
+    } while (after);
+    await expect
+      .poll(
+        async () => {
+          const results = await json<ArchiveSearchPage>(await guest.get(searchPath), 200);
+          return results.items.map(({ id }) => id);
+        },
+        { timeout: 30_000 },
+      )
+      .toContain(episode.id);
+
+    const mediaPath = '/api/v1/media/assets/' + assetId;
+    await check(await guest.post(mediaPath + '/read-grants', { variant: 'original' }), 401);
+    const grant = await json<MediaReadGrant>(
+      await admin.post(mediaPath + '/read-grants', { variant: 'original' }),
+      201,
+    );
+    const original = await check(
+      await recovery.get(grant.url, {
+        headers: authenticated(grant.grant),
+        maxRedirects: 0,
+      }),
+      200,
+    );
+    expect(await original.body()).toEqual(creative);
+    await check(await guest.get(grant.url), 401);
+
+    const now = Math.floor(Date.now() / 1000);
+    const snapshotStarted = Number(await readFile(resolve(directory, 'snapshot-start'), 'utf8'));
+    const restoreStarted = Number(await readFile(resolve(directory, 'restore-start'), 'utf8'));
+    console.log(
+      `Restore verified: snapshot age ${now - snapshotStarted}s, restore ${now - restoreStarted}s.`,
+    );
+  } finally {
+    await recovery.dispose();
+  }
+}

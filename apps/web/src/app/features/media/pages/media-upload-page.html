@@ -11,7 +11,7 @@
       </p>
     </div>
     <a nbButton ghost status="basic" routerLink="/account">
-      <nb-icon icon="arrow-back-outline" aria-hidden="true"></nb-icon>
+      <nb-icon icon="arrow-back" pack="nebular-essentials" aria-hidden="true"></nb-icon>
       Към профила
     </a>
   </header>
@@ -40,7 +40,11 @@
             <small id="media-file-help">JPEG, PNG или PDF · до 32 MB</small>
             @if (file(); as selectedFile) {
               <div class="selected-file" role="status">
-                <nb-icon icon="file-text-outline" aria-hidden="true"></nb-icon>
+                <nb-icon
+                  icon="file-text-outline"
+                  pack="nebular-essentials"
+                  aria-hidden="true"
+                ></nb-icon>
                 <span>{{ selectedFile.name }}</span>
                 <span>{{ fileSize() }}</span>
               </div>
@@ -192,7 +196,11 @@
               <img [src]="currentPreview.objectUrl" [alt]="form.controls.alternativeText.value" />
             } @else {
               <div class="pdf-preview" role="group" aria-label="Защитен преглед на PDF документа">
-                <nb-icon icon="file-text-outline" aria-hidden="true"></nb-icon>
+                <nb-icon
+                  icon="file-text-outline"
+                  pack="nebular-essentials"
+                  aria-hidden="true"
+                ></nb-icon>
                 <strong>PDF документът е готов за преглед</strong>
                 <span>Файлът е изтеглен чрез краткотрайно разрешение.</span>
                 <a

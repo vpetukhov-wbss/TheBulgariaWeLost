@@ -47,12 +47,18 @@
               fullWidth
               type="email"
               formControlName="email"
+              [attr.aria-invalid]="
+                form.controls.email.touched && form.controls.email.invalid ? 'true' : null
+              "
+              [attr.aria-describedby]="
+                form.controls.email.touched && form.controls.email.invalid ? 'email-error' : null
+              "
               autocomplete="email"
               required
             />
           </label>
           @if (form.controls.email.touched && form.controls.email.invalid) {
-            <p class="caption status-danger" role="alert">Въведи валиден имейл.</p>
+            <p id="email-error" class="caption status-danger" role="alert">Въведи валиден имейл.</p>
           }
         }
         @if (form.controls.password.enabled) {
@@ -63,12 +69,20 @@
               fullWidth
               type="password"
               formControlName="password"
+              [attr.aria-invalid]="
+                form.controls.password.touched && form.controls.password.invalid ? 'true' : null
+              "
+              [attr.aria-describedby]="
+                form.controls.password.touched && form.controls.password.invalid
+                  ? 'password-error'
+                  : null
+              "
               [autocomplete]="action === 'login' ? 'current-password' : 'new-password'"
               required
             />
           </label>
           @if (form.controls.password.touched && form.controls.password.invalid) {
-            <p class="caption status-danger" role="alert">
+            <p id="password-error" class="caption status-danger" role="alert">
               {{
                 action === 'login'
                   ? 'Въведи паролата си.'

@@ -1,9 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NbAuthService, NbTokenService } from '@nebular/auth';
-import { NbEvaIconsModule } from '@nebular/eva-icons';
 import { NbSecurityModule } from '@nebular/security';
-import { NbButtonModule, NbIconModule, NbLayoutModule, NbToastrService } from '@nebular/theme';
+import { NbButtonModule, NbLayoutModule, NbToastrService } from '@nebular/theme';
 import { firstValueFrom } from 'rxjs';
 import { AUTH_STRATEGY } from './core/auth/auth.config';
 import { SiteFooter, SiteNotices } from './core/site-presentation/site-presentation';
@@ -16,8 +15,6 @@ import { SitePresentationResource } from './core/site-presentation/site-presenta
     RouterOutlet,
     NbLayoutModule,
     NbButtonModule,
-    NbIconModule,
-    NbEvaIconsModule,
     NbSecurityModule,
     SiteFooter,
     SiteNotices,
@@ -42,6 +39,11 @@ export class App {
     return !!(site.footerLinks.length || site.socialLinks.length || site.supportContact);
   });
   protected readonly signingOut = signal(false);
+
+  protected skipToContent(event: MouseEvent, content: HTMLElement): void {
+    event.preventDefault();
+    content.focus();
+  }
 
   protected async logout(): Promise<void> {
     if (this.signingOut()) return;
