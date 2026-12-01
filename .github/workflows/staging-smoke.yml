@@ -8,8 +8,8 @@ on:
       - infra/staging/**
       - infra/sftp/**
       - scripts/staging-*.sh
-      - apps/**/Dockerfile
-      - apps/web/nginx.conf
+      - apps/**
+      - contracts/**
       - .dockerignore
       - .github/workflows/staging-smoke.yml
   workflow_dispatch:
@@ -20,11 +20,21 @@ permissions:
 jobs:
   staging-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       STAGING_ENV_FILE: .dev/staging.env
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install Playwright and Chromium
+        working-directory: apps/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
       - name: Generate isolated test settings
         run: |
           ./scripts/dev-bootstrap.sh
@@ -69,6 +79,18 @@ jobs:
           test "$result" = 503
           compose up -d --no-deps --force-recreate edge
           ./scripts/staging-check.sh "$STAGING_ENV_FILE" https://localhost
+      - name: Verify the roles against the real staging stack
+        env:
+          STAGING_ACCEPTANCE: '1'
+        run: |
+          compose() { docker compose -f compose.yaml -f compose.staging.yaml --env-file "$STAGING_ENV_FILE" "$@"; }
+          SEED_PASSWORD=$(sed -n 's/^SEED_PASSWORD=//p' "$STAGING_ENV_FILE")
+          test -n "$SEED_PASSWORD"
+          echo "::add-mask::$SEED_PASSWORD"
+          export SEED_PASSWORD
+          compose exec -T -e NODE_ENV=staging -e ALLOW_SYNTHETIC_STAGING=LOAD_EXAMPLE_TEST_DATA \
+            -e SEED_PROFILE=minimal -e SEED_PASSWORD api npm run seed:staging
+          npm --prefix apps/web run test:e2e
       - name: Diagnose failed services
         if: failure()
         run: |
