@@ -71,7 +71,10 @@ async function checkAccessibility(page: Page) {
     .withRules(['color-contrast', 'label', 'button-name', 'link-name', 'heading-order'])
     .analyze();
   expect(
-    result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
+    result.violations.map(({ id, nodes }) => ({
+      id,
+      nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+    })),
   ).toEqual([]);
 }
 
@@ -376,14 +379,6 @@ test('guest, author, editor and administrator can complete the staging archive f
         await adminPage.getByRole('button', { name: 'Активирай MFA' }).click();
         await adminPage.getByRole('button', { name: 'Запазих кодовете' }).click();
         await expect(adminPage.getByRole('heading', { name: 'Работен панел' })).toBeVisible();
-        await adminPage.setViewportSize({ width: 360, height: 780 });
-        await adminPage.reload();
-        await expect(adminPage.getByRole('link', { name: 'Чакат преглед' })).toBeVisible();
-        expect(
-          await adminPage.evaluate(() => document.documentElement.scrollWidth),
-        ).toBeLessThanOrEqual(360);
-        await checkAccessibility(adminPage);
-        await checkPageBudget(adminPage, 1_300_000);
         return session;
       });
     const admin = api(request, adminSession.token);
@@ -505,6 +500,17 @@ test('guest, author, editor and administrator can complete the staging archive f
         await verifyRestore(restoreDirectory, adminSession.token, episode, archivedAsset);
       });
     }
+    await test.step('Administrator can read the dashboard at a narrow viewport', async () => {
+      await adminPage.setViewportSize({ width: 360, height: 780 });
+      await adminPage.reload();
+      await expect(adminPage.getByRole('link', { name: 'Чакат преглед' })).toBeVisible();
+      await expect(adminPage.getByRole('button', { name: 'Обнови' })).toBeEnabled();
+      expect(
+        await adminPage.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(360);
+      await checkAccessibility(adminPage);
+      await checkPageBudget(adminPage, 1_300_000);
+    });
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
   }
