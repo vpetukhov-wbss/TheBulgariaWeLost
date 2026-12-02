@@ -1,0 +1,172 @@
+<header class="page-header">
+  <a routerLink="/admin/translations" [queryParams]="filters()">{{
+    'Към преводите за преглед' | t
+  }}</a>
+  <h1>{{ 'Преглед на превод' | t }}</h1>
+</header>
+@if (success()) {
+  <nb-alert status="success" role="status">{{ success() | t }}</nb-alert>
+}
+@if (error()) {
+  <nb-alert status="warning" role="alert">{{ error() | t }}</nb-alert>
+  @if (conflict()) {
+    <button nbButton outline type="button" (click)="reload()">{{ 'Зареди отново' | t }}</button>
+  }
+}
+@if (comparison.isLoading()) {
+  <p role="status">{{ 'Зарежда се преводът…' | t }}</p>
+} @else if (comparison.error()) {
+  <nb-alert status="warning" role="alert">{{
+    'Преводът вече не е наличен за преглед или възникна грешка при зареждане.' | t
+  }}</nb-alert>
+  <button nbButton outline type="button" (click)="reload()">{{ 'Опитай отново' | t }}</button>
+} @else if (detail(); as current) {
+  @let proposal = current.proposal;
+  @if (current.currentSource; as update) {
+    <nb-alert status="warning">
+      <p>
+        @if (update.revisionNumber > current.source.revisionNumber) {
+          {{ 'Има по-нов публикуван оригинал (ревизия {0}).' | t: [update.revisionNumber] }}
+        } @else {
+          {{ 'Ревизията на оригинала, използвана за превода, още не е публикувана.' | t }}
+        }
+      </p>
+      <button nbButton outline size="small" type="button" (click)="showCurrent.set(!showCurrent())">
+        {{
+          showCurrent()
+            ? ('Покажи оригинала на превода' | t)
+            : ('Покажи текущия публикуван оригинал' | t)
+        }}
+      </button>
+    </nb-alert>
+  }
+  <div class="workspace-columns">
+    @if (source(); as original) {
+      <nb-card>
+        <nb-card-body>
+          <div class="card-title">
+            <h2>
+              {{ showCurrent() ? ('Текущ публикуван оригинал' | t) : ('Оригинал на превода' | t) }}
+            </h2>
+            <span class="tab">{{ 'Ревизия {0}' | t: [original.revisionNumber] }}</span>
+          </div>
+          <app-translation-text [content]="original.content" [language]="original.locale" />
+        </nb-card-body>
+      </nb-card>
+    }
+    <nb-card>
+      <nb-card-body>
+        <div class="card-title">
+          <h2>
+            {{ 'Превод' | t }} ·
+            <span [attr.lang]="proposal.locale" dir="auto">{{
+              languages.name(proposal.locale)
+            }}</span>
+          </h2>
+          <span class="tab" [class.published]="proposal.status === 'Published'">{{
+            statuses[proposal.status] | t
+          }}</span>
+        </div>
+        <p>
+          {{ 'Преводач' | t }} <strong>{{ current.contributorName || ('Без автор' | t) }}</strong>
+        </p>
+        <p>
+          {{
+            'Ревизия {0} · Оригинал {1}'
+              | t: [proposal.revisionNumber, proposal.sourceRevisionNumber]
+          }}
+        </p>
+        <app-translation-text [content]="proposal.content" [language]="proposal.locale" />
+        @if (proposal.correctionNote) {
+          <p class="decision-note">
+            <strong>{{ 'Причина за корекция' | t }}</strong><br />{{ proposal.correctionNote }}
+          </p>
+        }
+      </nb-card-body>
+    </nb-card>
+  </div>
+  @if (proposal.status === 'Submitted' || publishedView()) {
+    <nb-card>
+      <nb-card-body>
+        @if (pending(); as decision) {
+          <form (submit)="$event.preventDefault(); decide(decision)">
+            <label class="decision-field">
+              {{
+                decision === 'correct' ? ('Причина за корекция' | t) : ('Причина за сваляне' | t)
+              }}
+              <textarea
+                #input
+                nbInput
+                fullWidth
+                rows="3"
+                maxlength="500"
+                required
+                [value]="reason()"
+                [disabled]="busy()"
+                (input)="reason.set(input.value)"
+              ></textarea>
+            </label>
+            <div class="actions">
+              <button
+                nbButton
+                [status]="decision === 'correct' ? 'primary' : 'danger'"
+                type="submit"
+                [disabled]="reason().trim().length < 3 || busy() || conflict()"
+              >
+                {{
+                  decision === 'correct' ? ('Върни за корекция' | t) : ('Потвърди свалянето' | t)
+                }}
+              </button>
+              <button
+                nbButton
+                outline
+                type="button"
+                [disabled]="busy()"
+                (click)="chooseDecision(null)"
+              >
+                {{ 'Отказ' | t }}
+              </button>
+            </div>
+          </form>
+        } @else {
+          @if (proposal.status === 'Submitted' && !canPublish()) {
+            <p>{{ 'За одобрение трябва да прегледаш текущия публикуван оригинал.' | t }}</p>
+          }
+          <div class="actions">
+            @if (publishedView()) {
+              <button
+                nbButton
+                outline
+                status="danger"
+                type="button"
+                [disabled]="busy() || conflict()"
+                (click)="chooseDecision('withdraw')"
+              >
+                {{ 'Свали езиковата версия' | t }}
+              </button>
+            } @else {
+              <button
+                nbButton
+                status="primary"
+                type="button"
+                [disabled]="busy() || conflict() || !canPublish()"
+                (click)="decide('publish')"
+              >
+                {{ 'Одобри и публикувай' | t }}
+              </button>
+              <button
+                nbButton
+                outline
+                type="button"
+                [disabled]="busy() || conflict()"
+                (click)="chooseDecision('correct')"
+              >
+                {{ 'Поискай корекция' | t }}
+              </button>
+            }
+          </div>
+        }
+      </nb-card-body>
+    </nb-card>
+  }
+}

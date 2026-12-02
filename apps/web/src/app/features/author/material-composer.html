@@ -6,6 +6,11 @@
     }
   </div>
   <a nbButton outline routerLink="/account/materials">{{ 'Към моите материали' | t }}</a>
+  @if (material(); as current) {
+    <a nbButton outline [routerLink]="['/account/materials', current.id, 'translations']">{{
+      'Преводи' | t
+    }}</a>
+  }
 </header>
 
 @if (error()) {

@@ -738,7 +738,9 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     const originalUrl = `${materials}/${id}`;
     const originalPublicUrl = '/api/v1/materials/' + slug;
     const languages = originalPublicUrl + '/translations';
-    const list = '/api/v1/author/materials/' + id + '/translation-proposals';
+    const authorMaterial = '/api/v1/author/materials/' + id;
+    const list = authorMaterial + '/translation-proposals';
+    const source = authorMaterial + '/translation-source';
     const proposal = (location: string, token: string) =>
       api.get(location).auth(token, { type: 'bearer' });
     const body = (title: string) => ({
@@ -763,6 +765,10 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         .auth(token, { type: 'bearer' })
         .send({ locale, sourceRevisionNumber, ...body(title) });
     await api.get(languages).expect(404);
+    await proposal(source, contributor.token).expect(404);
+    const ownerSource = await proposal(source, author.token).expect(200);
+    assert.equal(ownerSource.body.owned, true);
+    assert.equal(ownerSource.body.revisionNumber, 1);
     await start(contributor.token, 'en', 1, 'Private original').expect(404);
     await start(author.token, 'en', 1, 'Private working translation').expect(
       201,
@@ -794,7 +800,12 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         });
     await transition('SubmitForReview', 2).expect(200);
     await transition('StartReview', 3).expect(200);
-    await transition('Publish', 4).expect(200);
+    const initialPublication = await transition('Publish', 4).expect(200);
+    const contributorSource = await proposal(source, contributor.token).expect(
+      200,
+    );
+    assert.equal(contributorSource.body.owned, false);
+    assert.equal(contributorSource.body.revisionNumber, 2);
     await api.get(languages).expect(200, { locales: [] });
     await start(contributor.token, 'bg', 2, 'Original language').expect(422);
     await start(contributor.token, 'xx', 2, 'Unknown language').expect(422);
@@ -878,7 +889,7 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       String(firstSubmit.headers.etag),
       'Submitted edit',
     ).expect(409);
-    const secondSubmit = await submit(
+    const secondSubmission = await submit(
       secondUrl,
       contributor.token,
       String(second.headers.etag),
@@ -887,11 +898,99 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     await api.get(languages).expect(200, { locales: [] });
 
     const editorial = '/api/admin/v1/translation-proposals/';
+    const queue = editorial.slice(0, -1);
+    await proposal(queue, contributor.token).expect(403);
+    const germanQueue = await proposal(queue, editor.token)
+      .query({ status: 'Submitted', locale: 'de' })
+      .expect(200);
+    assert.deepEqual(
+      new Set(germanQueue.body.items.map((item: { id: string }) => item.id)),
+      new Set([first.body.id, second.body.id]),
+    );
+    await proposal(queue, editor.token)
+      .query({ status: 'Submitted', locale: 'ja' })
+      .expect(200, { items: [] });
+    const correctionPath = editorial + second.body.id + '/change-requests';
+    const correction = (token: string, reason: string, tag: string) =>
+      api
+        .post(correctionPath)
+        .auth(token, { type: 'bearer' })
+        .set('If-Match', tag)
+        .send({ reason });
+    const note = 'Уточни датата в превода.';
+    const submittedTag = String(secondSubmission.headers.etag);
+    await correction(contributor.token, note, submittedTag).expect(403);
+    await correction(editor.token, '  ', submittedTag).expect(422);
+    const corrected = await correction(editor.token, note, submittedTag).expect(
+      200,
+    );
+    assert.equal(corrected.body.status, 'ChangesRequested');
+    await correction(editor.token, note, submittedTag).expect(412);
+    const returned = await proposal(secondUrl, contributor.token).expect(200);
+    assert.equal(returned.body.correctionNote, note);
+    const returnedQueue = await proposal(queue, editor.token)
+      .query({ status: 'ChangesRequested', locale: 'de' })
+      .expect(200);
+    assert.equal(returnedQueue.body.items[0].id, second.body.id);
+    const correctedDraft = await save(
+      secondUrl,
+      contributor.token,
+      String(corrected.headers.etag),
+      'Korrigierter Entwurf',
+    ).expect(200);
+    const secondSubmit = await submit(
+      secondUrl,
+      contributor.token,
+      String(correctedDraft.headers.etag),
+    ).expect(200);
+    assert.equal(secondSubmit.body.correctionNote, undefined);
+    assert.equal(
+      (
+        await db
+          .db()
+          .collection('auditEvents')
+          .findOne({ targetId: id, action: 'TranslationChangesRequested' })
+      )?.reason,
+      note,
+    );
+
+    await api
+      .patch(originalUrl)
+      .auth(author.token, { type: 'bearer' })
+      .set('If-Match', String(initialPublication.headers.etag))
+      .send({ title: 'Ново заглавие на оригинала' })
+      .expect(200);
+    assert.equal(
+      (await proposal(source, contributor.token).expect(200)).body
+        .revisionNumber,
+      2,
+    );
+    await transition('Publish', 6).expect(200);
+    const comparison = await proposal(
+      editorial + second.body.id + '/comparison',
+      editor.token,
+    ).expect(200);
+    assert.equal(comparison.headers.etag, secondSubmit.headers.etag);
+    assert.equal(
+      comparison.body.contributorName,
+      details.firstName + ' ' + details.lastName,
+    );
+    assert.equal(
+      comparison.body.source.content.title,
+      'История със собствени права',
+    );
+    assert.equal(comparison.body.source.revisionNumber, 2);
+    assert.equal(
+      comparison.body.currentSource.content.title,
+      'Ново заглавие на оригинала',
+    );
+    assert.equal(comparison.body.currentSource.revisionNumber, 3);
+
     const approval = (
       proposalId: string,
       etag: string,
       token = editor.token,
-      reviewedOriginalRevisionNumber = 2,
+      reviewedOriginalRevisionNumber = 3,
     ) =>
       api
         .post(editorial + proposalId + '/publication')
@@ -910,13 +1009,13 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       first.body.id,
       String(firstSubmit.headers.etag),
       editor.token,
-      1,
+      2,
     ).expect(412);
     const review = await proposal(
       editorial + first.body.id,
       editor.token,
     ).expect(200);
-    assert.equal(review.body.currentOriginalRevisionNumber, 2);
+    assert.equal(review.body.currentOriginalRevisionNumber, 3);
     assert.equal(review.body.publicationVersion, 0);
     const candidates = [
       { submitted: firstSubmit, url: firstUrl, token: author.token },
@@ -950,6 +1049,11 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         .countDocuments({ targetId: id, action: 'TranslationPublished' }),
       1,
     );
+    const newApproval = await db
+      .db()
+      .collection('auditEvents')
+      .findOne({ targetId: id, action: 'TranslationPublished' });
+    assert.equal(newApproval?.metadata.reviewedOriginalRevisionNumber, 3);
 
     const next = candidates[approvedIndex];
     await save(
@@ -959,11 +1063,61 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       'Neuer Entwurf',
     ).expect(200);
     await api.get(languages + '/de').expect(200, translated.body);
-    const original = await api.get(originalPublicUrl).expect(200);
-    assert.equal(original.body.content.title, 'История със собствени права');
-    await transition('Withdraw', 5).expect(200);
-    await api.get(languages).expect(404);
+    const publishedQueue = await proposal(queue, editor.token)
+      .query({ status: 'Published', locale: 'de' })
+      .expect(200);
+    assert.equal(publishedQueue.body.items[0].id, approved.body.id);
+    const publishedReview = await proposal(
+      editorial + approved.body.id + '/comparison',
+      editor.token,
+    )
+      .query({ view: 'published' })
+      .expect(200);
+    assert.deepEqual(
+      publishedReview.body.proposal.content,
+      translated.body.content,
+    );
+    const arabic = await start(author.token, 'ar', 3, 'صورة من الأرشيف').expect(
+      201,
+    );
+    const arabicSubmitted = await submit(
+      String(arabic.headers.location),
+      author.token,
+      String(arabic.headers.etag),
+    ).expect(200);
+    await approval(arabic.body.id, String(arabicSubmitted.headers.etag)).expect(
+      200,
+    );
+    const withdrawal = (token: string, expectedPublicationVersion: number) =>
+      api
+        .post(editorial + approved.body.id + '/withdrawal')
+        .auth(token, { type: 'bearer' })
+        .send({
+          expectedPublicationVersion,
+          reason: 'Проверка на езиковата версия.',
+        });
+    await withdrawal(contributor.token, 1).expect(403);
+    await withdrawal(editor.token, 0).expect(422);
+    await withdrawal(editor.token, 2).expect(412);
+    await withdrawal(editor.token, 1).expect(204);
+    await api.get(languages).expect(200, { locales: ['ar'] });
     await api.get(languages + '/de').expect(404);
+    await api.get(languages + '/ar').expect(200);
+    const preservedDraft = await proposal(next.url, next.token).expect(200);
+    assert.equal(preservedDraft.body.status, 'Draft');
+    assert.equal(preservedDraft.body.content.title, 'Neuer Entwurf');
+    assert.equal(
+      await db
+        .db()
+        .collection('auditEvents')
+        .countDocuments({ targetId: id, action: 'TranslationWithdrawn' }),
+      1,
+    );
+    const original = await api.get(originalPublicUrl).expect(200);
+    assert.equal(original.body.content.title, 'Ново заглавие на оригинала');
+    await transition('Withdraw', 7).expect(200);
+    await api.get(languages).expect(404);
+    await api.get(languages + '/ar').expect(404);
   });
 
   void it('should require email confirmation and prevent registration from choosing a role', async () => {

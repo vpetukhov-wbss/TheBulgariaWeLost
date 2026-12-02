@@ -6,9 +6,11 @@ import {
   HttpCode,
   NotFoundException,
   Param,
+  ParseEnumPipe,
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -21,6 +23,7 @@ import {
   ApiHeader,
   ApiOkResponse,
   ApiParam,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -32,19 +35,29 @@ import {
 } from '../locales/locale-registry';
 import type { RequestWithUser } from '../utils/types/request-with-user.type';
 import {
+  ContributorTranslationSourceDto,
   CreateTranslationProposalDto,
+  ListTranslationReviewsDto,
   PublishedTranslationLanguagesDto,
   PublicTranslationDto,
   PublishTranslationDto,
   SaveTranslationDraftDto,
+  TranslationComparisonDto,
+  TranslationDecisionDto,
   TranslationProposalDetailDto,
   TranslationProposalPageDto,
+  TranslationReviewPageDto,
+  WithdrawTranslationDto,
 } from './dto/translation.dto';
 import { PublishingService } from './publishing.service';
 import { TranslationService } from './translation.service';
 
 type TranslationRequest = RequestWithUser<SignedInAccount>;
 const proposalResource = 'translation-proposal';
+enum ReviewView {
+  Current = 'current',
+  Published = 'published',
+}
 
 function withProposalEtag(
   response: Response,
@@ -60,6 +73,18 @@ function withProposalEtag(
 @Controller({ path: 'author', version: '1' })
 export class ContributorTranslationsController {
   constructor(private readonly translations: TranslationService) {}
+
+  @Get('materials/:materialId/translation-source')
+  @ApiOkResponse({ type: ContributorTranslationSourceDto })
+  source(
+    @Param('materialId', ParseUUIDPipe) materialId: string,
+    @Req() request: TranslationRequest,
+  ): Promise<ContributorTranslationSourceDto> {
+    return this.translations.contributorSource(
+      materialId,
+      request.user.profile.id,
+    );
+  }
 
   @Get('materials/:materialId/translation-proposals')
   @ApiOkResponse({ type: TranslationProposalPageDto })
@@ -158,6 +183,14 @@ export class ContributorTranslationsController {
 export class EditorialTranslationsController {
   constructor(private readonly translations: TranslationService) {}
 
+  @Get()
+  @ApiOkResponse({ type: TranslationReviewPageDto })
+  queue(
+    @Query() dto: ListTranslationReviewsDto,
+  ): Promise<TranslationReviewPageDto> {
+    return this.translations.reviewQueue(dto);
+  }
+
   @Get(':id')
   @ApiOkResponse({ type: TranslationProposalDetailDto })
   async get(
@@ -165,6 +198,66 @@ export class EditorialTranslationsController {
     @Res({ passthrough: true }) response: Response,
   ) {
     return withProposalEtag(response, await this.translations.review(id));
+  }
+
+  @Get(':id/comparison')
+  @ApiQuery({ name: 'view', enum: ReviewView, required: false })
+  @ApiOkResponse({ type: TranslationComparisonDto })
+  async comparison(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('view', new ParseEnumPipe(ReviewView, { optional: true }))
+    view: ReviewView | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<TranslationComparisonDto> {
+    const result = await this.translations.comparison(
+      id,
+      view === ReviewView.Published,
+    );
+    withProposalEtag(response, result.proposal);
+    return result;
+  }
+
+  @Post(':id/change-requests')
+  @HttpCode(200)
+  @ApiHeader({ name: 'If-Match', required: true })
+  @ApiOkResponse({ type: TranslationProposalDetailDto })
+  async requestChanges(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: TranslationRequest,
+    @Headers('if-match') tag: string | undefined,
+    @Body() dto: TranslationDecisionDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const version = PublishingService.versionFromEtag(
+      id,
+      tag,
+      proposalResource,
+    );
+    return withProposalEtag(
+      response,
+      await this.translations.requestChanges(
+        id,
+        request.user,
+        version,
+        dto,
+        request.correlationId,
+      ),
+    );
+  }
+
+  @Post(':id/withdrawal')
+  @HttpCode(204)
+  withdraw(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() request: TranslationRequest,
+    @Body() dto: WithdrawTranslationDto,
+  ): Promise<void> {
+    return this.translations.withdraw(
+      id,
+      request.user,
+      dto,
+      request.correlationId,
+    );
   }
 
   @Post(':id/publication')

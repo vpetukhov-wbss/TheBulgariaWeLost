@@ -1,3 +1,4 @@
+import { openPreferredStoryLanguage } from './features/translations/story-languages';
 import { TranslatePipe } from './core/localization/translate.pipe';
 import { InterfaceLocaleStore } from './core/localization/interface-locale.store';
 import { AdSlot } from './features/advertising/ad-slot';
@@ -36,7 +37,9 @@ import { SitePresentationResource } from './core/site-presentation/site-presenta
           <ul>
             @for (material of presentation().featuredMaterials; track material.id) {
               <li>
-                <a [routerLink]="['/materials', material.slug]">{{ material.title }}</a>
+                <a [routerLink]="['/materials', material.slug]" [info]="preferredStoryLanguage">{{
+                  material.title
+                }}</a>
               </li>
             }
           </ul>
@@ -47,6 +50,7 @@ import { SitePresentationResource } from './core/site-presentation/site-presenta
   styles: ['h1, h2 { margin: 0; } h2 { font-size: 1.15rem; }'],
 })
 export class Home {
+  protected readonly preferredStoryLanguage = openPreferredStoryLanguage;
   private readonly site = inject(SitePresentationResource);
   protected readonly presentation = this.site.settings;
   protected readonly siteName = this.site.displayName;

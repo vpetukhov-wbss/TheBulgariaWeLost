@@ -10,6 +10,9 @@ import { BaseService } from '../base-service';
 import { ArchiveApiConfiguration } from '../archive-api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { compareEditorialTranslation } from '../fn/translations/compare-editorial-translation';
+import { CompareEditorialTranslation$Params } from '../fn/translations/compare-editorial-translation';
+import { ContributorTranslationSource } from '../models/contributor-translation-source';
 import { createTranslationProposal } from '../fn/translations/create-translation-proposal';
 import { CreateTranslationProposal$Params } from '../fn/translations/create-translation-proposal';
 import { getEditorialTranslationProposal } from '../fn/translations/get-editorial-translation-proposal';
@@ -18,6 +21,10 @@ import { getMyTranslationProposal } from '../fn/translations/get-my-translation-
 import { GetMyTranslationProposal$Params } from '../fn/translations/get-my-translation-proposal';
 import { getPublishedTranslation } from '../fn/translations/get-published-translation';
 import { GetPublishedTranslation$Params } from '../fn/translations/get-published-translation';
+import { getTranslationSource } from '../fn/translations/get-translation-source';
+import { GetTranslationSource$Params } from '../fn/translations/get-translation-source';
+import { listEditorialTranslationReviews } from '../fn/translations/list-editorial-translation-reviews';
+import { ListEditorialTranslationReviews$Params } from '../fn/translations/list-editorial-translation-reviews';
 import { listMyTranslationProposals } from '../fn/translations/list-my-translation-proposals';
 import { ListMyTranslationProposals$Params } from '../fn/translations/list-my-translation-proposals';
 import { listPublishedTranslationLanguages } from '../fn/translations/list-published-translation-languages';
@@ -26,17 +33,198 @@ import { PublicTranslation } from '../models/public-translation';
 import { PublishedTranslationLanguages } from '../models/published-translation-languages';
 import { publishTranslationProposal } from '../fn/translations/publish-translation-proposal';
 import { PublishTranslationProposal$Params } from '../fn/translations/publish-translation-proposal';
+import { requestTranslationChanges } from '../fn/translations/request-translation-changes';
+import { RequestTranslationChanges$Params } from '../fn/translations/request-translation-changes';
 import { saveTranslationDraft } from '../fn/translations/save-translation-draft';
 import { SaveTranslationDraft$Params } from '../fn/translations/save-translation-draft';
 import { submitTranslationProposal } from '../fn/translations/submit-translation-proposal';
 import { SubmitTranslationProposal$Params } from '../fn/translations/submit-translation-proposal';
+import { TranslationComparison } from '../models/translation-comparison';
 import { TranslationProposalDetail } from '../models/translation-proposal-detail';
 import { TranslationProposalPage } from '../models/translation-proposal-page';
+import { TranslationReviewPage } from '../models/translation-review-page';
+import { withdrawPublishedTranslation } from '../fn/translations/withdraw-published-translation';
+import { WithdrawPublishedTranslation$Params } from '../fn/translations/withdraw-published-translation';
 
 @Injectable({ providedIn: 'root' })
 export class TranslationsService extends BaseService {
   constructor(config: ArchiveApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `getTranslationSource()` */
+  static readonly GetTranslationSourcePath = '/api/v1/author/materials/{materialId}/translation-source';
+
+  /**
+   * Contributor-visible original for the translation workspace.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getTranslationSource()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getTranslationSource$Response(params: GetTranslationSource$Params, context?: HttpContext): Observable<StrictHttpResponse<ContributorTranslationSource>> {
+    const obs = getTranslationSource(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Contributor-visible original for the translation workspace.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getTranslationSource$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getTranslationSource(params: GetTranslationSource$Params, context?: HttpContext): Observable<ContributorTranslationSource> {
+    const resp = this.getTranslationSource$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<ContributorTranslationSource>): ContributorTranslationSource => r.body)
+    );
+  }
+
+  /** Path part for operation `listEditorialTranslationReviews()` */
+  static readonly ListEditorialTranslationReviewsPath = '/api/admin/v1/translation-proposals';
+
+  /**
+   * Filter submitted, returned or published translations.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `listEditorialTranslationReviews()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listEditorialTranslationReviews$Response(params?: ListEditorialTranslationReviews$Params, context?: HttpContext): Observable<StrictHttpResponse<TranslationReviewPage>> {
+    const obs = listEditorialTranslationReviews(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Filter submitted, returned or published translations.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `listEditorialTranslationReviews$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  listEditorialTranslationReviews(params?: ListEditorialTranslationReviews$Params, context?: HttpContext): Observable<TranslationReviewPage> {
+    const resp = this.listEditorialTranslationReviews$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<TranslationReviewPage>): TranslationReviewPage => r.body)
+    );
+  }
+
+  /** Path part for operation `compareEditorialTranslation()` */
+  static readonly CompareEditorialTranslationPath = '/api/admin/v1/translation-proposals/{id}/comparison';
+
+  /**
+   * Read the submitted or published translation and both original revisions.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `compareEditorialTranslation()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  compareEditorialTranslation$Response(params: CompareEditorialTranslation$Params, context?: HttpContext): Observable<StrictHttpResponse<TranslationComparison>> {
+    const obs = compareEditorialTranslation(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Read the submitted or published translation and both original revisions.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `compareEditorialTranslation$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  compareEditorialTranslation(params: CompareEditorialTranslation$Params, context?: HttpContext): Observable<TranslationComparison> {
+    const resp = this.compareEditorialTranslation$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<TranslationComparison>): TranslationComparison => r.body)
+    );
+  }
+
+  /** Path part for operation `requestTranslationChanges()` */
+  static readonly RequestTranslationChangesPath = '/api/admin/v1/translation-proposals/{id}/change-requests';
+
+  /**
+   * Return the current proposal to its contributor with an audited reason.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `requestTranslationChanges()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  requestTranslationChanges$Response(params: RequestTranslationChanges$Params, context?: HttpContext): Observable<StrictHttpResponse<TranslationProposalDetail>> {
+    const obs = requestTranslationChanges(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Return the current proposal to its contributor with an audited reason.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `requestTranslationChanges$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  requestTranslationChanges(params: RequestTranslationChanges$Params, context?: HttpContext): Observable<TranslationProposalDetail> {
+    const resp = this.requestTranslationChanges$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<TranslationProposalDetail>): TranslationProposalDetail => r.body)
+    );
+  }
+
+  /** Path part for operation `withdrawPublishedTranslation()` */
+  static readonly WithdrawPublishedTranslationPath = '/api/admin/v1/translation-proposals/{id}/withdrawal';
+
+  /**
+   * Withdraw the selected language publication without changing the original.
+   *
+   *
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `withdrawPublishedTranslation()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  withdrawPublishedTranslation$Response(params: WithdrawPublishedTranslation$Params, context?: HttpContext): Observable<StrictHttpResponse<void>> {
+    const obs = withdrawPublishedTranslation(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Withdraw the selected language publication without changing the original.
+   *
+   *
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `withdrawPublishedTranslation$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  withdrawPublishedTranslation(params: WithdrawPublishedTranslation$Params, context?: HttpContext): Observable<void> {
+    const resp = this.withdrawPublishedTranslation$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<void>): void => r.body)
+    );
   }
 
   /** Path part for operation `listMyTranslationProposals()` */

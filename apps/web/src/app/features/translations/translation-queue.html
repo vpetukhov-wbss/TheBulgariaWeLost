@@ -1,0 +1,89 @@
+<header class="page-header">
+  <a routerLink="/admin">{{ 'Работен панел' | t }}</a>
+  <h1>{{ 'Преводи за преглед' | t }}</h1>
+</header>
+@if (withdrawn) {
+  <nb-alert status="success" role="status">{{ 'Езиковата версия е свалена.' | t }}</nb-alert>
+}
+<nb-card>
+  <nb-card-body class="language-panel">
+    <div class="choice-row">
+      <app-translation-select
+        [label]="'Език на превода' | t"
+        [options]="languageOptions()"
+        [value]="filters().locale ?? ''"
+        (chooseValue)="apply(filters().status, $event)"
+      />
+      <app-translation-select
+        [label]="'Статус' | t"
+        [options]="statusOptions()"
+        [value]="filters().status"
+        (chooseValue)="apply($event, filters().locale ?? '')"
+      />
+    </div>
+    @if (results.isLoading()) {
+      <p role="status">{{ 'Зареждат се преводите…' | t }}</p>
+    } @else if (results.error()) {
+      <nb-alert status="warning" role="alert">{{
+        'Опашката с преводи временно не е достъпна.' | t
+      }}</nb-alert>
+      <button nbButton outline type="button" (click)="results.reload()">
+        {{ 'Опитай отново' | t }}
+      </button>
+    } @else if (results.hasValue()) {
+      @if (results.value().items.length) {
+        <ul class="review-list">
+          @for (item of results.value().items; track item.id) {
+            <li>
+              <a
+                [routerLink]="['/admin/translations', item.id]"
+                [queryParams]="{
+                  view: item.status === 'Published' ? 'published' : null,
+                  status: filters().status,
+                  locale: filters().locale,
+                  page: filters().page,
+                }"
+                >{{ item.title }}</a
+              >
+              <div class="tabs">
+                <span class="tab" [attr.lang]="item.locale" dir="auto">{{
+                  languages.name(item.locale)
+                }}</span>
+                <span class="tab" [class.published]="item.status === 'Published'">{{
+                  statuses[item.status] | t
+                }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>{{ 'Няма преводи с избраните филтри.' | t }}</p>
+      }
+      @if (filters().page > 1 || results.value().nextPage) {
+        <nav class="tabs" [attr.aria-label]="'Страници' | t">
+          @if (filters().page > 1) {
+            <a
+              nbButton
+              outline
+              routerLink="."
+              queryParamsHandling="merge"
+              [queryParams]="{ page: filters().page - 1 }"
+              >{{ 'Предишна страница' | t }}</a
+            >
+          }
+          <span>{{ 'Страница {0}' | t: [filters().page] }}</span>
+          @if (results.value().nextPage; as next) {
+            <a
+              nbButton
+              outline
+              routerLink="."
+              queryParamsHandling="merge"
+              [queryParams]="{ page: next }"
+              >{{ 'Следваща страница' | t }}</a
+            >
+          }
+        </nav>
+      }
+    }
+  </nb-card-body>
+</nb-card>

@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
+  IsOptional,
   IsInt,
   IsObject,
   IsString,
@@ -119,6 +120,9 @@ export class TranslationProposalDetailDto extends TranslationProposalSummaryDto 
   @ApiPropertyOptional()
   currentOriginalRevisionNumber?: number;
 
+  @ApiPropertyOptional({ maxLength: 500 })
+  correctionNote?: string;
+
   @ApiProperty({ type: TranslationContentDto })
   content: TranslationContentDto;
 }
@@ -151,4 +155,109 @@ export class PublicTranslationDto {
 
   @ApiProperty({ type: TranslationContentDto })
   content: TranslationContentDto;
+}
+
+export class TranslationSourceDto {
+  @ApiProperty({ format: 'uuid' })
+  materialId: string;
+
+  @ApiProperty()
+  slug: string;
+
+  @ApiProperty()
+  locale: string;
+
+  @ApiProperty()
+  revisionNumber: number;
+
+  @ApiProperty({ type: TranslationContentDto })
+  content: TranslationContentDto;
+}
+
+export class ContributorTranslationSourceDto extends TranslationSourceDto {
+  @ApiProperty()
+  owned: boolean;
+}
+
+const reviewStatuses = [
+  TranslationProposalStatus.Submitted,
+  TranslationProposalStatus.ChangesRequested,
+  TranslationProposalStatus.Published,
+] as const;
+export type TranslationReviewStatus = (typeof reviewStatuses)[number];
+
+export class ListTranslationReviewsDto {
+  @ApiPropertyOptional({ enum: [...reviewStatuses] })
+  @IsOptional()
+  @IsIn(reviewStatuses)
+  status?: TranslationReviewStatus;
+
+  @ApiPropertyOptional(storyLocale)
+  @IsOptional()
+  @Transform(({ value }) => normalizeLocaleCode(value, STORY_LOCALE_CODES))
+  @IsIn(STORY_LOCALE_CODES)
+  locale?: StoryLocaleCode;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 1_000_000 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  page?: number;
+}
+
+export class TranslationReviewItemDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty(storyLocale)
+  locale: StoryLocaleCode;
+
+  @ApiProperty()
+  title: string;
+
+  @ApiProperty({ enum: [...reviewStatuses] })
+  status: TranslationReviewStatus;
+}
+
+export class TranslationReviewPageDto {
+  @ApiProperty({ type: [TranslationReviewItemDto] })
+  items: TranslationReviewItemDto[];
+
+  @ApiPropertyOptional()
+  nextPage?: number;
+}
+
+export class TranslationComparisonDto {
+  @ApiProperty({ type: TranslationProposalDetailDto })
+  proposal: TranslationProposalDetailDto;
+
+  @ApiProperty({ type: TranslationSourceDto })
+  source: TranslationSourceDto;
+
+  @ApiPropertyOptional({ type: TranslationSourceDto })
+  currentSource?: TranslationSourceDto;
+
+  @ApiPropertyOptional()
+  contributorName?: string;
+}
+
+export class TranslationDecisionDto {
+  @ApiProperty({ minLength: 3, maxLength: 500 })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason: string;
+}
+
+export class WithdrawTranslationDto extends TranslationDecisionDto {
+  @ApiProperty({ minimum: 1, maximum: maxVersion })
+  @IsInt()
+  @Min(1)
+  @Max(maxVersion)
+  expectedPublicationVersion: number;
 }

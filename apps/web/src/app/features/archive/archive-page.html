@@ -115,7 +115,9 @@
         <nb-card-body>
           <span>{{ types[item.type] | t }}</span>
           <h2>
-            <a [routerLink]="['/materials', item.slug]">{{ item.title }}</a>
+            <a [routerLink]="['/materials', item.slug]" [info]="preferredStoryLanguage">{{
+              item.title
+            }}</a>
           </h2>
           @if (item.summary) {
             <p>{{ item.summary }}</p>

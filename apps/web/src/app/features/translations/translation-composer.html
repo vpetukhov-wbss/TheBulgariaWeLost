@@ -1,0 +1,257 @@
+<header class="page-header">
+  <div>
+    <a routerLink="/account/materials">{{ 'Моите материали' | t }}</a>
+    <h1>{{ store.source()?.content?.title || ('Преводи' | t) }}</h1>
+  </div>
+</header>
+
+@if (store.loading()) {
+  <p role="status">{{ 'Зареждане…' | t }}</p>
+} @else if (store.loadError()) {
+  <nb-alert status="warning" role="alert">{{ store.loadError() | t }}</nb-alert>
+  <button nbButton outline type="button" (click)="open()">{{ 'Опитай отново' | t }}</button>
+} @else if (store.source(); as source) {
+  <nav class="tabs" [attr.aria-label]="'Материал' | t">
+    <a
+      class="tab"
+      [routerLink]="
+        source.owned ? ['/account/materials', source.materialId] : ['/materials', source.slug]
+      "
+    >
+      {{ 'Оригинал' | t }}
+    </a>
+    <span class="tab active" aria-current="page">{{ 'Преводи' | t }}</span>
+  </nav>
+  <nb-card>
+    <nb-card-body class="language-panel">
+      <div class="tabs" role="group" [attr.aria-label]="'Преводи' | t">
+        @for (tab of tabs(); track tab.code) {
+          <button
+            type="button"
+            class="tab"
+            [class.active]="store.selected() === tab.code"
+            [class.published]="tab.status === 'Published' && store.selected() !== tab.code"
+            [attr.aria-pressed]="store.selected() === tab.code"
+            (click)="store.select(tab.code)"
+          >
+            <span [attr.lang]="tab.code">{{ tab.nativeName }}</span> ·
+            {{ statuses[tab.status] | t }}
+            @if (tab.dirty) {
+              <span class="unsaved">· {{ 'Незаписан' | t }}</span>
+            }
+          </button>
+        }
+      </div>
+      @if (available().length) {
+        <div class="choice-row">
+          <app-translation-select
+            [label]="'Избери език' | t"
+            [value]="newLanguage()"
+            (chooseValue)="newLanguage.set($event)"
+            [options]="[{ value: '', label: ('Избери…' | t) }, ...available()]"
+          />
+          <button
+            nbButton
+            status="primary"
+            type="button"
+            [disabled]="!newLanguage()"
+            (click)="addLanguage()"
+          >
+            {{ 'Добави превод' | t }}
+          </button>
+        </div>
+      }
+    </nb-card-body>
+  </nb-card>
+  <div class="workspace-columns composer-columns">
+    <details class="original-panel" [open]="expanded">
+      <summary>
+        {{
+          'Оригинал · {0} · Ревизия {1}' | t: [languages.name(source.locale), source.revisionNumber]
+        }}
+      </summary>
+      <app-translation-text [content]="source.content" [language]="source.locale" />
+    </details>
+    <nb-card>
+      <nb-card-body>
+        @if (store.selected(); as code) {
+          @if (store.current(); as draft) {
+            <div class="card-title">
+              <h2 [attr.lang]="code">{{ languages.name(code) }}</h2>
+              <span class="status-chip">{{ statuses[draft.proposal?.status ?? 'Draft'] | t }}</span>
+            </div>
+            @if (draft.proposal?.correctionNote; as note) {
+              <nb-alert status="warning"
+                ><strong>{{ 'Редакторски корекции' | t }}</strong>
+                <p>{{ note }}</p></nb-alert
+              >
+            }
+            @if (draft.error) {
+              <nb-alert status="danger" role="alert">{{ draft.error | t }}</nb-alert>
+            }
+            @if (draft.conflict || (draft.error && !draft.content)) {
+              <button
+                nbButton
+                outline
+                type="button"
+                [disabled]="!!draft.activity"
+                (click)="store.reload()"
+              >
+                {{
+                  (draft.conflict ? 'Зареди актуалната версия и замени черновата' : 'Опитай отново')
+                    | t
+                }}
+              </button>
+            }
+            @if (draft.notice) {
+              <p role="status">{{ draft.notice | t }}</p>
+            }
+            @if (draft.activity) {
+              <p role="status">
+                {{ (draft.activity === 'saving' ? 'Записва се преводът…' : 'Зареждане…') | t }}
+              </p>
+            }
+            @if (draft.content; as content) {
+              @if (
+                draft.sourceRevisionNumber !== source.revisionNumber &&
+                draft.proposal?.status !== 'Submitted'
+              ) {
+                <nb-alert status="warning">
+                  <p>
+                    {{
+                      'Черновата е по ревизия {0}. Показаният оригинал е ревизия {1}.'
+                        | t: [draft.sourceRevisionNumber, source.revisionNumber]
+                    }}
+                  </p>
+                  <button
+                    nbButton
+                    outline
+                    type="button"
+                    [disabled]="!!draft.activity"
+                    (click)="store.useCurrentSource()"
+                  >
+                    {{ 'Използвай показаната ревизия' | t }}
+                  </button>
+                </nb-alert>
+              }
+              <fieldset
+                class="translation-fields"
+                [disabled]="!!draft.activity || draft.proposal?.status === 'Submitted'"
+              >
+                <label
+                  >{{ 'Заглавие' | t }}
+                  <input
+                    #title
+                    nbInput
+                    fullWidth
+                    [value]="content.title"
+                    maxlength="200"
+                    [attr.lang]="code"
+                    [attr.dir]="direction(code)"
+                    (input)="store.edit({ title: title.value })"
+                  />
+                </label>
+                <label
+                  >{{ 'Резюме' | t }}
+                  <textarea
+                    #summary
+                    nbInput
+                    fullWidth
+                    rows="2"
+                    maxlength="1000"
+                    [value]="content.summary ?? ''"
+                    [attr.lang]="code"
+                    [attr.dir]="direction(code)"
+                    (input)="store.edit({ summary: summary.value })"
+                  ></textarea>
+                </label>
+                <label
+                  >{{ 'Основен текст' | t }}
+                  <textarea
+                    #body
+                    nbInput
+                    fullWidth
+                    rows="5"
+                    maxlength="100000"
+                    [value]="content.body ?? ''"
+                    [attr.lang]="code"
+                    [attr.dir]="direction(code)"
+                    (input)="store.edit({ body: body.value })"
+                  ></textarea>
+                </label>
+                @for (item of content.blocks ?? []; track item.id; let row = $index) {
+                  <div class="block">
+                    <label
+                      >{{ 'Вид' | t }}
+                      <select
+                        #type
+                        [value]="item.type"
+                        (change)="blockType(code, item.id, type.value)"
+                      >
+                        @for (kind of blockTypeCodes; track kind) {
+                          <option [value]="kind" [selected]="item.type === kind">
+                            {{ blockTypes[kind] | t }}
+                          </option>
+                        }
+                      </select>
+                    </label>
+                    <label
+                      >{{ 'Текст на блок {0}' | t: [row + 1] }}
+                      <textarea
+                        #text
+                        nbInput
+                        fullWidth
+                        rows="3"
+                        maxlength="6000"
+                        [value]="item.text"
+                        [attr.lang]="code"
+                        [attr.dir]="direction(code)"
+                        (input)="block(code, item.id, { text: text.value })"
+                      ></textarea>
+                    </label>
+                    <button nbButton outline type="button" (click)="removeBlock(item.id)">
+                      {{ 'Премахни блок' | t }}
+                    </button>
+                  </div>
+                }
+                <div class="actions">
+                  <button
+                    nbButton
+                    ghost
+                    type="button"
+                    [disabled]="(content.blocks?.length ?? 0) >= 40"
+                    (click)="addBlock()"
+                  >
+                    {{ 'Добави абзац' | t }}
+                  </button>
+                </div>
+                <div class="actions">
+                  <button
+                    nbButton
+                    outline
+                    type="button"
+                    [disabled]="draft.conflict"
+                    (click)="store.save()"
+                  >
+                    {{ 'Запази чернова' | t }}
+                  </button>
+                  <button
+                    nbButton
+                    status="primary"
+                    type="button"
+                    [disabled]="draft.conflict"
+                    (click)="store.save(true)"
+                  >
+                    {{ 'Изпрати за преглед' | t }}
+                  </button>
+                </div>
+              </fieldset>
+            }
+          }
+        } @else {
+          <p>{{ 'Избери език, за да започнеш превод.' | t }}</p>
+        }
+      </nb-card-body>
+    </nb-card>
+  </div>
+}
