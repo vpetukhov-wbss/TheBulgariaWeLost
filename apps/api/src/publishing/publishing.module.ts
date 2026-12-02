@@ -33,6 +33,20 @@ import {
   SavedMaterialSchema,
 } from './persistence/saved-material.schema';
 import { SavedMaterialsService } from './saved-materials.service';
+import {
+  MaterialTranslation,
+  MaterialTranslationSchema,
+  TranslationProposal,
+  TranslationProposalSchema,
+  TranslationRevision,
+  TranslationRevisionSchema,
+} from './persistence/translation.schema';
+import {
+  ContributorTranslationsController,
+  EditorialTranslationsController,
+  PublicTranslationsController,
+} from './translation.controller';
+import { TranslationService } from './translation.service';
 
 @Module({
   imports: [
@@ -41,6 +55,9 @@ import { SavedMaterialsService } from './saved-materials.service';
     MongooseModule.forFeature([
       { name: Material.name, schema: MaterialSchema },
       { name: MaterialRevision.name, schema: MaterialRevisionSchema },
+      { name: MaterialTranslation.name, schema: MaterialTranslationSchema },
+      { name: TranslationProposal.name, schema: TranslationProposalSchema },
+      { name: TranslationRevision.name, schema: TranslationRevisionSchema },
       { name: SavedMaterial.name, schema: SavedMaterialSchema },
       { name: PublishingAuditEvent.name, schema: PublishingAuditEventSchema },
       {
@@ -55,8 +72,16 @@ import { SavedMaterialsService } from './saved-materials.service';
     PublicPublishingController,
     AuthorController,
     SavedMaterialsController,
+    ContributorTranslationsController,
+    EditorialTranslationsController,
+    PublicTranslationsController,
   ],
-  providers: [PublishingService, BackOfficeGuard, SavedMaterialsService],
+  providers: [
+    PublishingService,
+    BackOfficeGuard,
+    SavedMaterialsService,
+    TranslationService,
+  ],
   exports: [PublishingService],
 })
 export class PublishingModule {}

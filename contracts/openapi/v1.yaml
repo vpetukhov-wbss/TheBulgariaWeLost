@@ -24,6 +24,7 @@ tags:
   - name: Admin operations
   - name: Internal operations
   - name: Publishing
+  - name: Translations
   - name: Moderation
   - name: Authoring
   - name: Catalog
@@ -1978,6 +1979,306 @@ paths:
                 $ref: "#/components/schemas/PublicMaterial"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/author/materials/{materialId}/translation-proposals:
+    get:
+      tags: [Translations]
+      operationId: listMyTranslationProposals
+      summary: List the current account’s proposals for a material.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: materialId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Successful translation lookup.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationProposalPage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [Translations]
+      operationId: createTranslationProposal
+      summary: Create this contributor’s first draft for a language. Other contributors can propose a separate translation for the same language.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: materialId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTranslationProposalRequest"
+      responses:
+        "201":
+          description: Current proposal revision.
+          headers:
+            ETag:
+              description: Strong version token for this proposal.
+              schema: { type: string }
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationProposalDetail"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/author/translation-proposals/{id}:
+    get:
+      tags: [Translations]
+      operationId: getMyTranslationProposal
+      summary: Read the current account’s latest proposal revision.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialId"
+      responses:
+        "200":
+          description: Current proposal revision.
+          headers:
+            ETag:
+              description: Strong version token for this proposal.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationProposalDetail"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [Translations]
+      operationId: saveTranslationDraft
+      summary: Replace the draft text and append a revision. The published revision remains selected until an editor approves a new submission.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialId"
+        - name: If-Match
+          in: header
+          required: true
+          description: The strong ETag returned for this proposal.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveTranslationDraftRequest"
+      responses:
+        "200":
+          description: Current proposal revision.
+          headers:
+            ETag:
+              description: Strong version token for this proposal.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationProposalDetail"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/author/translation-proposals/{id}/submissions:
+    post:
+      tags: [Translations]
+      operationId: submitTranslationProposal
+      summary: Submit the current draft. Replaying the same If-Match returns the current submission receipt.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialId"
+        - name: If-Match
+          in: header
+          required: true
+          description: The strong ETag returned for this proposal.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Current proposal revision.
+          headers:
+            ETag:
+              description: Strong version token for this proposal.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationProposalDetail"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/admin/v1/translation-proposals/{id}:
+    get:
+      tags: [Translations]
+      operationId: getEditorialTranslationProposal
+      summary: Read a submitted or approved proposal and its current publication version.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialId"
+      responses:
+        "200":
+          description: Current proposal revision.
+          headers:
+            ETag:
+              description: Strong version token for this proposal.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationProposalDetail"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/admin/v1/translation-proposals/{id}/publication:
+    post:
+      tags: [Translations]
+      operationId: publishTranslationProposal
+      summary: Approve the current proposal revision with preconditions for the proposal, language publication and reviewed original.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialId"
+        - name: If-Match
+          in: header
+          required: true
+          description: The strong ETag returned for this proposal.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishTranslationRequest"
+      responses:
+        "200":
+          description: Current proposal revision.
+          headers:
+            ETag:
+              description: Strong version token for this proposal.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationProposalDetail"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/materials/{slug}/translations:
+    get:
+      tags: [Translations]
+      operationId: listPublishedTranslationLanguages
+      summary: List locales with approved translations of a public original.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialSlug"
+      responses:
+        "200":
+          description: Successful translation lookup.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishedTranslationLanguages"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/materials/{slug}/translations/{locale}:
+    get:
+      tags: [Translations]
+      operationId: getPublishedTranslation
+      summary: Read the approved translation. Resolve shared media and rights with the original material.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialSlug"
+        - name: locale
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/StoryLocaleCode" }
+      responses:
+        "200":
+          description: Successful translation lookup.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicTranslation"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/materials/{slug}/reports:
     post:
       tags: [Moderation]
@@ -3039,6 +3340,98 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
   schemas:
+    TranslationContent:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 200 }
+        summary: { type: string, maxLength: 1000 }
+        body: { type: string, maxLength: 100000 }
+        blocks:
+          type: array
+          maxItems: 40
+          items: { $ref: "#/components/schemas/MaterialBlock" }
+    CreateTranslationProposalRequest:
+      type: object
+      additionalProperties: false
+      required: [locale, sourceRevisionNumber, content]
+      properties:
+        locale: { $ref: "#/components/schemas/StoryLocaleCode" }
+        sourceRevisionNumber: { type: integer, minimum: 1 }
+        content: { $ref: "#/components/schemas/TranslationContent" }
+    SaveTranslationDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [content]
+      properties:
+        sourceRevisionNumber:
+          type: integer
+          minimum: 1
+          description: Omit to keep the draft based on its existing original revision.
+        content: { $ref: "#/components/schemas/TranslationContent" }
+    PublishTranslationRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedPublicationVersion, reviewedOriginalRevisionNumber]
+      properties:
+        expectedPublicationVersion: { type: integer, minimum: 0 }
+        reviewedOriginalRevisionNumber: { type: integer, minimum: 1 }
+    TranslationProposalStatus:
+      type: string
+      enum: [Draft, Submitted, Published]
+    TranslationProposalSummary:
+      type: object
+      required: [id, locale, status, version, updatedAtUtc]
+      properties:
+        id: { type: string, format: uuid }
+        locale: { $ref: "#/components/schemas/StoryLocaleCode" }
+        status: { $ref: "#/components/schemas/TranslationProposalStatus" }
+        version: { type: integer, minimum: 1 }
+        updatedAtUtc: { type: string, format: date-time }
+    TranslationProposalDetail:
+      allOf:
+        - $ref: "#/components/schemas/TranslationProposalSummary"
+        - type: object
+          required: [materialId, contributorId, revisionNumber, sourceRevisionNumber, publicationVersion, content]
+          properties:
+            materialId: { type: string, format: uuid }
+            contributorId: { type: string, format: uuid }
+            revisionNumber: { type: integer, minimum: 1 }
+            sourceRevisionNumber: { type: integer, minimum: 1 }
+            publicationVersion: { type: integer, minimum: 0 }
+            currentOriginalRevisionNumber:
+              type: integer
+              minimum: 1
+              description: The current public original revision if the material is visible.
+            content: { $ref: "#/components/schemas/TranslationContent" }
+    TranslationProposalPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/TranslationProposalSummary" }
+    PublishedTranslationLanguages:
+      type: object
+      additionalProperties: false
+      required: [locales]
+      properties:
+        locales:
+          type: array
+          items: { $ref: "#/components/schemas/StoryLocaleCode" }
+    PublicTranslation:
+      type: object
+      additionalProperties: false
+      required: [materialId, slug, locale, revisionNumber, sourceRevisionNumber, content]
+      properties:
+        materialId: { type: string, format: uuid }
+        slug: { type: string }
+        locale: { $ref: "#/components/schemas/StoryLocaleCode" }
+        revisionNumber: { type: integer, minimum: 1 }
+        sourceRevisionNumber: { type: integer, minimum: 1 }
+        content: { $ref: "#/components/schemas/TranslationContent" }
     StoryLocaleCode:
       type: string
       enum: &storyLocaleCodes [bg, en, ru, de, fr, it, es, ar, zh-Hans, ja, he, el, tr, ro, uk, pl, sr-Cyrl, pt, ko, hi]
