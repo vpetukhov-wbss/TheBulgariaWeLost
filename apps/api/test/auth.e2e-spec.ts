@@ -717,6 +717,255 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     assert.equal(typeof problem.body.code, 'string');
   });
 
+  void it('should isolate translation proposals and publish only one current language revision', async () => {
+    const author = await createEditor();
+    const editor = await createEditor();
+    const email = `${randomUUID()}@example.test`;
+    await register(email);
+    await confirm(email);
+    const contributor = await login(email);
+    const materials = '/api/admin/v1/materials';
+    const created = await api
+      .post(materials)
+      .auth(author.token, { type: 'bearer' })
+      .send({
+        type: 'Story',
+        language: 'bg',
+        title: 'История със собствени права',
+      })
+      .expect(201);
+    const { id, slug } = created.body as MaterialResponse;
+    const originalUrl = `${materials}/${id}`;
+    const originalPublicUrl = '/api/v1/materials/' + slug;
+    const languages = originalPublicUrl + '/translations';
+    const list = '/api/v1/author/materials/' + id + '/translation-proposals';
+    const proposal = (location: string, token: string) =>
+      api.get(location).auth(token, { type: 'bearer' });
+    const body = (title: string) => ({
+      content: {
+        title,
+        summary: 'Zusammenfassung',
+        blocks: [
+          { id: randomUUID(), type: 'Paragraph', text: 'Ein Textabschnitt.' },
+        ],
+        rights: { publicDisplayAllowed: false },
+        mediaRefs: [{ mediaId: randomUUID() }],
+      },
+    });
+    const start = (
+      token: string,
+      locale: string,
+      sourceRevisionNumber: number,
+      title: string,
+    ) =>
+      api
+        .post(list)
+        .auth(token, { type: 'bearer' })
+        .send({ locale, sourceRevisionNumber, ...body(title) });
+    await api.get(languages).expect(404);
+    await start(contributor.token, 'en', 1, 'Private original').expect(404);
+    await start(author.token, 'en', 1, 'Private working translation').expect(
+      201,
+    );
+
+    await api
+      .patch(originalUrl)
+      .auth(author.token, { type: 'bearer' })
+      .set('If-Match', String(created.headers.etag))
+      .send({
+        body: 'Публикуван оригинал.',
+        categoryIds: [randomUUID()],
+        topicIds: [randomUUID()],
+        sourceIds: [randomUUID()],
+        rights: {
+          publicDisplayAllowed: true,
+          statement: 'Разрешено показване.',
+        },
+      })
+      .expect(200);
+    const transition = (action: string, expectedVersion: number) =>
+      api
+        .post(originalUrl + '/transitions')
+        .auth(author.token, { type: 'bearer' })
+        .send({
+          action,
+          expectedVersion,
+          reason: 'Приемателна проверка на преводи.',
+        });
+    await transition('SubmitForReview', 2).expect(200);
+    await transition('StartReview', 3).expect(200);
+    await transition('Publish', 4).expect(200);
+    await api.get(languages).expect(200, { locales: [] });
+    await start(contributor.token, 'bg', 2, 'Original language').expect(422);
+    await start(contributor.token, 'xx', 2, 'Unknown language').expect(422);
+    await start(contributor.token, 'de', 1, 'Stale original').expect(412);
+
+    const [first, second] = await Promise.all([
+      start(author.token, ' DE ', 2, 'Erster Entwurf').expect(201),
+      start(contributor.token, 'de', 2, 'Zweiter Entwurf').expect(201),
+    ]);
+    assert.equal(first.body.locale, 'de');
+    assert.notEqual(first.body.contributorId, second.body.contributorId);
+    assert.equal(
+      await db
+        .db()
+        .collection('materialTranslations')
+        .countDocuments({ materialId: id, locale: 'de' }),
+      1,
+    );
+    await start(contributor.token, 'de', 2, 'Duplicate proposal').expect(409);
+    const firstUrl = String(first.headers.location);
+    const secondUrl = String(second.headers.location);
+    await proposal(firstUrl, contributor.token).expect(404);
+    await api.get(firstUrl).expect(401);
+    const mine = await proposal(list, contributor.token).expect(200);
+    assert.deepEqual(
+      mine.body.items.map((item: { id: string }) => item.id),
+      [second.body.id],
+    );
+
+    const save = (url: string, token: string, etag: string, title: string) =>
+      api
+        .put(url)
+        .auth(token, { type: 'bearer' })
+        .set('If-Match', etag)
+        .send(body(title));
+    await save(
+      firstUrl,
+      contributor.token,
+      String(first.headers.etag),
+      'Forbidden content',
+    ).expect(404);
+    await api
+      .put(firstUrl)
+      .auth(author.token, { type: 'bearer' })
+      .send(body('Missing version'))
+      .expect(428);
+    const updates = await Promise.all([
+      save(
+        firstUrl,
+        author.token,
+        String(first.headers.etag),
+        'Aktueller Entwurf A',
+      ),
+      save(
+        firstUrl,
+        author.token,
+        String(first.headers.etag),
+        'Aktueller Entwurf B',
+      ),
+    ]);
+    assert.deepEqual(updates.map(({ status }) => status).sort(), [200, 412]);
+    const update = updates.find(({ status }) => status === 200);
+    if (!update) throw new Error('Expected one successful draft save.');
+    assert.equal(update.body.revisionNumber, 2);
+
+    const submit = (url: string, token: string, etag: string) =>
+      api
+        .post(url + '/submissions')
+        .auth(token, { type: 'bearer' })
+        .set('If-Match', etag);
+    const [firstSubmit, firstRetry] = await Promise.all([
+      submit(firstUrl, author.token, String(update.headers.etag)).expect(200),
+      submit(firstUrl, author.token, String(update.headers.etag)).expect(200),
+    ]);
+    assert.deepEqual(firstSubmit.body, firstRetry.body);
+    assert.equal(firstSubmit.body.status, 'Submitted');
+    assert.equal(firstSubmit.headers.etag, firstRetry.headers.etag);
+    await save(
+      firstUrl,
+      author.token,
+      String(firstSubmit.headers.etag),
+      'Submitted edit',
+    ).expect(409);
+    const secondSubmit = await submit(
+      secondUrl,
+      contributor.token,
+      String(second.headers.etag),
+    ).expect(200);
+    await api.get(languages + '/de').expect(404);
+    await api.get(languages).expect(200, { locales: [] });
+
+    const editorial = '/api/admin/v1/translation-proposals/';
+    const approval = (
+      proposalId: string,
+      etag: string,
+      token = editor.token,
+      reviewedOriginalRevisionNumber = 2,
+    ) =>
+      api
+        .post(editorial + proposalId + '/publication')
+        .auth(token, { type: 'bearer' })
+        .set('If-Match', etag)
+        .send({
+          expectedPublicationVersion: 0,
+          reviewedOriginalRevisionNumber,
+        });
+    await approval(
+      first.body.id,
+      String(firstSubmit.headers.etag),
+      contributor.token,
+    ).expect(403);
+    await approval(
+      first.body.id,
+      String(firstSubmit.headers.etag),
+      editor.token,
+      1,
+    ).expect(412);
+    const review = await proposal(
+      editorial + first.body.id,
+      editor.token,
+    ).expect(200);
+    assert.equal(review.body.currentOriginalRevisionNumber, 2);
+    assert.equal(review.body.publicationVersion, 0);
+    const candidates = [
+      { submitted: firstSubmit, url: firstUrl, token: author.token },
+      { submitted: secondSubmit, url: secondUrl, token: contributor.token },
+    ];
+    const approvals = await Promise.all(
+      candidates.map(({ submitted }) =>
+        approval(submitted.body.id, String(submitted.headers.etag)),
+      ),
+    );
+    assert.deepEqual(approvals.map(({ status }) => status).sort(), [200, 412]);
+    const approvedIndex = approvals.findIndex(({ status }) => status === 200);
+    const approved = approvals[approvedIndex];
+    assert.equal(approved.body.status, 'Published');
+    await api.get(languages).expect(200, { locales: ['de'] });
+    const translated = await api.get(languages + '/de').expect(200);
+    assert.deepEqual(translated.body, {
+      locale: 'de',
+      materialId: id,
+      slug,
+      revisionNumber: approved.body.revisionNumber,
+      sourceRevisionNumber: 2,
+      content: approved.body.content,
+    });
+    assert(!('rights' in translated.body.content));
+    assert(!('mediaRefs' in translated.body.content));
+    assert.equal(
+      await db
+        .db()
+        .collection('auditEvents')
+        .countDocuments({ targetId: id, action: 'TranslationPublished' }),
+      1,
+    );
+
+    const next = candidates[approvedIndex];
+    await save(
+      next.url,
+      next.token,
+      String(approved.headers.etag),
+      'Neuer Entwurf',
+    ).expect(200);
+    await api.get(languages + '/de').expect(200, translated.body);
+    const original = await api.get(originalPublicUrl).expect(200);
+    assert.equal(original.body.content.title, 'История със собствени права');
+    await transition('Withdraw', 5).expect(200);
+    await api.get(languages).expect(404);
+    await api.get(languages + '/de').expect(404);
+  });
+
   void it('should require email confirmation and prevent registration from choosing a role', async () => {
     const email = `${randomUUID()}@example.test`;
     await api

@@ -17,6 +17,7 @@ export { AdminUsersService } from './services/admin-users.service';
 export { AdminOperationsService } from './services/admin-operations.service';
 export { PublishingService } from './services/publishing.service';
 export { AuthoringService } from './services/authoring.service';
+export { TranslationsService } from './services/translations.service';
 export { ModerationService } from './services/moderation.service';
 export { CatalogService } from './services/catalog.service';
 export { MediaService } from './services/media.service';
