@@ -21,6 +21,10 @@ import { AuthResetPasswordDto } from './dto/auth-reset-password.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
 import { LoginResponseDto } from './dto/login-response.dto';
 import {
+  LocalePreferencesDto,
+  UpdateLocalePreferencesDto,
+} from './dto/locale-preferences.dto';
+import {
   MfaCodeDto,
   MfaEnrollmentDto,
   MfaEnrollmentRequestDto,
@@ -100,6 +104,27 @@ export class AuthController {
     @Body() dto: AuthUpdateDto,
   ): Promise<ProfileDto> {
     return this.auth.update(request.user.profile.id, dto);
+  }
+
+  @Get('me/locale-preferences')
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: LocalePreferencesDto })
+  @UseGuards(AuthGuard('jwt'))
+  localePreferences(
+    @Request() request: RequestWithUser<SignedInAccount>,
+  ): Promise<LocalePreferencesDto> {
+    return this.auth.localePreferences(request.user.profile.id);
+  }
+
+  @Patch('me/locale-preferences')
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: LocalePreferencesDto })
+  @UseGuards(AuthGuard('jwt'))
+  updateLocalePreferences(
+    @Request() request: RequestWithUser<SignedInAccount>,
+    @Body() dto: UpdateLocalePreferencesDto,
+  ): Promise<LocalePreferencesDto> {
+    return this.auth.updateLocalePreferences(request.user.profile.id, dto);
   }
 
   @Post('refresh')

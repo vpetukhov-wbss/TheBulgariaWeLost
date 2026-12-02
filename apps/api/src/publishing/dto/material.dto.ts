@@ -1,11 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -19,14 +20,17 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  STORY_LOCALE_CODES,
+  normalizeLocaleCode,
+  type StoryLocaleCode,
+} from '../../locales/locale-registry';
+import {
   MaterialBlockType,
   MaterialStatus,
   MaterialType,
   WorkingStatus,
   type MaterialDraft,
 } from '../persistence/material.schema';
-
-const languagePattern = /^[a-z]{2}(?:-[A-Z]{2})?$/;
 
 export enum MaterialTransition {
   SubmitForReview = 'SubmitForReview',
@@ -79,10 +83,10 @@ export class CreateMaterialDto {
   @IsEnum(MaterialType)
   type: MaterialType;
 
-  @ApiProperty({ example: 'bg', pattern: languagePattern.source })
-  @IsString()
-  @Matches(languagePattern)
-  language: string;
+  @ApiProperty({ example: 'bg', enum: STORY_LOCALE_CODES })
+  @Transform(({ value }) => normalizeLocaleCode(value, STORY_LOCALE_CODES))
+  @IsIn(STORY_LOCALE_CODES)
+  language: StoryLocaleCode;
 
   @ApiProperty({ minLength: 3, maxLength: 200 })
   @IsString()

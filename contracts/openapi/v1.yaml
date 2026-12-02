@@ -10,6 +10,7 @@ tags:
   - name: Admin search
   - name: Health
   - name: Auth
+  - name: Locales
   - name: Back office
   - name: Dashboard
   - name: Admin Advertising
@@ -30,6 +31,22 @@ tags:
   - name: Internal media
     description: Private service-to-service operations. Never call these from a browser.
 paths:
+  /api/v1/locales:
+    get:
+      tags: [Locales]
+      operationId: getLocaleRegistry
+      summary: List languages for stories and the site interface.
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: Language codes, native names, direction and the default interface language.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocaleRegistry"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/archive/sitemap.xml:
     get:
       tags:
@@ -319,6 +336,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Profile"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/auth/me/locale-preferences:
+    get:
+      tags: [Auth]
+      operationId: getLocalePreferences
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      responses:
+        "200":
+          description: Language preferences for the current account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalePreferences"
+        "401":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      tags: [Auth]
+      operationId: updateLocalePreferences
+      description: Updates only the supplied preferences. Codes are stored in the canonical form from the locale registry.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLocalePreferencesRequest"
+      responses:
+        "200":
+          description: Updated language preferences for the current account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalePreferences"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
         default:
           $ref: "#/components/responses/Problem"
   /api/v1/auth/refresh:
@@ -2976,6 +3039,64 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
   schemas:
+    StoryLocaleCode:
+      type: string
+      enum: &storyLocaleCodes [bg, en, ru, de, fr, it, es, ar, zh-Hans, ja, he, el, tr, ro, uk, pl, sr-Cyrl, pt, ko, hi]
+    InterfaceLocaleCode:
+      type: string
+      enum: [bg, en]
+    StoryLocale:
+      type: object
+      additionalProperties: false
+      required: [code, nativeName, direction]
+      properties:
+        code:
+          $ref: "#/components/schemas/StoryLocaleCode"
+        nativeName:
+          type: string
+        direction:
+          type: string
+          enum: [ltr, rtl]
+    LocaleRegistry:
+      type: object
+      additionalProperties: false
+      required: [storyLocales, interfaceLocales, defaultInterfaceLocale]
+      properties:
+        storyLocales:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoryLocale"
+        interfaceLocales:
+          type: array
+          items:
+            $ref: "#/components/schemas/InterfaceLocaleCode"
+        defaultInterfaceLocale:
+          $ref: "#/components/schemas/InterfaceLocaleCode"
+    ReadingLocale:
+      description: Null selects the original when no language is selected on the story.
+      oneOf:
+        - $ref: "#/components/schemas/StoryLocaleCode"
+        - type: string
+          nullable: true
+          enum: [null]
+    LocalePreferences:
+      type: object
+      additionalProperties: false
+      required: [interfaceLocale, readingLocale]
+      properties:
+        interfaceLocale:
+          $ref: "#/components/schemas/InterfaceLocaleCode"
+        readingLocale:
+          $ref: "#/components/schemas/ReadingLocale"
+    UpdateLocalePreferencesRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        interfaceLocale:
+          $ref: "#/components/schemas/InterfaceLocaleCode"
+        readingLocale:
+          $ref: "#/components/schemas/ReadingLocale"
     Placement:
       type: string
       enum: [Home, Topic, Category, Episode]
@@ -3763,7 +3884,8 @@ components:
           enum: [Story, Document, PhotoEssay, Episode]
         language:
           type: string
-          pattern: "^[a-z]{2}(?:-[A-Z]{2})?$"
+          description: Language of the original. Use a canonical code from the locale registry.
+          enum: *storyLocaleCodes
         title:
           type: string
           minLength: 3

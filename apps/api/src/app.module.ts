@@ -13,6 +13,7 @@ import type { AllConfigType } from './config/config.type';
 import databaseConfig from './database/database.config';
 import { DiscoveryModule } from './discovery/discovery.module';
 import { HealthController } from './health/health.controller';
+import { LocalesController } from './locales/locales.controller';
 import mailConfig from './mail/config/mail.config';
 import mediaConfig from './media/config/media.config';
 import { MediaModule } from './media/media.module';
@@ -51,6 +52,6 @@ import { ModerationModule } from './moderation/moderation.module';
     ModerationModule,
     CatalogModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, LocalesController],
 })
 export class AppModule {}

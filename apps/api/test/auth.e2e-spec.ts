@@ -574,7 +574,15 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         resolve(process.cwd(), '../../contracts/openapi/v1.yaml'),
         'utf8',
       ),
-    ) as { paths: Record<string, Record<string, unknown>> };
+    ) as {
+      paths: Record<string, Record<string, unknown>>;
+      components: {
+        schemas: {
+          StoryLocaleCode: { enum: string[] };
+          InterfaceLocaleCode: { enum: string[] };
+        };
+      };
+    };
     const contractRoutes = Object.keys(contract.paths).filter(
       (path) =>
         path.startsWith('/api/') ||
@@ -592,6 +600,105 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         methods(generated.paths[path]).sort(),
         methods(contract.paths[path]).sort(),
       );
+    }
+
+    const registry = await api.get('/api/v1/locales').expect(200);
+    const { storyLocales, interfaceLocales, defaultInterfaceLocale } =
+      registry.body as {
+        storyLocales: { code: string; nativeName: string; direction: string }[];
+        interfaceLocales: string[];
+        defaultInterfaceLocale: string;
+      };
+    assert.equal(storyLocales.length, 20);
+    assert.equal(new Set(storyLocales.map(({ code }) => code)).size, 20);
+    assert.deepEqual(
+      storyLocales.map(({ code }) => code),
+      contract.components.schemas.StoryLocaleCode.enum,
+    );
+    assert.deepEqual(interfaceLocales, ['bg', 'en']);
+    assert.deepEqual(
+      interfaceLocales,
+      contract.components.schemas.InterfaceLocaleCode.enum,
+    );
+    assert.equal(defaultInterfaceLocale, 'bg');
+    assert(storyLocales.every(({ nativeName }) => nativeName.trim().length));
+    assert.deepEqual(
+      storyLocales.filter(({ direction }) => direction === 'rtl'),
+      [
+        { code: 'ar', nativeName: 'العربية', direction: 'rtl' },
+        { code: 'he', nativeName: 'עברית', direction: 'rtl' },
+      ],
+    );
+  });
+
+  void it('should persist the current account’s independent locale preferences', async () => {
+    const path = auth + '/me/locale-preferences';
+    const defaults = { interfaceLocale: 'bg', readingLocale: null };
+    await api.get(path).expect(401);
+    await api.patch(path).send({ interfaceLocale: 'en' }).expect(401);
+
+    const email = `${randomUUID()}@example.test`;
+    await register(email);
+    await confirm(email);
+    const { token } = await login(email);
+    const read = () => api.get(path).auth(token, { type: 'bearer' });
+    const update = (body: object) =>
+      api.patch(path).auth(token, { type: 'bearer' }).send(body);
+
+    await read().expect('Cache-Control', 'no-store').expect(200, defaults);
+    await Promise.all([
+      update({ interfaceLocale: ' EN ' }).expect(200),
+      update({ readingLocale: 'zh-hans' }).expect(200),
+    ]);
+    await read().expect(200, {
+      interfaceLocale: 'en',
+      readingLocale: 'zh-Hans',
+    });
+
+    for (const body of [
+      {},
+      { interfaceLocale: null },
+      { interfaceLocale: 'de', readingLocale: 'bg' },
+      { readingLocale: 'zh-CN' },
+      { readingLocale: ['bg'] },
+    ]) {
+      await update(body).expect(422);
+    }
+
+    const nextSession = await login(email);
+    await api
+      .get(path)
+      .auth(nextSession.token, { type: 'bearer' })
+      .expect(200, {
+        interfaceLocale: 'en',
+        readingLocale: 'zh-Hans',
+      });
+    await update({ readingLocale: null }).expect(200, {
+      interfaceLocale: 'en',
+      readingLocale: null,
+    });
+    const other = await createEditor();
+    await api
+      .get(path)
+      .auth(other.token, { type: 'bearer' })
+      .expect(200, defaults);
+  });
+
+  void it('should normalize story languages and reject unsupported codes on creation', async () => {
+    const { token } = await createEditor();
+    const create = (path: string, language: string) =>
+      api
+        .post(path)
+        .auth(token, { type: 'bearer' })
+        .send({ type: 'Story', language, title: 'Проверка на езика' });
+
+    for (const [path, input, canonical] of [
+      ['/api/v1/author/materials', ' sr-cYRL ', 'sr-Cyrl'],
+      ['/api/admin/v1/materials', 'ZH-HANS', 'zh-Hans'],
+    ]) {
+      const created = await create(path, input).expect(201);
+      assert.equal(created.body.language, canonical);
+      await create(path, 'zz').expect(422);
     }
   });
 
@@ -1799,6 +1906,10 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       { _id: upload.uploadId },
       { $set: { processingStatus: 'Ready', accessStatus: 'Active' } },
     );
+    await db
+      .db()
+      .collection<{ _id: string; language: string }>('materials')
+      .updateOne({ _id: initial.id }, { $set: { language: 'bg-BG' } });
     rejectPublishedProjectionFor = initial.id;
     const publishedResponse = await transition(
       reviewer.token,
@@ -1812,6 +1923,8 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
 
     const publicUrl = `/api/v1/materials/${published.slug}`;
     const publicMaterial = await api.get(publicUrl).expect(200);
+    assert.equal(publicMaterial.body.language, 'bg-BG');
+    assert.equal(publicMaterial.body.slug, initial.slug);
     assert.equal(publicMaterial.body.revisionNumber, 2);
     assert.equal(publicMaterial.body.content.title, update.title);
     const admin = await createAdministrator();

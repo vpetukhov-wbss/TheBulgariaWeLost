@@ -16,8 +16,11 @@ import { confirmMfaEnrollment } from '../fn/auth/confirm-mfa-enrollment';
 import { ConfirmMfaEnrollment$Params } from '../fn/auth/confirm-mfa-enrollment';
 import { confirmNewEmail } from '../fn/auth/confirm-new-email';
 import { ConfirmNewEmail$Params } from '../fn/auth/confirm-new-email';
+import { getLocalePreferences } from '../fn/auth/get-locale-preferences';
+import { GetLocalePreferences$Params } from '../fn/auth/get-locale-preferences';
 import { getProfile } from '../fn/auth/get-profile';
 import { GetProfile$Params } from '../fn/auth/get-profile';
+import { LocalePreferences } from '../models/locale-preferences';
 import { login } from '../fn/auth/login';
 import { Login$Params } from '../fn/auth/login';
 import { LoginResponse } from '../models/login-response';
@@ -41,6 +44,8 @@ import { ResetPassword$Params } from '../fn/auth/reset-password';
 import { startMfaEnrollment } from '../fn/auth/start-mfa-enrollment';
 import { StartMfaEnrollment$Params } from '../fn/auth/start-mfa-enrollment';
 import { TokenPair } from '../models/token-pair';
+import { updateLocalePreferences } from '../fn/auth/update-locale-preferences';
+import { UpdateLocalePreferences$Params } from '../fn/auth/update-locale-preferences';
 import { updateProfile } from '../fn/auth/update-profile';
 import { UpdateProfile$Params } from '../fn/auth/update-profile';
 import { verifyMfa } from '../fn/auth/verify-mfa';
@@ -265,6 +270,64 @@ export class AuthService extends BaseService {
     const resp = this.updateProfile$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<Profile>): Profile => r.body)
+    );
+  }
+
+  /** Path part for operation `getLocalePreferences()` */
+  static readonly GetLocalePreferencesPath = '/api/v1/auth/me/locale-preferences';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getLocalePreferences()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getLocalePreferences$Response(params?: GetLocalePreferences$Params, context?: HttpContext): Observable<StrictHttpResponse<LocalePreferences>> {
+    const obs = getLocalePreferences(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getLocalePreferences$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getLocalePreferences(params?: GetLocalePreferences$Params, context?: HttpContext): Observable<LocalePreferences> {
+    const resp = this.getLocalePreferences$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<LocalePreferences>): LocalePreferences => r.body)
+    );
+  }
+
+  /** Path part for operation `updateLocalePreferences()` */
+  static readonly UpdateLocalePreferencesPath = '/api/v1/auth/me/locale-preferences';
+
+  /**
+   * Updates only the supplied preferences. Codes are stored in the canonical form from the locale registry.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `updateLocalePreferences()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  updateLocalePreferences$Response(params: UpdateLocalePreferences$Params, context?: HttpContext): Observable<StrictHttpResponse<LocalePreferences>> {
+    const obs = updateLocalePreferences(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Updates only the supplied preferences. Codes are stored in the canonical form from the locale registry.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `updateLocalePreferences$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  updateLocalePreferences(params: UpdateLocalePreferences$Params, context?: HttpContext): Observable<LocalePreferences> {
+    const resp = this.updateLocalePreferences$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<LocalePreferences>): LocalePreferences => r.body)
     );
   }
 
