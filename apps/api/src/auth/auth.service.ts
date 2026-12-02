@@ -17,6 +17,10 @@ import { availableAccount, isSanctioned } from './account-access';
 import { AuthEmailLoginDto } from './dto/auth-email-login.dto';
 import { AuthRegisterLoginDto } from './dto/auth-register-login.dto';
 import { AuthUpdateDto } from './dto/auth-update.dto';
+import {
+  LocalePreferencesDto,
+  type UpdateLocalePreferencesDto,
+} from './dto/locale-preferences.dto';
 import { LoginResponseDto } from './dto/login-response.dto';
 import { ProfileDto } from './dto/profile.dto';
 import { RefreshResponseDto } from './dto/refresh-response.dto';
@@ -291,6 +295,44 @@ export class AuthService {
     }
 
     return ProfileDto.fromAccount(updated);
+  }
+
+  async localePreferences(id: string): Promise<LocalePreferencesDto> {
+    const account = await this.accounts
+      .findOne({ _id: id, ...availableAccount() })
+      .select('interfaceLocale readingLocale')
+      .exec();
+    if (!account) throw new UnauthorizedException();
+    return LocalePreferencesDto.fromAccount(account);
+  }
+
+  async updateLocalePreferences(
+    id: string,
+    dto: UpdateLocalePreferencesDto,
+  ): Promise<LocalePreferencesDto> {
+    const { interfaceLocale, readingLocale } = dto;
+    if (interfaceLocale === undefined && readingLocale === undefined) {
+      throw new UnprocessableEntityException({
+        code: 'locale_preferences_empty',
+        message: 'Provide at least one locale preference.',
+      });
+    }
+
+    const account = await this.accounts
+      .findOneAndUpdate(
+        { _id: id, ...availableAccount() },
+        {
+          $set: {
+            ...(interfaceLocale === undefined ? {} : { interfaceLocale }),
+            ...(readingLocale === undefined ? {} : { readingLocale }),
+          },
+        },
+        { new: true, runValidators: true },
+      )
+      .select('interfaceLocale readingLocale')
+      .exec();
+    if (!account) throw new UnauthorizedException();
+    return LocalePreferencesDto.fromAccount(account);
   }
 
   async refreshToken(data: JwtRefreshPayloadType): Promise<RefreshResponseDto> {

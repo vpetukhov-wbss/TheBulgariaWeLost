@@ -1,5 +1,11 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { uuidv7 } from 'uuidv7';
+import {
+  INTERFACE_LOCALE_CODES,
+  STORY_LOCALE_CODES,
+  type InterfaceLocaleCode,
+  type StoryLocaleCode,
+} from '../../locales/locale-registry';
 
 export enum Role {
   User = 'User',
@@ -71,6 +77,12 @@ export class Account {
 
   @Prop({ maxlength: 2000 })
   bio?: string;
+
+  @Prop({ type: String, enum: [...INTERFACE_LOCALE_CODES] })
+  interfaceLocale?: InterfaceLocaleCode;
+
+  @Prop({ type: String, enum: STORY_LOCALE_CODES })
+  readingLocale?: StoryLocaleCode | null;
 
   @Prop({ type: ActiveAccountSanctionSchema })
   activeSanction?: ActiveAccountSanction;
