@@ -1,23 +1,23 @@
 <header class="page-header">
   <div>
-    <h1>{{ id ? material()?.draft?.title || 'Материал' : 'Нов материал' }}</h1>
+    <h1>{{ id ? material()?.draft?.title || ('Материал' | t) : ('Нов материал' | t) }}</h1>
     @if (material(); as current) {
-      <p>{{ status(current) }} · Версия {{ current.version }}</p>
+      <p>{{ '{0} · Версия {1}' | t: [status(current) | t, current.version] }}</p>
     }
   </div>
-  <a nbButton outline routerLink="/account/materials">Към моите материали</a>
+  <a nbButton outline routerLink="/account/materials">{{ 'Към моите материали' | t }}</a>
 </header>
 
 @if (error()) {
-  <nb-alert status="danger" role="alert">{{ error() }}</nb-alert>
+  <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
 }
 @if (success()) {
-  <nb-alert status="success" role="status">{{ success() }}</nb-alert>
+  <nb-alert status="success" role="status">{{ success() | t }}</nb-alert>
 }
 @if (conflict()) {
   <div class="conflict-action">
     <button nbButton status="warning" outline type="button" [disabled]="loading()" (click)="load()">
-      Зареди актуалната версия
+      {{ 'Зареди актуалната версия' | t }}
     </button>
   </div>
 }
@@ -28,18 +28,18 @@
       <form [formGroup]="createForm" (ngSubmit)="create()">
         <fieldset [disabled]="busy()">
           <label class="field"
-            >Заглавие <input nbInput fullWidth formControlName="title" maxlength="200"
+            >{{ 'Заглавие' | t }} <input nbInput fullWidth formControlName="title" maxlength="200"
           /></label>
           <label class="field"
-            >Тип
+            >{{ 'Тип' | t }}
             <select formControlName="type">
-              <option value="Story">Разказ</option>
-              <option value="Document">Документ</option>
-              <option value="PhotoEssay">Фотоистория</option>
-              <option value="Episode">Епизод</option>
+              <option value="Story">{{ 'Разказ' | t }}</option>
+              <option value="Document">{{ 'Документ' | t }}</option>
+              <option value="PhotoEssay">{{ 'Фотоистория' | t }}</option>
+              <option value="Episode">{{ 'Епизод' | t }}</option>
             </select>
           </label>
-          <button nbButton status="primary" type="submit">Създай чернова</button>
+          <button nbButton status="primary" type="submit">{{ 'Създай чернова' | t }}</button>
         </fieldset>
       </form>
     </nb-card-body>
@@ -47,23 +47,23 @@
 } @else if (material(); as current) {
   @if (current.workingStatus === 'ChangesRequested') {
     <nb-alert status="warning" role="status">
-      <strong>Редакторски корекции</strong>
+      <strong>{{ 'Редакторски корекции' | t }}</strong>
       <p class="correction">
-        {{ current.correctionNote || 'Редакцията върна материала за корекция.' }}
+        {{ current.correctionNote || ('Редакцията върна материала за корекция.' | t) }}
       </p>
     </nb-alert>
   }
   @if (loading()) {
-    <p role="status">Зареждане на актуалната версия…</p>
+    <p role="status">{{ 'Зареждане на актуалната версия…' | t }}</p>
   }
   <form [formGroup]="form" (ngSubmit)="save()">
     <fieldset [disabled]="busy() || loading()" class="composer-grid">
       <div>
         <nb-card>
-          <nb-card-header>Основни данни</nb-card-header>
+          <nb-card-header>{{ 'Основни данни' | t }}</nb-card-header>
           <nb-card-body>
             <label class="field"
-              >Заглавие
+              >{{ 'Заглавие' | t }}
               <input
                 nbInput
                 fullWidth
@@ -72,7 +72,7 @@
                 [readOnly]="!canEdit()"
             /></label>
             <label class="field"
-              >Подзаглавие
+              >{{ 'Подзаглавие' | t }}
               <input
                 nbInput
                 fullWidth
@@ -81,7 +81,7 @@
                 [readOnly]="!canEdit()"
             /></label>
             <label class="field"
-              >Резюме
+              >{{ 'Резюме' | t }}
               <textarea
                 nbInput
                 fullWidth
@@ -94,11 +94,11 @@
           </nb-card-body>
         </nb-card>
         <nb-card>
-          <nb-card-header>Съдържание</nb-card-header>
+          <nb-card-header>{{ 'Съдържание' | t }}</nb-card-header>
           <nb-card-body>
             @if (current.draft.body !== undefined) {
               <label class="field"
-                >Основен текст
+                >{{ 'Основен текст' | t }}
                 <textarea
                   nbInput
                   fullWidth
@@ -113,7 +113,7 @@
               <section class="block" [attr.aria-labelledby]="'block-' + block.id">
                 <div class="block-header">
                   <strong [id]="'block-' + block.id"
-                    >{{ labels[block.type] }} {{ index + 1 }}</strong
+                    >{{ labels[block.type] | t }} {{ index + 1 | siteNumber }}</strong
                   >
                   @if (canEdit()) {
                     <div class="block-actions">
@@ -123,7 +123,7 @@
                         size="small"
                         type="button"
                         [disabled]="index === 0"
-                        [attr.aria-label]="'Премести блок ' + (index + 1) + ' нагоре'"
+                        [attr.aria-label]="('Премести блок ' | t) + (index + 1) + (' нагоре' | t)"
                         (click)="move(index, -1)"
                       >
                         ↑
@@ -134,7 +134,7 @@
                         size="small"
                         type="button"
                         [disabled]="index === blocks().length - 1"
-                        [attr.aria-label]="'Премести блок ' + (index + 1) + ' надолу'"
+                        [attr.aria-label]="('Премести блок ' | t) + (index + 1) + (' надолу' | t)"
                         (click)="move(index, 1)"
                       >
                         ↓
@@ -145,10 +145,10 @@
                         size="small"
                         status="danger"
                         type="button"
-                        [attr.aria-label]="'Изтрий блок ' + (index + 1)"
+                        [attr.aria-label]="('Изтрий блок ' | t) + (index + 1)"
                         (click)="remove(block.id)"
                       >
-                        Изтрий
+                        {{ 'Изтрий' | t }}
                       </button>
                     </div>
                   }
@@ -157,7 +157,7 @@
                   nbInput
                   fullWidth
                   [rows]="block.type === 'Paragraph' ? 5 : 2"
-                  [attr.aria-label]="'Текст на блок ' + (index + 1)"
+                  [attr.aria-label]="('Текст на блок ' | t) + (index + 1)"
                   maxlength="6000"
                   [value]="block.text"
                   [readOnly]="!canEdit()"
@@ -166,7 +166,7 @@
               </section>
             } @empty {
               @if (!current.draft.body) {
-                <p class="hint">Все още няма добавени блокове.</p>
+                <p class="hint">{{ 'Все още няма добавени блокове.' | t }}</p>
               }
             }
             @if (canEdit()) {
@@ -179,7 +179,7 @@
                   [disabled]="blocks().length >= 40"
                   (click)="add('Heading')"
                 >
-                  Добави заглавие
+                  {{ 'Добави заглавие' | t }}
                 </button>
                 <button
                   nbButton
@@ -189,7 +189,7 @@
                   [disabled]="blocks().length >= 40"
                   (click)="add('Paragraph')"
                 >
-                  Добави абзац
+                  {{ 'Добави абзац' | t }}
                 </button>
                 <button
                   nbButton
@@ -199,7 +199,7 @@
                   [disabled]="blocks().length >= 40"
                   (click)="add('Quote')"
                 >
-                  Добави цитат
+                  {{ 'Добави цитат' | t }}
                 </button>
               </div>
             }
@@ -208,10 +208,10 @@
       </div>
       <aside>
         <nb-card>
-          <nb-card-header>Класификация и права</nb-card-header>
+          <nb-card-header>{{ 'Класификация и права' | t }}</nb-card-header>
           <nb-card-body>
             <label>
-              Година на събитието
+              {{ 'Година на събитието' | t }}
               <input
                 nbInput
                 fullWidth
@@ -224,14 +224,14 @@
             @for (field of catalogFields; track field) {
               <app-author-catalog-picker
                 [field]="field"
-                [label]="catalogLabels[field]"
+                [label]="catalogLabels[field] | t"
                 [selected]="form.controls[field].value"
                 [disabled]="!canEdit() || busy() || loading()"
                 (selectionChange)="form.controls[field].setValue($event)"
               />
             }
             <label class="field"
-              >Произход
+              >{{ 'Произход' | t }}
               <textarea
                 nbInput
                 fullWidth
@@ -244,17 +244,17 @@
             <label class="rights-check">
               @if (canEdit()) {
                 <input type="checkbox" formControlName="publicDisplayAllowed" />
-                Имам право на публично показване
+                {{ 'Имам право на публично показване' | t }}
               } @else {
                 {{
                   current.draft.rights.publicDisplayAllowed
-                    ? 'Потвърдени права'
-                    : 'Непотвърдени права'
+                    ? ('Потвърдени права' | t)
+                    : ('Непотвърдени права' | t)
                 }}
               }
             </label>
             <label class="field"
-              >Основание за правата
+              >{{ 'Основание за правата' | t }}
               <textarea
                 nbInput
                 fullWidth
@@ -267,20 +267,20 @@
           </nb-card-body>
         </nb-card>
         <nb-card>
-          <nb-card-header>Редакционен преглед</nb-card-header>
+          <nb-card-header>{{ 'Редакционен преглед' | t }}</nb-card-header>
           <nb-card-body>
             @if (canEdit()) {
               @if (blockers().length) {
-                <p class="hint">Условия за подаване според последния запис</p>
+                <p class="hint">{{ 'Условия за подаване според последния запис' | t }}</p>
                 <ul>
                   @for (blocker of blockers(); track blocker) {
-                    <li>{{ describeBlocker(blocker) }}</li>
+                    <li>{{ describeBlocker(blocker) | t }}</li>
                   }
                 </ul>
               }
               <div class="submit-actions">
                 <button nbButton outline type="submit" [disabled]="conflict()">
-                  Запази чернова
+                  {{ 'Запази чернова' | t }}
                 </button>
                 <button
                   nbButton
@@ -289,11 +289,11 @@
                   [disabled]="conflict()"
                   (click)="save(true)"
                 >
-                  Изпрати за преглед
+                  {{ 'Изпрати за преглед' | t }}
                 </button>
               </div>
             } @else {
-              <p class="hint">Тази версия е достъпна за преглед.</p>
+              <p class="hint">{{ 'Тази версия е достъпна за преглед.' | t }}</p>
             }
           </nb-card-body>
         </nb-card>
@@ -301,7 +301,7 @@
     </fieldset>
   </form>
 } @else if (loading()) {
-  <p role="status">Зареждане на черновата…</p>
+  <p role="status">{{ 'Зареждане на черновата…' | t }}</p>
 } @else {
-  <button nbButton type="button" (click)="load()">Опитай отново</button>
+  <button nbButton type="button" (click)="load()">{{ 'Опитай отново' | t }}</button>
 }

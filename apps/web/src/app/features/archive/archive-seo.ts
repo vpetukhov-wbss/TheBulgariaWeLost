@@ -1,11 +1,13 @@
 import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 
 @Injectable({ providedIn: 'root' })
 export class ArchiveSeo {
   private readonly document = inject(DOCUMENT);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly locale = inject(InterfaceLocaleStore);
 
   set(
     title: string,
@@ -15,7 +17,7 @@ export class ArchiveSeo {
     imagePath?: string,
   ): void {
     const url = new URL(path, this.document.location.origin).href;
-    const fullTitle = title + ' · България, която изгубихме';
+    const fullTitle = title + this.locale.text(' · България, която изгубихме');
     const canonical =
       this.document.querySelector<HTMLLinkElement>('link[rel="canonical"]') ??
       this.document.createElement('link');
@@ -38,7 +40,7 @@ export class ArchiveSeo {
       this.meta.updateTag({ property: 'og:image:height', content: '630' });
       this.meta.updateTag({
         property: 'og:image:alt',
-        content: 'България, която изгубихме · Дигитален архив',
+        content: this.locale.text('България, която изгубихме · Дигитален архив'),
       });
       this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     } else {
@@ -60,7 +62,7 @@ export class ArchiveSeo {
     }
     this.meta.removeTag('property="og:type"');
     this.clearEpisodeTags();
-    this.title.setTitle('България, която изгубихме');
+    this.title.setTitle(this.locale.text('България, която изгубихме'));
   }
   private clearEpisodeTags(): void {
     for (const selector of [

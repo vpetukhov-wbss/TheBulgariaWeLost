@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NbButtonModule, NbInputModule } from '@nebular/theme';
@@ -7,11 +8,11 @@ import { AuthoringService } from '../../api/generated/services/authoring.service
 
 @Component({
   selector: 'app-author-catalog-picker',
-  imports: [NbInputModule, NbButtonModule],
+  imports: [NbInputModule, NbButtonModule, TranslatePipe],
   template: `
     @let options = choices.hasValue() ? choices.value() : [];
     <fieldset [disabled]="disabled()" class="picker">
-      <legend>{{ label() }}</legend>
+      <legend>{{ label() | t }}</legend>
       @if (selected().length) {
         <ul>
           @for (id of selected(); track id) {
@@ -23,7 +24,7 @@ import { AuthoringService } from '../../api/generated/services/authoring.service
                   ghost
                   size="tiny"
                   type="button"
-                  [attr.aria-label]="'Премахни ' + nameOf(id)"
+                  [attr.aria-label]="('Премахни ' | t) + nameOf(id)"
                   (click)="remove(id)"
                 >
                   ×
@@ -34,7 +35,7 @@ import { AuthoringService } from '../../api/generated/services/authoring.service
         </ul>
       }
       @if (!disabled()) {
-        <label [for]="field() + '-search'">Търси по име</label>
+        <label [for]="field() + '-search'">{{ 'Търси по име' | t }}</label>
         <input
           nbInput
           fullWidth
@@ -43,16 +44,16 @@ import { AuthoringService } from '../../api/generated/services/authoring.service
           (input)="search.set($any($event.target).value)"
         />
         @if (choices.isLoading()) {
-          <small role="status">Зарежда се…</small>
+          <small role="status">{{ 'Зарежда се…' | t }}</small>
         } @else if (choices.error()) {
           <button nbButton outline size="small" type="button" (click)="choices.reload()">
-            Опитай отново
+            {{ 'Опитай отново' | t }}
           </button>
         } @else if (!options.length) {
-          <small>Няма достъпни записи.</small>
+          <small>{{ 'Няма достъпни записи.' | t }}</small>
         } @else {
-          <select [attr.aria-label]="'Избери от ' + label()" (change)="choose($event)">
-            <option value="">Избери…</option>
+          <select [attr.aria-label]="('Избери от ' | t) + (label() | t)" (change)="choose($event)">
+            <option value="">{{ 'Избери…' | t }}</option>
             @for (option of options; track option.id) {
               <option [value]="option.id" [disabled]="selected().includes(option.id)">
                 {{ option.label }}

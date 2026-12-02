@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,11 +18,12 @@ import { AdvertisingService } from '../../api/generated/services/advertising.ser
 import { MediaService } from '../../api/generated/services/media.service';
 
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-ad-slot',
   template: `
     @if (display(); as item) {
-      <aside #banner aria-label="Реклама">
-        <span>Реклама</span>
+      <aside #banner [attr.aria-label]="'Реклама' | t">
+        <span>{{ 'Реклама' | t }}</span>
         <a
           [href]="item.ad.destinationUrl"
           rel="sponsored noopener noreferrer"
@@ -30,7 +32,7 @@ import { MediaService } from '../../api/generated/services/media.service';
           (auxclick)="recordMiddle($event, item.ad)"
         >
           <img [src]="item.objectUrl" alt="" />
-          {{ item.ad.text }} <span class="sr-only">(отваря нов раздел)</span>
+          {{ item.ad.text }} <span class="sr-only">{{ '(отваря нов раздел)' | t }}</span>
         </a>
       </aside>
     }

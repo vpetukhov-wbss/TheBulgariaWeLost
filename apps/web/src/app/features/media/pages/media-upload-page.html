@@ -1,28 +1,30 @@
 <section class="upload-page" aria-labelledby="media-upload-title">
   <header class="page-header">
     <div>
-      <p class="eyebrow">Нов архивен материал</p>
+      <p class="eyebrow">{{ 'Нов архивен материал' | t }}</p>
       <h1 id="media-upload-title">
-        {{ adUpload ? 'Качи рекламно изображение' : 'Качи снимка или PDF' }}
+        {{ adUpload ? ('Качи рекламно изображение' | t) : ('Качи снимка или PDF' | t) }}
       </h1>
       <p>
-        Файлът остава частен, докато бъде проверен. За публикуване са нужни описание и доказателство
-        за права.
+        {{
+          'Файлът остава частен, докато бъде проверен. За публикуване са нужни описание и доказателство за права.'
+            | t
+        }}
       </p>
     </div>
     <a nbButton ghost status="basic" routerLink="/account">
       <nb-icon icon="arrow-back" pack="nebular-essentials" aria-hidden="true"></nb-icon>
-      Към профила
+      {{ 'Към профила' | t }}
     </a>
   </header>
 
   <div class="content-grid">
     <nb-card>
-      <nb-card-header>Файл и права</nb-card-header>
+      <nb-card-header>{{ 'Файл и права' | t }}</nb-card-header>
       <nb-card-body>
         <form [formGroup]="form" (ngSubmit)="startUpload()" novalidate>
           <div class="field">
-            <label for="media-file">Снимка или PDF</label>
+            <label for="media-file">{{ 'Снимка или PDF' | t }}</label>
             <input
               #fileInput
               id="media-file"
@@ -37,7 +39,7 @@
               [disabled]="isBusy()"
               (change)="onFileSelected($event)"
             />
-            <small id="media-file-help">JPEG, PNG или PDF · до 32 MB</small>
+            <small id="media-file-help">{{ 'JPEG, PNG или PDF · до 32 MB' | t }}</small>
             @if (file(); as selectedFile) {
               <div class="selected-file" role="status">
                 <nb-icon
@@ -52,7 +54,7 @@
           </div>
 
           <div class="field">
-            <label for="alternative-text">Алтернативен текст или описание</label>
+            <label for="alternative-text">{{ 'Алтернативен текст или описание' | t }}</label>
             <textarea
               id="alternative-text"
               nbInput
@@ -63,25 +65,25 @@
               aria-describedby="alternative-text-help"
             ></textarea>
             <small id="alternative-text-help">
-              Опиши какво се вижда или какво съдържа документът.
+              {{ 'Опиши какво се вижда или какво съдържа документът.' | t }}
             </small>
             @if (form.controls.alternativeText.touched && form.controls.alternativeText.invalid) {
-              <small class="field-error" role="alert">Въведи поне 3 знака.</small>
+              <small class="field-error" role="alert">{{ 'Въведи поне 3 знака.' | t }}</small>
             }
           </div>
 
           <div class="field">
-            <label id="rights-basis-label">Основание за използване</label>
+            <label id="rights-basis-label">{{ 'Основание за използване' | t }}</label>
             <nb-select fullWidth formControlName="rightsBasis" aria-labelledby="rights-basis-label">
-              <nb-option value="own-archive">Личен или семеен архив</nb-option>
-              <nb-option value="permission">Изрично разрешение</nb-option>
-              <nb-option value="public-domain">Обществено достояние</nb-option>
-              <nb-option value="licence">Лицензирано използване</nb-option>
+              <nb-option value="own-archive">{{ 'Личен или семеен архив' | t }}</nb-option>
+              <nb-option value="permission">{{ 'Изрично разрешение' | t }}</nb-option>
+              <nb-option value="public-domain">{{ 'Обществено достояние' | t }}</nb-option>
+              <nb-option value="licence">{{ 'Лицензирано използване' | t }}</nb-option>
             </nb-select>
           </div>
 
           <div class="field">
-            <label for="rights-evidence">Доказателство за права и произход</label>
+            <label for="rights-evidence">{{ 'Доказателство за права и произход' | t }}</label>
             <textarea
               id="rights-evidence"
               nbInput
@@ -92,16 +94,16 @@
               aria-describedby="rights-evidence-help"
             ></textarea>
             <small id="rights-evidence-help">
-              Посочи собственик, източник, лиценз или къде се пази разрешението.
+              {{ 'Посочи собственик, източник, лиценз или къде се пази разрешението.' | t }}
             </small>
             @if (form.controls.rightsEvidence.touched && form.controls.rightsEvidence.invalid) {
-              <small class="field-error" role="alert">Въведи поне 3 знака.</small>
+              <small class="field-error" role="alert">{{ 'Въведи поне 3 знака.' | t }}</small>
             }
           </div>
 
           <div class="form-actions">
             <button nbButton status="primary" type="submit" [disabled]="!canSubmit()">
-              Качи и провери
+              {{ 'Качи и провери' | t }}
             </button>
             @if (file()) {
               <button
@@ -111,7 +113,7 @@
                 [disabled]="isBusy()"
                 (click)="replaceFile()"
               >
-                Смени файла
+                {{ 'Смени файла' | t }}
               </button>
             }
           </div>
@@ -121,39 +123,41 @@
 
     <div class="status-column">
       <nb-card>
-        <nb-card-header>Състояние</nb-card-header>
+        <nb-card-header>{{ 'Състояние' | t }}</nb-card-header>
         <nb-card-body aria-live="polite">
           @switch (stage()) {
             @case ('idle') {
-              <p class="empty-state">Избери файл и попълни данните за права.</p>
+              <p class="empty-state">{{ 'Избери файл и попълни данните за права.' | t }}</p>
             }
             @case ('hashing') {
               <div class="working" role="status" [nbSpinner]="true">
-                <strong>Подготвяне на файла</strong>
-                <span>Изчислява се контролна сума…</span>
+                <strong>{{ 'Подготвяне на файла' | t }}</strong>
+                <span>{{ 'Изчислява се контролна сума…' | t }}</span>
               </div>
             }
             @case ('creating-session') {
               <div class="working" role="status" [nbSpinner]="true">
-                <strong>Създаване на защитена сесия</strong>
-                <span>Проверяват се квотата и правата…</span>
+                <strong>{{ 'Създаване на защитена сесия' | t }}</strong>
+                <span>{{ 'Проверяват се квотата и правата…' | t }}</span>
               </div>
             }
             @case ('uploading') {
               <div class="working" role="status">
-                <strong>Качване · {{ uploadPercent() }}%</strong>
+                <strong>{{ 'Качване · {0}%' | t: [uploadPercent()] }}</strong>
                 <nb-progress-bar [value]="uploadPercent()" status="primary"></nb-progress-bar>
-                <span>Не затваряй страницата, докато трансферът завърши.</span>
+                <span>{{ 'Не затваряй страницата, докато трансферът завърши.' | t }}</span>
               </div>
             }
             @case ('processing') {
               <div class="working" role="status" [nbSpinner]="true">
-                <strong>Проверка и безопасен преглед</strong>
-                <span>Статус: {{ processingStatus() || 'Pending' }}</span>
+                <strong>{{ 'Проверка и безопасен преглед' | t }}</strong>
+                <span>{{
+                  'Статус: {0}' | t: [processingLabels[processingStatus() ?? 'Pending'] | t]
+                }}</span>
               </div>
             }
             @case ('failed') {
-              <nb-alert status="danger" role="alert">{{ message() }}</nb-alert>
+              <nb-alert status="danger" role="alert">{{ message() | t }}</nb-alert>
               <div class="status-actions">
                 <button
                   nbButton
@@ -162,21 +166,21 @@
                   [disabled]="!canSubmit()"
                   (click)="startUpload()"
                 >
-                  Опитай отново
+                  {{ 'Опитай отново' | t }}
                 </button>
                 <button nbButton status="basic" type="button" (click)="replaceFile()">
-                  Избери друг файл
+                  {{ 'Избери друг файл' | t }}
                 </button>
               </div>
             }
             @case ('restricted') {
-              <nb-alert status="warning" role="alert">{{ message() }}</nb-alert>
+              <nb-alert status="warning" role="alert">{{ message() | t }}</nb-alert>
               <button nbButton status="basic" type="button" (click)="replaceFile()">
-                Избери друг файл
+                {{ 'Избери друг файл' | t }}
               </button>
             }
             @case ('ready') {
-              <nb-alert status="success" role="status">{{ message() }}</nb-alert>
+              <nb-alert status="success" role="status">{{ message() | t }}</nb-alert>
             }
           }
         </nb-card-body>
@@ -185,24 +189,28 @@
       @if (preview(); as currentPreview) {
         @if (adUpload) {
           <p>
-            Идентификатор за кампанията <code>{{ currentPreview.asset.id }}</code>
+            {{ 'Идентификатор за кампанията' | t }} <code>{{ currentPreview.asset.id }}</code>
           </p>
         }
 
         <nb-card class="preview-card">
-          <nb-card-header>Защитен преглед</nb-card-header>
+          <nb-card-header>{{ 'Защитен преглед' | t }}</nb-card-header>
           <nb-card-body>
             @if (isImagePreview()) {
               <img [src]="currentPreview.objectUrl" [alt]="form.controls.alternativeText.value" />
             } @else {
-              <div class="pdf-preview" role="group" aria-label="Защитен преглед на PDF документа">
+              <div
+                class="pdf-preview"
+                role="group"
+                [attr.aria-label]="'Защитен преглед на PDF документа' | t"
+              >
                 <nb-icon
                   icon="file-text-outline"
                   pack="nebular-essentials"
                   aria-hidden="true"
                 ></nb-icon>
-                <strong>PDF документът е готов за преглед</strong>
-                <span>Файлът е изтеглен чрез краткотрайно разрешение.</span>
+                <strong>{{ 'PDF документът е готов за преглед' | t }}</strong>
+                <span>{{ 'Файлът е изтеглен чрез краткотрайно разрешение.' | t }}</span>
                 <a
                   nbButton
                   status="basic"
@@ -210,22 +218,22 @@
                   target="_blank"
                   rel="noopener"
                 >
-                  Отвори PDF документа
+                  {{ 'Отвори PDF документа' | t }}
                 </a>
               </div>
             }
             <dl>
               <div>
-                <dt>Статус</dt>
-                <dd>{{ currentPreview.asset.processingStatus }}</dd>
+                <dt>{{ 'Статус' | t }}</dt>
+                <dd>{{ processingLabels[currentPreview.asset.processingStatus] | t }}</dd>
               </div>
               <div>
-                <dt>Формат</dt>
+                <dt>{{ 'Формат' | t }}</dt>
                 <dd>{{ currentPreview.contentType }}</dd>
               </div>
               <div>
-                <dt>Достъп</dt>
-                <dd>Частен защитен преглед</dd>
+                <dt>{{ 'Достъп' | t }}</dt>
+                <dd>{{ 'Частен защитен преглед' | t }}</dd>
               </div>
             </dl>
           </nb-card-body>

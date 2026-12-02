@@ -1,4 +1,6 @@
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { KeyValuePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +14,6 @@ import { isKey } from './editorial-labels';
 
 @Component({
   imports: [
-    DatePipe,
     KeyValuePipe,
     FormsModule,
     RouterLink,
@@ -21,6 +22,8 @@ import { isKey } from './editorial-labels';
     NbButtonModule,
     NbCardModule,
     NbInputModule,
+    TranslatePipe,
+    SiteDatePipe,
   ],
   templateUrl: './catalog-list.html',
   styleUrl: './editorial.scss',

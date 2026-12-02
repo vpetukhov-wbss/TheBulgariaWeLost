@@ -1,61 +1,65 @@
 @if (editor) {
-  <a routerLink="/admin/advertising">Към реклами и спонсори</a>
+  <a routerLink="/admin/advertising">{{ 'Към реклами и спонсори' | t }}</a>
 } @else {
-  <a routerLink="/admin">Към работния панел</a>
+  <a routerLink="/admin">{{ 'Към работния панел' | t }}</a>
 }
 <h1>
   {{
     editor === 'advertiser'
-      ? 'Рекламодател'
+      ? ('Рекламодател' | t)
       : editor === 'campaign'
-        ? 'Кампания'
-        : 'Реклами и спонсори'
+        ? ('Кампания' | t)
+        : ('Реклами и спонсори' | t)
   }}
 </h1>
 @if (error(); as text) {
-  <nb-alert status="danger" role="alert">{{ text }}</nb-alert>
+  <nb-alert status="danger" role="alert">{{ text | t }}</nb-alert>
 }
 @if (message(); as text) {
-  <p role="status">{{ text }}</p>
+  <p role="status">{{ text | t }}</p>
 }
 @if (!loaded()) {
   @if (pending()) {
-    <p role="status">Зареждане…</p>
+    <p role="status">{{ 'Зареждане…' | t }}</p>
   } @else {
-    <button nbButton type="button" (click)="load()">Опитай отново</button>
+    <button nbButton type="button" (click)="load()">{{ 'Опитай отново' | t }}</button>
   }
 } @else if (!editor) {
   <div class="layout">
     <nb-card>
-      <nb-card-header><h2>Кампании</h2></nb-card-header>
+      <nb-card-header
+        ><h2>{{ 'Кампании' | t }}</h2></nb-card-header
+      >
       <nb-card-body>
         @if (advertisers().length) {
-          <a nbButton outline routerLink="campaigns/new">Нова кампания</a>
+          <a nbButton outline routerLink="campaigns/new">{{ 'Нова кампания' | t }}</a>
         }
         <ul>
           @for (item of campaigns(); track item.id) {
             <li>
               <a [routerLink]="['campaigns', item.id]">{{ item.name }}</a> ·
-              {{ positions[item.placement] }} · {{ stages[item.reviewStatus] }}
+              {{ positions[item.placement] | t }} · {{ stages[item.reviewStatus] | t }}
             </li>
           } @empty {
-            <li>Няма кампании.</li>
+            <li>{{ 'Няма кампании.' | t }}</li>
           }
         </ul>
       </nb-card-body>
     </nb-card>
     <nb-card>
-      <nb-card-header><h2>Рекламодатели</h2></nb-card-header>
+      <nb-card-header
+        ><h2>{{ 'Рекламодатели' | t }}</h2></nb-card-header
+      >
       <nb-card-body>
-        <a nbButton outline routerLink="advertisers/new">Нов рекламодател</a>
+        <a nbButton outline routerLink="advertisers/new">{{ 'Нов рекламодател' | t }}</a>
         <ul>
           @for (item of advertisers(); track item.id) {
             <li>
               <a [routerLink]="['advertisers', item.id]">{{ item.name }}</a> ·
-              {{ item.active ? 'Активен' : 'Неактивен' }}
+              {{ item.active ? ('Активен' | t) : ('Неактивен' | t) }}
             </li>
           } @empty {
-            <li>Няма рекламодатели.</li>
+            <li>{{ 'Няма рекламодатели.' | t }}</li>
           }
         </ul>
       </nb-card-body>
@@ -66,7 +70,7 @@
     ><nb-card-body>
       <form #details="ngForm" (ngSubmit)="saveAdvertiser()">
         <label
-          >Име
+          >{{ 'Име' | t }}
           <input
             nbInput
             fullWidth
@@ -77,7 +81,7 @@
             (ngModelChange)="patchAdvertiser({ name: $event })"
         /></label>
         <label
-          >Контакт
+          >{{ 'Контакт' | t }}
           <input
             nbInput
             fullWidth
@@ -94,10 +98,10 @@
             [ngModel]="advertiser().active"
             (ngModelChange)="patchAdvertiser({ active: $event })"
           />
-          Активен рекламодател</label
+          {{ 'Активен рекламодател' | t }}</label
         >
         <button nbButton status="primary" type="submit" [disabled]="pending() || details.invalid">
-          Запази рекламодателя
+          {{ 'Запази рекламодателя' | t }}
         </button>
       </form>
     </nb-card-body></nb-card
@@ -108,12 +112,12 @@
   <nb-card
     ><nb-card-body>
       @if (current) {
-        <p>Статус {{ stages[current.reviewStatus] }}</p>
+        <p>{{ 'Статус {0}' | t: [stages[current.reviewStatus] | t] }}</p>
       }
       <form #details="ngForm" (ngSubmit)="saveCampaign()">
         <fieldset [disabled]="current?.reviewStatus === 'Stopped' || pending()">
           <label
-            >Име
+            >{{ 'Име' | t }}
             <input
               nbInput
               fullWidth
@@ -124,53 +128,53 @@
               (ngModelChange)="patchCampaign({ name: $event })"
           /></label>
           <label
-            >Рекламодател
+            >{{ 'Рекламодател' | t }}
             <select
               name="advertiser"
               required
               [ngModel]="draft.advertiserId"
               (ngModelChange)="patchCampaign({ advertiserId: $event })"
             >
-              <option value="">Избери рекламодател</option>
+              <option value="">{{ 'Избери рекламодател' | t }}</option>
               @for (item of advertisers(); track item.id) {
                 <option [value]="item.id">
-                  {{ item.name }}{{ item.active ? '' : ' (неактивен)' }}
+                  {{ item.name }}{{ item.active ? '' : (' (неактивен)' | t) }}
                 </option>
               }
             </select>
           </label>
           <label
-            >Позиция
+            >{{ 'Позиция' | t }}
             <select
               name="placement"
               [ngModel]="draft.placement"
               (ngModelChange)="patchCampaign({ placement: $event, contextId: undefined })"
             >
               @for (position of placementKeys; track position) {
-                <option [value]="position">{{ positions[position] }}</option>
+                <option [value]="position">{{ positions[position] | t }}</option>
               }
             </select>
           </label>
           @if (draft.placement === 'Topic' || draft.placement === 'Category') {
             <app-author-catalog-picker
               [field]="draft.placement === 'Topic' ? 'topicIds' : 'categoryIds'"
-              [label]="positions[draft.placement]"
+              [label]="positions[draft.placement] | t"
               [selected]="draft.contextId ? [draft.contextId] : []"
               (selectionChange)="patchCampaign({ contextId: $event.at(-1) })"
             />
           }
           @if (draft.placement === 'Episode') {
             <label
-              >Публичен епизод
+              >{{ 'Публичен епизод' | t }}
               <select
                 name="episode"
                 required
                 [ngModel]="draft.contextId ?? ''"
                 (ngModelChange)="patchCampaign({ contextId: $event || undefined })"
               >
-                <option value="">Избери епизод</option>
+                <option value="">{{ 'Избери епизод' | t }}</option>
                 @if (draft.contextId && !hasEpisode(draft.contextId)) {
-                  <option [value]="draft.contextId">Запазен епизод</option>
+                  <option [value]="draft.contextId">{{ 'Запазен епизод' | t }}</option>
                 }
                 @for (episode of episodes(); track episode.id) {
                   <option [value]="episode.id">{{ episode.title }}</option>
@@ -180,7 +184,7 @@
           }
           <div class="layout">
             <label
-              >Начало (UTC)
+              >{{ 'Начало (UTC)' | t }}
               <input
                 nbInput
                 fullWidth
@@ -191,7 +195,7 @@
                 (ngModelChange)="patchCampaign({ startsAtUtc: $event })"
             /></label>
             <label
-              >Край (UTC)
+              >{{ 'Край (UTC)' | t }}
               <input
                 nbInput
                 fullWidth
@@ -202,18 +206,18 @@
                 (ngModelChange)="patchCampaign({ endsAtUtc: $event })"
             /></label>
           </div>
-          <h2>Банер</h2>
+          <h2>{{ 'Банер' | t }}</h2>
           <p>
             <a
               routerLink="/media/upload"
               [queryParams]="{ purpose: 'advertisement-creative' }"
               target="_blank"
               rel="noopener"
-              >Качи рекламно изображение (нов раздел)</a
+              >{{ 'Качи рекламно изображение (нов раздел)' | t }}</a
             >
           </p>
           <label
-            >Идентификатор на изображението
+            >{{ 'Идентификатор на изображението' | t }}
             <input
               nbInput
               fullWidth
@@ -223,7 +227,7 @@
               (ngModelChange)="patchCreative({ mediaAssetId: $event })"
           /></label>
           <label
-            >Текст на банера
+            >{{ 'Текст на банера' | t }}
             <input
               nbInput
               fullWidth
@@ -233,7 +237,7 @@
               (ngModelChange)="patchCreative({ text: $event })"
           /></label>
           <label
-            >Адрес на банера
+            >{{ 'Адрес на банера' | t }}
             <input
               nbInput
               fullWidth
@@ -250,11 +254,11 @@
             [disabled]="!creative().mediaAssetId || previewBusy()"
             (click)="preview()"
           >
-            Виж банера
+            {{ 'Виж банера' | t }}
           </button>
           @if (previewUrl(); as url) {
             <div class="ad-preview">
-              <p>Реклама</p>
+              <p>{{ 'Реклама' | t }}</p>
               <img [src]="url" alt="" />
               <p>{{ creative().text }}</p>
             </div>
@@ -265,7 +269,7 @@
             type="submit"
             [disabled]="details.invalid || !campaignDirty()"
           >
-            Запази кампанията
+            {{ 'Запази кампанията' | t }}
           </button>
         </fieldset>
       </form>
@@ -279,7 +283,7 @@
               [disabled]="pending() || (action !== 'Stop' && campaignDirty())"
               (click)="transition(action)"
             >
-              {{ actionLabels[action] }}
+              {{ actionLabels[action] | t }}
             </button>
           }
         </div>
@@ -288,12 +292,13 @@
   >
   @if (current) {
     <nb-card
-      ><nb-card-header><h2>Дневен отчет</h2></nb-card-header
+      ><nb-card-header
+        ><h2>{{ 'Дневен отчет' | t }}</h2></nb-card-header
       ><nb-card-body>
         <form #range="ngForm" (ngSubmit)="report()">
           <div class="layout">
             <label
-              >От (UTC)
+              >{{ 'От (UTC)' | t }}
               <input
                 nbInput
                 fullWidth
@@ -304,7 +309,7 @@
                 (ngModelChange)="from.set($event)"
             /></label>
             <label
-              >До (UTC)
+              >{{ 'До (UTC)' | t }}
               <input
                 nbInput
                 fullWidth
@@ -316,7 +321,7 @@
             /></label>
           </div>
           <button nbButton outline type="submit" [disabled]="pending() || range.invalid">
-            Зареди отчета
+            {{ 'Зареди отчета' | t }}
           </button>
         </form>
         @if (metrics(); as reportRows) {
@@ -324,30 +329,32 @@
             <div class="table-scroll">
               <table>
                 <caption>
-                  Обобщени данни по UTC дата и позиция
+                  {{
+                    'Обобщени данни по UTC дата и позиция' | t
+                  }}
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col">Дата</th>
-                    <th scope="col">Позиция</th>
-                    <th scope="col">Показвания</th>
-                    <th scope="col">Кликвания</th>
+                    <th scope="col">{{ 'Дата' | t }}</th>
+                    <th scope="col">{{ 'Позиция' | t }}</th>
+                    <th scope="col">{{ 'Показвания' | t }}</th>
+                    <th scope="col">{{ 'Кликвания' | t }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (row of reportRows; track row.day + row.placement) {
                     <tr>
-                      <td>{{ row.day }}</td>
-                      <td>{{ positions[row.placement] }}</td>
-                      <td>{{ row.impressions }}</td>
-                      <td>{{ row.clicks }}</td>
+                      <td>{{ row.day | siteDate: 'utcDate' }}</td>
+                      <td>{{ positions[row.placement] | t }}</td>
+                      <td>{{ row.impressions | siteNumber }}</td>
+                      <td>{{ row.clicks | siteNumber }}</td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
           } @else {
-            <p role="status">Няма данни за избрания период.</p>
+            <p role="status">{{ 'Няма данни за избрания период.' | t }}</p>
           }
         }
       </nb-card-body></nb-card

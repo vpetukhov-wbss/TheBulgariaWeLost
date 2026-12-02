@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -11,7 +12,7 @@ import { actionError } from '../../core/auth/auth-errors';
 import { authorStatus } from './author-status';
 
 @Component({
-  imports: [DatePipe, RouterLink, NbAlertModule, NbButtonModule, NbCardModule],
+  imports: [RouterLink, NbAlertModule, NbButtonModule, NbCardModule, TranslatePipe, SiteDatePipe],
   templateUrl: './author-workspace.html',
   styleUrl: './author-workspace.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

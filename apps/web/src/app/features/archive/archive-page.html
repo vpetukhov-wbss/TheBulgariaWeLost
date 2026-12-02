@@ -1,12 +1,12 @@
 <nb-card>
   <nb-card-body>
     <h1>{{ heading() }}</h1>
-    <nav class="archive-nav" aria-label="Раздели на архива">
-      <a routerLink="/archive">Всички материали</a>
+    <nav class="archive-nav" [attr.aria-label]="'Раздели на архива' | t">
+      <a routerLink="/archive">{{ 'Всички материали' | t }}</a>
       @for (group of groupKinds; track group) {
-        <a [routerLink]="['/archive', group]">{{ groups[group] }}</a>
+        <a [routerLink]="['/archive', group]">{{ groups[group] | t }}</a>
       }
-      <a routerLink="/archive/periods">Периоди</a>
+      <a routerLink="/archive/periods">{{ 'Периоди' | t }}</a>
     </nav>
     @if (description()) {
       <p>{{ description() }}</p>
@@ -23,7 +23,7 @@
     @if (!directory() && !unavailable() && (!slug() || entry.hasValue())) {
       <form #filterForm class="filters" (submit)="submit($event, filterForm)">
         <label>
-          Търси в архива
+          {{ 'Търси в архива' | t }}
           <input
             nbInput
             fullWidth
@@ -34,16 +34,16 @@
           />
         </label>
         <label>
-          Вид
+          {{ 'Вид' | t }}
           <select name="type" [value]="filters().type ?? ''">
-            <option value="">Всички</option>
+            <option value="">{{ 'Всички' | t }}</option>
             @for (type of materialTypes; track type) {
-              <option [value]="type">{{ types[type] }}</option>
+              <option [value]="type">{{ types[type] | t }}</option>
             }
           </select>
         </label>
         <label>
-          От година
+          {{ 'От година' | t }}
           <input
             nbInput
             fullWidth
@@ -55,7 +55,7 @@
           />
         </label>
         <label>
-          До година
+          {{ 'До година' | t }}
           <input
             nbInput
             fullWidth
@@ -66,23 +66,25 @@
             [value]="filters().toYear ?? ''"
           />
         </label>
-        <button nbButton status="primary" type="submit">Търси</button>
-        <a [routerLink]="[]">Изчисти филтрите</a>
+        <button nbButton status="primary" type="submit">{{ 'Търси' | t }}</button>
+        <a [routerLink]="[]">{{ 'Изчисти филтрите' | t }}</a>
       </form>
     }
   </nb-card-body>
 </nb-card>
 @if (loading()) {
-  <p role="status">Зарежда се архивът…</p>
+  <p role="status">{{ 'Зарежда се архивът…' | t }}</p>
 } @else if (unavailable()) {
-  <nb-alert status="warning">Този раздел вече е недостъпен.</nb-alert>
+  <nb-alert status="warning">{{ 'Този раздел вече е недостъпен.' | t }}</nb-alert>
 } @else if (error()) {
   <nb-alert status="danger" role="alert">
     @if (filters().fromYear && filters().toYear && filters().fromYear! > filters().toYear!) {
-      Началната година трябва да е преди или равна на крайната.
+      {{ 'Началната година трябва да е преди или равна на крайната.' | t }}
     } @else {
-      Архивът временно не може да се зареди.
-      <button nbButton outline size="small" type="button" (click)="retry()">Опитай отново</button>
+      {{ 'Архивът временно не може да се зареди.' | t }}
+      <button nbButton outline size="small" type="button" (click)="retry()">
+        {{ 'Опитай отново' | t }}
+      </button>
     }
   </nb-alert>
 } @else if (directory()) {
@@ -97,21 +99,21 @@
         }
       </ul>
     } @else {
-      <p>Няма публикувани записи в този раздел.</p>
+      <p>{{ 'Няма публикувани записи в този раздел.' | t }}</p>
     }
     @if (page.nextAfter) {
-      <a nbButton outline [routerLink]="[]" [queryParams]="{ after: page.nextAfter }"
-        >Следваща страница</a
-      >
+      <a nbButton outline [routerLink]="[]" [queryParams]="{ after: page.nextAfter }">{{
+        'Следваща страница' | t
+      }}</a>
     }
   }
 } @else if (results.hasValue()) {
   @let page = results.value();
-  <section aria-label="Резултати от архива">
+  <section [attr.aria-label]="'Резултати от архива' | t">
     @for (item of page.items; track item.id) {
       <nb-card>
         <nb-card-body>
-          <span>{{ types[item.type] }}</span>
+          <span>{{ types[item.type] | t }}</span>
           <h2>
             <a [routerLink]="['/materials', item.slug]">{{ item.title }}</a>
           </h2>
@@ -121,7 +123,7 @@
         </nb-card-body>
       </nb-card>
     } @empty {
-      <p role="status">Няма материали по тези филтри.</p>
+      <p role="status">{{ 'Няма материали по тези филтри.' | t }}</p>
     }
     @if (page.nextCursor) {
       <a
@@ -130,7 +132,7 @@
         [routerLink]="[]"
         queryParamsHandling="merge"
         [queryParams]="{ cursor: page.nextCursor }"
-        >Следваща страница</a
+        >{{ 'Следваща страница' | t }}</a
       >
     }
   </section>

@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,7 +36,6 @@ const uuidV7 = /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$
 
 @Component({
   imports: [
-    DatePipe,
     FormsModule,
     RouterLink,
     NbAlertModule,
@@ -44,6 +44,8 @@ const uuidV7 = /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$
     NbInputModule,
     SiteFooter,
     SiteNotices,
+    TranslatePipe,
+    SiteDatePipe,
   ],
   providers: [SiteSettingsStore],
   templateUrl: './site-settings-page.html',

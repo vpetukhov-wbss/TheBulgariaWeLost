@@ -1,24 +1,26 @@
 <header class="page-header">
-  <h1>{{ savedView ? 'Запазени материали' : 'Моите материали' }}</h1>
+  <h1>{{ savedView ? ('Запазени материали' | t) : ('Моите материали' | t) }}</h1>
   @if (!savedView) {
-    <a nbButton status="primary" routerLink="/account/materials/new">Нов материал</a>
+    <a nbButton status="primary" routerLink="/account/materials/new">{{ 'Нов материал' | t }}</a>
   }
 </header>
-<nav class="workspace-nav" aria-label="Авторско пространство">
-  <a routerLink="/account">Профил</a>
-  <a routerLink="/account/materials" [attr.aria-current]="savedView ? null : 'page'"
-    >Моите материали</a
-  >
-  <a routerLink="/account/saved" [attr.aria-current]="savedView ? 'page' : null">Запазени</a>
+<nav class="workspace-nav" [attr.aria-label]="'Авторско пространство' | t">
+  <a routerLink="/account">{{ 'Профил' | t }}</a>
+  <a routerLink="/account/materials" [attr.aria-current]="savedView ? null : 'page'">{{
+    'Моите материали' | t
+  }}</a>
+  <a routerLink="/account/saved" [attr.aria-current]="savedView ? 'page' : null">{{
+    'Запазени' | t
+  }}</a>
 </nav>
 @if (actionError()) {
-  <nb-alert status="danger" role="alert">{{ actionError() }}</nb-alert>
+  <nb-alert status="danger" role="alert">{{ actionError() | t }}</nb-alert>
 }
 @if (loading()) {
-  <p role="status">Зареждане…</p>
+  <p role="status">{{ 'Зареждане…' | t }}</p>
 } @else if (loadError()) {
-  <nb-alert status="danger" role="alert">{{ loadError() }}</nb-alert>
-  <button nbButton type="button" (click)="load()">Опитай отново</button>
+  <nb-alert status="danger" role="alert">{{ loadError() | t }}</nb-alert>
+  <button nbButton type="button" (click)="load()">{{ 'Опитай отново' | t }}</button>
 } @else if (savedView) {
   <div class="rows">
     @for (item of saved(); track item.id) {
@@ -28,9 +30,9 @@
             <h2>
               <a [routerLink]="['/materials', item.slug]">{{ item.title }}</a>
             </h2>
-            <time [attr.datetime]="item.savedAtUtc"
-              >Запазен на {{ item.savedAtUtc | date: 'dd.MM.yyyy' }}</time
-            >
+            <time [attr.datetime]="item.savedAtUtc">{{
+              'Запазен на {0}' | t: [item.savedAtUtc | siteDate: 'date']
+            }}</time>
           </div>
           <button
             nbButton
@@ -39,17 +41,17 @@
             type="button"
             [disabled]="!!removing()"
             (click)="remove(item.id)"
-            [attr.aria-label]="'Премахни ' + item.title"
+            [attr.aria-label]="('Премахни ' | t) + item.title"
           >
-            Премахни
+            {{ 'Премахни' | t }}
           </button>
         </nb-card-body>
       </nb-card>
     } @empty {
       <nb-card
-        ><nb-card-body
-          >Няма запазени материали. Можеш да запазиш материал от страницата му.</nb-card-body
-        ></nb-card
+        ><nb-card-body>{{
+          'Няма запазени материали. Можеш да запазиш материал от страницата му.' | t
+        }}</nb-card-body></nb-card
       >
     }
   </div>
@@ -63,19 +65,19 @@
               <a [routerLink]="['/account/materials', item.id]">{{ item.title }}</a>
             </h2>
             <time [attr.datetime]="item.updatedAtUtc">{{
-              item.updatedAtUtc | date: 'dd.MM.yyyy, HH:mm'
+              item.updatedAtUtc | siteDate: 'timestamp'
             }}</time>
           </div>
           <span class="status" [class.corrections]="item.workingStatus === 'ChangesRequested'">{{
-            status(item)
+            status(item) | t
           }}</span>
         </nb-card-body>
       </nb-card>
     } @empty {
       <nb-card
-        ><nb-card-body
-          >Все още нямаш материали. Избери „Нов материал“, за да започнеш чернова.</nb-card-body
-        ></nb-card
+        ><nb-card-body>{{
+          'Все още нямаш материали. Избери „Нов материал“, за да започнеш чернова.' | t
+        }}</nb-card-body></nb-card
       >
     }
   </div>

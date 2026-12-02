@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NbButtonModule } from '@nebular/theme';
@@ -6,14 +7,14 @@ import { SitePresentationResource } from '../../core/site-presentation/site-pres
 
 @Component({
   selector: 'app-published-episode',
-  imports: [NbButtonModule],
+  imports: [NbButtonModule, TranslatePipe],
   template: `
-    <section aria-label="Видео">
+    <section [attr.aria-label]="'Видео' | t">
       @if (videoId(); as id) {
         @if (playerUrl(); as url) {
           <iframe
             [src]="url"
-            title="Видео на епизода в YouTube"
+            [attr.title]="'Видео на епизода в YouTube' | t"
             referrerpolicy="strict-origin-when-cross-origin"
             allow="autoplay; encrypted-media; picture-in-picture"
             allowfullscreen
@@ -22,18 +23,20 @@ import { SitePresentationResource } from '../../core/site-presentation/site-pres
         <div class="video-actions">
           @if (startSeconds() === undefined) {
             <button nbButton outline type="button" (click)="play(0)">
-              Зареди видеото от YouTube
+              {{ 'Зареди видеото от YouTube' | t }}
             </button>
           }
-          <a [href]="'https://www.youtube.com/watch?v=' + id" rel="external"> Гледай в YouTube </a>
+          <a [href]="'https://www.youtube.com/watch?v=' + id" rel="external">
+            {{ 'Гледай в YouTube' | t }}
+          </a>
         </div>
       } @else {
-        <p>Видеото е недостъпно. Текстът и наличните източници са по-долу.</p>
+        <p>{{ 'Видеото е недостъпно. Текстът и наличните източници са по-долу.' | t }}</p>
       }
     </section>
     @if (chapters().length) {
       <section>
-        <h2>Времеви точки</h2>
+        <h2>{{ 'Времеви точки' | t }}</h2>
         <ol>
           @for (chapter of chapters(); track chapter.startSeconds) {
             <li>
@@ -57,13 +60,13 @@ import { SitePresentationResource } from '../../core/site-presentation/site-pres
     }
     @if (material().content.episode?.transcript; as text) {
       <section>
-        <h2>Транскрипция</h2>
+        <h2>{{ 'Транскрипция' | t }}</h2>
         <p class="transcript">{{ text }}</p>
       </section>
     }
     @if (material().episode?.sources?.length) {
       <section>
-        <h2>Източници</h2>
+        <h2>{{ 'Източници' | t }}</h2>
         <ul>
           @for (source of material().episode?.sources ?? []; track source.id) {
             <li>
@@ -81,7 +84,7 @@ import { SitePresentationResource } from '../../core/site-presentation/site-pres
       </section>
     }
     @if (socialLinks().length) {
-      <nav aria-label="Социални канали на архива">
+      <nav [attr.aria-label]="'Социални канали на архива' | t">
         @for (link of socialLinks(); track link.platform) {
           <a [href]="link.url" rel="me">{{ link.platform }}</a>
         }

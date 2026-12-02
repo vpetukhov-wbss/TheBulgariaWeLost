@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
@@ -36,6 +37,7 @@ type MfaStage =
     NbCardModule,
     NbInputModule,
     NbSpinnerModule,
+    TranslatePipe,
   ],
   templateUrl: './mfa-page.html',
   styleUrl: './mfa-page.scss',

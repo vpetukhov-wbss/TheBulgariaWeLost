@@ -1,46 +1,49 @@
 <header class="page-heading">
   <div>
     <p class="breadcrumb">
-      <a routerLink="/admin/users" queryParamsHandling="preserve">Потребители</a> / Профил
+      <a routerLink="/admin/users" queryParamsHandling="preserve">{{ 'Потребители' | t }}</a>
+      {{ '/ Профил' | t }}
     </p>
-    <h1>{{ store.detail()?.displayName || 'Потребителски профил' }}</h1>
+    <h1>{{ store.detail()?.displayName || ('Потребителски профил' | t) }}</h1>
   </div>
 </header>
 @if (store.notice()) {
-  <nb-alert status="success" role="status">{{ store.notice() }}</nb-alert>
+  <nb-alert status="success" role="status">{{ store.notice() | t }}</nb-alert>
 }
 @if (store.actionError()) {
-  <nb-alert status="danger" role="alert">{{ store.actionError() }}</nb-alert>
+  <nb-alert status="danger" role="alert">{{ store.actionError() | t }}</nb-alert>
 }
 @if (store.stale()) {
-  <button nbButton outline type="button" (click)="retry()">Зареди актуалния профил</button>
+  <button nbButton outline type="button" (click)="retry()">
+    {{ 'Зареди актуалния профил' | t }}
+  </button>
 }
 @if (store.loadingDetail()) {
-  <p role="status">Зареждане на профила…</p>
+  <p role="status">{{ 'Зареждане на профила…' | t }}</p>
 } @else if (store.detailError()) {
-  <nb-alert status="danger" role="alert">{{ store.detailError() }}</nb-alert>
-  <button nbButton outline type="button" (click)="retry()">Опитай отново</button>
+  <nb-alert status="danger" role="alert">{{ store.detailError() | t }}</nb-alert>
+  <button nbButton outline type="button" (click)="retry()">{{ 'Опитай отново' | t }}</button>
 } @else if (store.detail(); as user) {
   <nb-card>
     <nb-card-body>
       <dl>
-        <dt>Роля</dt>
-        <dd>{{ roles[user.role] }}</dd>
-        <dt>Статус</dt>
-        <dd>{{ statuses[user.status] }}</dd>
-        <dt>Потвърден имейл</dt>
-        <dd>{{ user.verifiedContactMasked || 'Няма потвърден контакт' }}</dd>
+        <dt>{{ 'Роля' | t }}</dt>
+        <dd>{{ roles[user.role] | t }}</dd>
+        <dt>{{ 'Статус' | t }}</dt>
+        <dd>{{ statuses[user.status] | t }}</dd>
+        <dt>{{ 'Потвърден имейл' | t }}</dt>
+        <dd>{{ user.verifiedContactMasked || ('Няма потвърден контакт' | t) }}</dd>
         <dt>MFA</dt>
-        <dd>{{ user.mfaEnabled ? 'Включено' : 'Изключено' }}</dd>
+        <dd>{{ user.mfaEnabled ? ('Включено' | t) : ('Изключено' | t) }}</dd>
         @if (user.bio) {
-          <dt>Биография</dt>
+          <dt>{{ 'Биография' | t }}</dt>
           <dd class="wrap">{{ user.bio }}</dd>
         }
         @if (user.createdAtUtc) {
-          <dt>Дата на регистрация</dt>
+          <dt>{{ 'Дата на регистрация' | t }}</dt>
           <dd>
             <time [attr.datetime]="user.createdAtUtc">{{
-              user.createdAtUtc | date: 'dd.MM.yyyy'
+              user.createdAtUtc | siteDate: 'date'
             }}</time>
           </dd>
         }
@@ -53,7 +56,7 @@
           [disabled]="!store.canChange()"
           (click)="choose('edit')"
         >
-          Редактирай профила
+          {{ 'Редактирай профила' | t }}
         </button>
         <button
           nbButton
@@ -62,7 +65,7 @@
           [disabled]="!store.canChange()"
           (click)="choose('role')"
         >
-          Смени ролята
+          {{ 'Смени ролята' | t }}
         </button>
         @if (user.activeSanction) {
           <button
@@ -72,7 +75,7 @@
             [disabled]="!store.canChange()"
             (click)="choose('unban')"
           >
-            Отмени санкцията
+            {{ 'Отмени санкцията' | t }}
           </button>
         } @else {
           <button
@@ -83,7 +86,7 @@
             [disabled]="!store.canChange()"
             (click)="choose('ban')"
           >
-            Блокирай профила
+            {{ 'Блокирай профила' | t }}
           </button>
         }
         <button
@@ -93,7 +96,7 @@
           [disabled]="!store.canChange()"
           (click)="choose('sessions')"
         >
-          Прекрати сесиите
+          {{ 'Прекрати сесиите' | t }}
         </button>
         <button
           nbButton
@@ -102,7 +105,7 @@
           [disabled]="!store.canChange() || user.status !== 'Active'"
           (click)="choose('reset')"
         >
-          Изпрати линк за нова парола
+          {{ 'Изпрати линк за нова парола' | t }}
         </button>
       </div>
     </nb-card-body>
@@ -113,10 +116,10 @@
       <nb-card-body>
         <form (ngSubmit)="submit()">
           <fieldset [disabled]="!store.canChange()">
-            <legend>{{ titles[action] }}</legend>
+            <legend>{{ titles[action] | t }}</legend>
             @if (action === 'edit') {
               <label class="field">
-                Име за показване
+                {{ 'Име за показване' | t }}
                 <input
                   nbInput
                   fullWidth
@@ -128,7 +131,7 @@
                 />
               </label>
               <label class="field">
-                Биография
+                {{ 'Биография' | t }}
                 <textarea
                   nbInput
                   fullWidth
@@ -142,7 +145,7 @@
             } @else {
               @if (action === 'role') {
                 <div class="field">
-                  <label for="new-account-role">Нова роля</label>
+                  <label for="new-account-role">{{ 'Нова роля' | t }}</label>
                   <select
                     id="new-account-role"
                     name="role"
@@ -150,7 +153,7 @@
                     (ngModelChange)="role.set($event)"
                   >
                     @for (option of roles | keyvalue; track option.key) {
-                      <option [value]="option.key">{{ option.value }}</option>
+                      <option [value]="option.key">{{ option.value | t }}</option>
                     }
                   </select>
                 </div>
@@ -164,12 +167,12 @@
                       [ngModel]="permanent()"
                       (ngModelChange)="permanent.set($event)"
                     />
-                    Без срок</span
+                    {{ 'Без срок' | t }}</span
                   >
                 </label>
                 @if (!permanent()) {
                   <label class="field">
-                    Изтича на (местно време)
+                    {{ 'Изтича на (местно време)' | t }}
                     <input
                       nbInput
                       fullWidth
@@ -183,13 +186,13 @@
                 }
               }
               @if (action === 'role' || action === 'ban' || action === 'sessions') {
-                <p>Потвърждението прекратява всички активни сесии на профила.</p>
+                <p>{{ 'Потвърждението прекратява всички активни сесии на профила.' | t }}</p>
               }
               @if (action === 'reset') {
-                <p>Линкът ще бъде изпратен до потвърдения имейл на профила.</p>
+                <p>{{ 'Линкът ще бъде изпратен до потвърдения имейл на профила.' | t }}</p>
               }
               <label class="field">
-                Причина
+                {{ 'Причина' | t }}
                 <textarea
                   nbInput
                   fullWidth
@@ -203,13 +206,15 @@
               </label>
             }
             @if (formError()) {
-              <nb-alert status="danger" role="alert">{{ formError() }}</nb-alert>
+              <nb-alert status="danger" role="alert">{{ formError() | t }}</nb-alert>
             }
             <div class="actions">
               <button nbButton status="primary" type="submit" [disabled]="!canSubmit()">
-                {{ action === 'edit' ? 'Запази профила' : 'Потвърди действието' }}
+                {{ action === 'edit' ? ('Запази профила' | t) : ('Потвърди действието' | t) }}
               </button>
-              <button nbButton outline type="button" (click)="choose(null)">Откажи</button>
+              <button nbButton outline type="button" (click)="choose(null)">
+                {{ 'Откажи' | t }}
+              </button>
             </div>
           </fieldset>
         </form>
@@ -219,15 +224,15 @@
 
   @if (store.resetId(); as resetId) {
     <nb-card>
-      <nb-card-header>Доставка на линка за нова парола</nb-card-header>
+      <nb-card-header>{{ 'Доставка на линка за нова парола' | t }}</nb-card-header>
       <nb-card-body>
         @if (store.resetOperation(); as operation) {
-          <p role="status">{{ resetStatuses[operation.status] }}</p>
+          <p role="status">{{ resetStatuses[operation.status] | t }}</p>
         }
         @if (store.resetError()) {
-          <nb-alert status="warning" role="alert">{{ store.resetError() }}</nb-alert>
+          <nb-alert status="warning" role="alert">{{ store.resetError() | t }}</nb-alert>
         }
-        <p class="muted wrap">Заявка {{ resetId }}</p>
+        <p class="muted wrap">{{ 'Заявка {0}' | t: [resetId] }}</p>
         <button
           nbButton
           outline
@@ -235,45 +240,49 @@
           [disabled]="store.resetChecking()"
           (click)="store.checkResetStatus()"
         >
-          Обнови статуса
+          {{ 'Обнови статуса' | t }}
         </button>
       </nb-card-body>
     </nb-card>
   }
 
   <nb-card>
-    <nb-card-header>История на санкциите</nb-card-header>
+    <nb-card-header>{{ 'История на санкциите' | t }}</nb-card-header>
     <nb-card-body class="records">
       @for (sanction of store.history(); track sanction.id) {
         <article class="record">
           <div>
-            <h2>{{ sanction.startsAtUtc | date: 'dd.MM.yyyy HH:mm' }}</h2>
+            <h2>{{ sanction.startsAtUtc | siteDate: 'timestamp' }}</h2>
             <p class="wrap">{{ sanction.reason }}</p>
             @if (sanction.expiresAtUtc) {
-              <p class="muted">Срок до {{ sanction.expiresAtUtc | date: 'dd.MM.yyyy HH:mm' }}</p>
+              <p class="muted">
+                {{ 'Срок до {0}' | t: [sanction.expiresAtUtc | siteDate: 'timestamp'] }}
+              </p>
             } @else {
-              <p class="muted">Без срок</p>
+              <p class="muted">{{ 'Без срок' | t }}</p>
             }
             @if (sanction.revokedAtUtc) {
               <p class="wrap">
-                Отменена на {{ sanction.revokedAtUtc | date: 'dd.MM.yyyy HH:mm' }} ·
-                {{ sanction.revokeReason }}
+                {{
+                  'Отменена на {0} · {1}'
+                    | t: [sanction.revokedAtUtc | siteDate: 'timestamp', sanction.revokeReason]
+                }}
               </p>
             }
           </div>
           <span class="badge">{{
             user.activeSanction?.id === sanction.id
-              ? 'Активна'
+              ? ('Активна' | t)
               : sanction.revokedAtUtc
-                ? 'Отменена'
-                : 'Изтекла'
+                ? ('Отменена' | t)
+                : ('Изтекла' | t)
           }}</span>
         </article>
       } @empty {
-        <p>Няма наложени санкции.</p>
+        <p>{{ 'Няма наложени санкции.' | t }}</p>
       }
       @if (store.historyError()) {
-        <nb-alert status="warning" role="alert">{{ store.historyError() }}</nb-alert>
+        <nb-alert status="warning" role="alert">{{ store.historyError() | t }}</nb-alert>
       }
       @if (store.historyCursor()) {
         <button
@@ -283,7 +292,7 @@
           [disabled]="store.historyLoading()"
           (click)="store.loadMoreHistory()"
         >
-          Зареди още
+          {{ 'Зареди още' | t }}
         </button>
       }
     </nb-card-body>

@@ -1,14 +1,16 @@
 <header class="page-heading">
   <div>
-    <p class="breadcrumb"><a routerLink="/admin">Работен панел</a> / Управление</p>
-    <h1>Потребители</h1>
+    <p class="breadcrumb">
+      <a routerLink="/admin">{{ 'Работен панел' | t }}</a> {{ '/ Управление' | t }}
+    </p>
+    <h1>{{ 'Потребители' | t }}</h1>
   </div>
 </header>
 <nb-card>
   <nb-card-body>
     <form class="filters" (ngSubmit)="search()">
       <label class="field">
-        Имейл
+        {{ 'Имейл' | t }}
         <input
           nbInput
           fullWidth
@@ -19,32 +21,32 @@
           (ngModelChange)="email.set($event)"
         />
       </label>
-      <button nbButton type="submit" status="primary">Търси</button>
+      <button nbButton type="submit" status="primary">{{ 'Търси' | t }}</button>
     </form>
     <div class="filters divider">
       <div class="field">
-        <label for="account-role">Роля</label>
+        <label for="account-role">{{ 'Роля' | t }}</label>
         <select
           id="account-role"
           [ngModel]="filters().role ?? ''"
           (ngModelChange)="filter('role', $event)"
         >
-          <option value="">Всички роли</option>
+          <option value="">{{ 'Всички роли' | t }}</option>
           @for (role of roles | keyvalue; track role.key) {
-            <option [value]="role.key">{{ role.value }}</option>
+            <option [value]="role.key">{{ role.value | t }}</option>
           }
         </select>
       </div>
       <div class="field">
-        <label for="account-status">Статус</label>
+        <label for="account-status">{{ 'Статус' | t }}</label>
         <select
           id="account-status"
           [ngModel]="filters().status ?? ''"
           (ngModelChange)="filter('status', $event)"
         >
-          <option value="">Всички статуси</option>
+          <option value="">{{ 'Всички статуси' | t }}</option>
           @for (status of statuses | keyvalue; track status.key) {
-            <option [value]="status.key">{{ status.value }}</option>
+            <option [value]="status.key">{{ status.value | t }}</option>
           }
         </select>
       </div>
@@ -53,10 +55,12 @@
 </nb-card>
 
 @if (store.loadingPage()) {
-  <p role="status">Зареждане на потребителите…</p>
+  <p role="status">{{ 'Зареждане на потребителите…' | t }}</p>
 } @else if (store.pageError()) {
-  <nb-alert status="danger" role="alert">{{ store.pageError() }}</nb-alert>
-  <button nbButton outline type="button" (click)="store.loadPage(request())">Опитай отново</button>
+  <nb-alert status="danger" role="alert">{{ store.pageError() | t }}</nb-alert>
+  <button nbButton outline type="button" (click)="store.loadPage(request())">
+    {{ 'Опитай отново' | t }}
+  </button>
 } @else if (store.page(); as page) {
   <nb-card>
     <nb-card-body class="records">
@@ -68,29 +72,33 @@
             </h2>
             @if (user.createdAtUtc) {
               <p class="muted">
-                Регистрация на
+                {{ 'Регистрация на' | t }}
                 <time [attr.datetime]="user.createdAtUtc">{{
-                  user.createdAtUtc | date: 'dd.MM.yyyy'
+                  user.createdAtUtc | siteDate: 'date'
                 }}</time>
               </p>
             }
           </div>
           <div class="actions">
-            <span class="badge">{{ roles[user.role] }}</span>
-            <span class="badge secondary">{{ statuses[user.status] }}</span>
+            <span class="badge">{{ roles[user.role] | t }}</span>
+            <span class="badge secondary">{{ statuses[user.status] | t }}</span>
           </div>
         </article>
       } @empty {
-        <p>Няма потребители за избраните филтри.</p>
+        <p>{{ 'Няма потребители за избраните филтри.' | t }}</p>
       }
     </nb-card-body>
   </nb-card>
   <div class="actions">
     @if (cursor()) {
-      <button nbButton outline type="button" (click)="cursor.set(undefined)">Първа страница</button>
+      <button nbButton outline type="button" (click)="cursor.set(undefined)">
+        {{ 'Първа страница' | t }}
+      </button>
     }
     @if (page.nextCursor; as next) {
-      <button nbButton outline type="button" (click)="cursor.set(next)">Следваща страница</button>
+      <button nbButton outline type="button" (click)="cursor.set(next)">
+        {{ 'Следваща страница' | t }}
+      </button>
     }
   </div>
 }

@@ -1,4 +1,6 @@
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { KeyValuePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,7 +38,6 @@ function localDate(utc: string | null): string {
 
 @Component({
   imports: [
-    DatePipe,
     KeyValuePipe,
     FormsModule,
     RouterLink,
@@ -44,6 +45,8 @@ function localDate(utc: string | null): string {
     NbButtonModule,
     NbCardModule,
     NbInputModule,
+    TranslatePipe,
+    SiteDatePipe,
   ],
   templateUrl: './audit-list.html',
   styleUrl: '../editorial/editorial.scss',

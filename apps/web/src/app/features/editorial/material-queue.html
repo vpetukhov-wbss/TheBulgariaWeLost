@@ -1,54 +1,58 @@
 <header class="page-heading">
   <div>
-    <p class="breadcrumb"><a routerLink="/admin">Работен панел</a> / Редакция</p>
-    <h1>Редакторска опашка</h1>
+    <p class="breadcrumb">
+      <a routerLink="/admin">{{ 'Работен панел' | t }}</a> {{ '/ Редакция' | t }}
+    </p>
+    <h1>{{ 'Редакторска опашка' | t }}</h1>
   </div>
-  <a nbButton outline routerLink="/admin/catalog/topics">Архивен каталог</a>
+  <a nbButton outline routerLink="/admin/catalog/topics">{{ 'Архивен каталог' | t }}</a>
 </header>
 <nb-card>
   <nb-card-body>
     <div class="filters">
       <div class="field">
-        <label for="queue-stage">Статус</label>
+        <label for="queue-stage">{{ 'Статус' | t }}</label>
         <select
           id="queue-stage"
           [ngModel]="filters().stage"
           (ngModelChange)="apply($event, filters().type)"
         >
-          <option value="">Всички статуси</option>
-          <optgroup label="Редакционен статус">
+          <option value="">{{ 'Всички статуси' | t }}</option>
+          <optgroup [label]="'Редакционен статус' | t">
             @for (item of working | keyvalue; track item.key) {
-              <option [value]="item.key">{{ item.value }}</option>
+              <option [value]="item.key">{{ item.value | t }}</option>
             }
           </optgroup>
-          <optgroup label="Публичен статус">
+          <optgroup [label]="'Публичен статус' | t">
             @for (item of visibility | keyvalue; track item.key) {
-              <option [value]="item.key">{{ item.value }}</option>
+              <option [value]="item.key">{{ item.value | t }}</option>
             }
           </optgroup>
         </select>
       </div>
       <div class="field">
-        <label for="queue-type">Тип</label>
+        <label for="queue-type">{{ 'Тип' | t }}</label>
         <select
           id="queue-type"
           [ngModel]="filters().type"
           (ngModelChange)="apply(filters().stage, $event)"
         >
-          <option value="">Всички типове</option>
+          <option value="">{{ 'Всички типове' | t }}</option>
           @for (item of types | keyvalue; track item.key) {
-            <option [value]="item.key">{{ item.value }}</option>
+            <option [value]="item.key">{{ item.value | t }}</option>
           }
         </select>
       </div>
       @if (filters().stage || filters().type) {
-        <button nbButton outline type="button" (click)="apply('', '')">Изчисти филтрите</button>
+        <button nbButton outline type="button" (click)="apply('', '')">
+          {{ 'Изчисти филтрите' | t }}
+        </button>
       }
     </div>
   </nb-card-body>
 </nb-card>
 @if (results.isLoading()) {
-  <p role="status">Зареждане на материалите…</p>
+  <p role="status">{{ 'Зареждане на материалите…' | t }}</p>
 } @else if (results.hasValue()) {
   @let items = results.value().items;
   <nb-card>
@@ -63,32 +67,36 @@
             </h2>
             <p class="muted">
               @if (item.type) {
-                {{ types[item.type] }} ·
+                {{ types[item.type] | t }} ·
               }
               <time [attr.datetime]="item.updatedAtUtc">{{
-                item.updatedAtUtc | date: 'dd.MM.yyyy, HH:mm'
+                item.updatedAtUtc | siteDate: 'timestamp'
               }}</time>
             </p>
           </div>
           <div class="actions">
             @if (item.workingStatus) {
-              <span class="badge">{{ working[item.workingStatus] }}</span>
+              <span class="badge">{{ working[item.workingStatus] | t }}</span>
             }
-            <span class="badge secondary">{{ visibility[item.status] }}</span>
+            <span class="badge secondary">{{ visibility[item.status] | t }}</span>
           </div>
         </article>
       } @empty {
-        <p>Няма материали за избраните филтри.</p>
+        <p>{{ 'Няма материали за избраните филтри.' | t }}</p>
       }
       @if (items.length === 100) {
         <p class="muted">
-          Показани са до 100 от най-скоро променените материали. Използвай филтрите, за да стесниш
-          списъка.
+          {{
+            'Показани са до 100 от най-скоро променените материали. Използвай филтрите, за да стесниш списъка.'
+              | t
+          }}
         </p>
       }
     </nb-card-body>
   </nb-card>
 } @else {
-  <nb-alert status="danger" role="alert">Опашката не можа да се зареди.</nb-alert>
-  <button nbButton outline type="button" (click)="results.reload()">Опитай отново</button>
+  <nb-alert status="danger" role="alert">{{ 'Опашката не можа да се зареди.' | t }}</nb-alert>
+  <button nbButton outline type="button" (click)="results.reload()">
+    {{ 'Опитай отново' | t }}
+  </button>
 }

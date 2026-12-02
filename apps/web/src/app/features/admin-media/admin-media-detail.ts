@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { SiteNumberPipe, SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -27,14 +28,15 @@ import {
 
 @Component({
   imports: [
-    DatePipe,
-    DecimalPipe,
     FormsModule,
     RouterLink,
     NbAlertModule,
     NbButtonModule,
     NbCardModule,
     NbInputModule,
+    TranslatePipe,
+    SiteNumberPipe,
+    SiteDatePipe,
   ],
   providers: [AdminMediaStore],
   templateUrl: './admin-media-detail.html',

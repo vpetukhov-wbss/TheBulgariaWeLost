@@ -1,4 +1,6 @@
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { KeyValuePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -11,13 +13,14 @@ import { isKey, materialTypes, publicStages, workingStages } from './editorial-l
 
 @Component({
   imports: [
-    DatePipe,
     KeyValuePipe,
     FormsModule,
     RouterLink,
     NbAlertModule,
     NbButtonModule,
     NbCardModule,
+    TranslatePipe,
+    SiteDatePipe,
   ],
   templateUrl: './material-queue.html',
   styleUrl: './editorial.scss',

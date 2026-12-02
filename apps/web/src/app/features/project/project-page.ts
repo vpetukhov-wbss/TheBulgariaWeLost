@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NbButtonModule, NbCardModule } from '@nebular/theme';
 import { SitePresentationResource } from '../../core/site-presentation/site-presentation.resource';
@@ -24,7 +26,7 @@ const pages = {
 } as const;
 
 @Component({
-  imports: [RouterLink, NbButtonModule, NbCardModule],
+  imports: [RouterLink, NbButtonModule, NbCardModule, TranslatePipe],
   templateUrl: './project-page.html',
   styleUrl: './project-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,7 +38,10 @@ export class ProjectPage {
 
   constructor() {
     const seo = inject(ArchiveSeo);
-    seo.set(this.title, pages[this.page].description, '/' + this.page);
+    const locale = inject(InterfaceLocaleStore);
+    effect(() =>
+      seo.set(locale.text(this.title), locale.text(pages[this.page].description), '/' + this.page),
+    );
     inject(DestroyRef).onDestroy(() => seo.clear());
   }
 }

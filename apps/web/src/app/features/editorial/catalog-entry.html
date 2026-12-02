@@ -3,21 +3,23 @@
     <div>
       <p class="breadcrumb">
         <a [routerLink]="['/admin/catalog', current]" queryParamsHandling="preserve">{{
-          kinds[current]
+          kinds[current] | t
         }}</a>
-        / Каталог
+        {{ '/ Каталог' | t }}
       </p>
-      <h1>{{ entry()?.name || (id() ? 'Каталожен запис' : 'Нов каталожен запис') }}</h1>
+      <h1>{{ entry()?.name || (id() ? ('Каталожен запис' | t) : ('Нов каталожен запис' | t)) }}</h1>
     </div>
     @if (entry(); as item) {
-      <span class="badge">{{ statuses[item.status] }} · Версия {{ item.version }}</span>
+      <span class="badge">{{
+        '{0} · Версия {1}' | t: [statuses[item.status] | t, item.version]
+      }}</span>
     }
   </header>
   @if (error()) {
-    <nb-alert status="danger" role="alert">{{ error() }}</nb-alert>
+    <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
   }
-  @if (notice()) {
-    <nb-alert status="success" role="status">{{ notice() }}</nb-alert>
+  @if (notice(); as message) {
+    <nb-alert status="success" role="status">{{ message.text | t: message.values }}</nb-alert>
   }
   @if (stale()) {
     <div class="conflict">
@@ -29,14 +31,14 @@
         [disabled]="loading()"
         (click)="load()"
       >
-        Зареди актуалната версия
+        {{ 'Зареди актуалната версия' | t }}
       </button>
     </div>
   }
   @if (loading() && !entry()) {
-    <p role="status">Зареждане на записа…</p>
+    <p role="status">{{ 'Зареждане на записа…' | t }}</p>
   } @else if (id() && !entry()) {
-    <button nbButton outline type="button" (click)="load()">Опитай отново</button>
+    <button nbButton outline type="button" (click)="load()">{{ 'Опитай отново' | t }}</button>
   } @else {
     @if (entry(); as item) {
       @if (item.canonicalId) {
@@ -44,26 +46,26 @@
           <a
             [routerLink]="['/admin/catalog', current, item.canonicalId]"
             queryParamsHandling="preserve"
-            >Отвори каноничния запис</a
+            >{{ 'Отвори каноничния запис' | t }}</a
           >
         </nb-alert>
       }
       @if (current === 'categories' && item.status !== 'Merged') {
         <p>
-          <a routerLink="/admin/catalog/categories" [queryParams]="{ parentId: item.id }"
-            >Виж дъщерните категории</a
-          >
+          <a routerLink="/admin/catalog/categories" [queryParams]="{ parentId: item.id }">{{
+            'Виж дъщерните категории' | t
+          }}</a>
         </p>
       }
     }
     <form [formGroup]="form" (ngSubmit)="save()">
       <fieldset [disabled]="busy() || loading() || entry()?.status === 'Merged'">
         <nb-card>
-          <nb-card-header>Данни за записа</nb-card-header>
+          <nb-card-header>{{ 'Данни за записа' | t }}</nb-card-header>
           <nb-card-body>
             <div class="split">
               <label class="field"
-                >{{ current === 'sources' ? 'Заглавие' : 'Име' }}
+                >{{ current === 'sources' ? ('Заглавие' | t) : ('Име' | t) }}
                 <input
                   nbInput
                   fullWidth
@@ -72,7 +74,7 @@
                 />
               </label>
               <label class="field"
-                >URL идентификатор
+                >{{ 'URL идентификатор' | t }}
                 <input
                   nbInput
                   fullWidth
@@ -84,7 +86,7 @@
             </div>
             @if (current === 'topics' || current === 'categories' || current === 'entities') {
               <label class="field"
-                >Описание
+                >{{ 'Описание' | t }}
                 <textarea
                   nbInput
                   fullWidth
@@ -96,24 +98,26 @@
             }
             @if (current !== 'sources') {
               <label class="field"
-                >Други имена <span class="muted">По едно име на ред.</span>
+                >{{ 'Други имена' | t }} <span class="muted">{{ 'По едно име на ред.' | t }}</span>
                 <textarea nbInput fullWidth rows="2" formControlName="aliases"></textarea>
               </label>
             }
             @if (current === 'entities' || current === 'places' || current === 'sources') {
               <label class="field"
-                >Вид <input nbInput fullWidth formControlName="subtype" maxlength="100"
+                >{{ 'Вид' | t }} <input nbInput fullWidth formControlName="subtype" maxlength="100"
               /></label>
             }
             @if (current === 'categories' || current === 'places' || current === 'sources') {
               <label class="field"
-                >{{ current === 'sources' ? 'Архивна институция' : 'Родителски запис' }}
+                >{{ current === 'sources' ? ('Архивна институция' | t) : ('Родителски запис' | t) }}
                 <select formControlName="relationId">
-                  <option value="">Избери запис</option>
+                  <option value="">{{ 'Избери запис' | t }}</option>
                   @if (
                     form.controls.relationId.value && !relatedOptions().some(matchesCurrentRelation)
                   ) {
-                    <option [value]="form.controls.relationId.value">Текущ свързан запис</option>
+                    <option [value]="form.controls.relationId.value">
+                      {{ 'Текущ свързан запис' | t }}
+                    </option>
                   }
                   @for (option of relatedOptions(); track option.id) {
                     <option [value]="option.id">{{ option.name }}</option>
@@ -121,50 +125,51 @@
                 </select>
               </label>
               @if (relatedFailure()) {
-                <p class="muted">Свързаните записи не можаха да се заредят.</p>
+                <p class="muted">{{ 'Свързаните записи не можаха да се заредят.' | t }}</p>
               }
             }
             @if (current === 'categories') {
               <label
-                ><input type="checkbox" formControlName="isVisible" /> Видима в публичния каталог
-                след одобрение</label
+                ><input type="checkbox" formControlName="isVisible" />
+                {{ 'Видима в публичния каталог след одобрение' | t }}</label
               >
             }
             @if (current === 'sources' || current === 'archive-institutions') {
               <label class="field"
-                >Уеб адрес
+                >{{ 'Уеб адрес' | t }}
                 <input nbInput fullWidth type="url" formControlName="url" maxlength="2000"
               /></label>
             }
             @if (current === 'sources') {
               <label class="field"
-                >Оригинално име на институцията
+                >{{ 'Оригинално име на институцията' | t }}
                 <input nbInput fullWidth formControlName="institution" maxlength="500" />
               </label>
-              <h2>Архивна сигнатура</h2>
+              <h2>{{ 'Архивна сигнатура' | t }}</h2>
               <div class="split">
                 <label class="field"
-                  >Фонд <input nbInput fullWidth formControlName="fund" maxlength="200"
+                  >{{ 'Фонд' | t }} <input nbInput fullWidth formControlName="fund" maxlength="200"
                 /></label>
                 <label class="field"
-                  >Опис <input nbInput fullWidth formControlName="inventory" maxlength="200"
+                  >{{ 'Опис' | t }}
+                  <input nbInput fullWidth formControlName="inventory" maxlength="200"
                 /></label>
                 <label class="field"
-                  >Архивна единица
+                  >{{ 'Архивна единица' | t }}
                   <input nbInput fullWidth formControlName="archiveUnit" maxlength="200"
                 /></label>
                 <label class="field"
-                  >Страница или кадър
+                  >{{ 'Страница или кадър' | t }}
                   <input nbInput fullWidth formControlName="pageOrFrame" maxlength="200"
                 /></label>
               </div>
-              <h2>Права и проверка</h2>
+              <h2>{{ 'Права и проверка' | t }}</h2>
               <label
-                ><input type="checkbox" formControlName="allowed" /> Разрешено публично
-                показване</label
+                ><input type="checkbox" formControlName="allowed" />
+                {{ 'Разрешено публично показване' | t }}</label
               >
               <label class="field divider"
-                >Основание за правата
+                >{{ 'Основание за правата' | t }}
                 <textarea
                   nbInput
                   fullWidth
@@ -174,15 +179,15 @@
                 ></textarea>
               </label>
               <label class="field"
-                >Проверка
+                >{{ 'Проверка' | t }}
                 <select formControlName="verification">
-                  <option value="Unverified">Непроверен</option>
-                  <option value="Verified">Проверен</option>
-                  <option value="Disputed">Оспорен</option>
+                  <option value="Unverified">{{ 'Непроверен' | t }}</option>
+                  <option value="Verified">{{ 'Проверен' | t }}</option>
+                  <option value="Disputed">{{ 'Оспорен' | t }}</option>
                 </select>
               </label>
               <label class="field"
-                >Бележка от проверката
+                >{{ 'Бележка от проверката' | t }}
                 <textarea
                   nbInput
                   fullWidth
@@ -199,7 +204,7 @@
                 type="submit"
                 [disabled]="stale() || (!!id() && (!form.dirty || !canSave()))"
               >
-                {{ id() ? 'Запази промените' : 'Създай запис' }}
+                {{ id() ? ('Запази промените' | t) : ('Създай запис' | t) }}
               </button>
             }
           </nb-card-body>
@@ -208,10 +213,10 @@
     </form>
     @if (entry() && (actions().length || canMerge())) {
       <nb-card>
-        <nb-card-header>Действия за записа</nb-card-header>
+        <nb-card-header>{{ 'Действия за записа' | t }}</nb-card-header>
         <nb-card-body>
           @if (form.dirty) {
-            <p class="muted">Запази промените, преди да промениш статуса.</p>
+            <p class="muted">{{ 'Запази промените, преди да промениш статуса.' | t }}</p>
           }
           <div class="actions">
             @for (item of actions(); track item.action) {
@@ -222,7 +227,7 @@
                 [disabled]="busy() || stale() || form.dirty"
                 (click)="pick(item.action)"
               >
-                {{ item.label }}
+                {{ item.label | t }}
               </button>
             }
             @if (canMerge()) {
@@ -234,18 +239,18 @@
                 [disabled]="busy() || stale() || form.dirty"
                 (click)="findTargets()"
               >
-                Обедини дубликат
+                {{ 'Обедини дубликат' | t }}
               </button>
             }
           </div>
           @if (requested(); as selected) {
             <form class="divider" (ngSubmit)="transition()">
               <p>
-                <strong>{{ operation[selected].label }}</strong>
+                <strong>{{ operation[selected].label | t }}</strong>
               </p>
               @if (operation[selected].reason) {
                 <label class="field"
-                  >Причина
+                  >{{ 'Причина' | t }}
                   <textarea
                     nbInput
                     fullWidth
@@ -264,7 +269,7 @@
                   type="submit"
                   [disabled]="busy() || stale() || form.dirty"
                 >
-                  Потвърди действието
+                  {{ 'Потвърди действието' | t }}
                 </button>
                 <button
                   nbButton
@@ -273,17 +278,17 @@
                   [disabled]="busy()"
                   (click)="requested.set(null)"
                 >
-                  Отказ
+                  {{ 'Отказ' | t }}
                 </button>
               </div>
             </form>
           }
           @if (merging() && canMerge()) {
             <div class="divider">
-              <h2>Каноничен запис</h2>
+              <h2>{{ 'Каноничен запис' | t }}</h2>
               <form class="filters" (ngSubmit)="findTargets()">
                 <label class="field"
-                  >Търси по име
+                  >{{ 'Търси по име' | t }}
                   <input
                     nbInput
                     fullWidth
@@ -293,36 +298,36 @@
                     (ngModelChange)="targetQuery.set($event)"
                 /></label>
                 <button nbButton outline type="submit" [disabled]="busy() || stale() || form.dirty">
-                  Търси каноничен запис
+                  {{ 'Търси каноничен запис' | t }}
                 </button>
               </form>
               @if (!targets().length && !busy()) {
-                <p>Няма достъпни цели за сливане.</p>
+                <p>{{ 'Няма достъпни цели за сливане.' | t }}</p>
               }
               <form (ngSubmit)="merge()">
                 <label class="field"
-                  >Канонична цел
+                  >{{ 'Канонична цел' | t }}
                   <select
                     name="target"
                     [ngModel]="target()?.id ?? ''"
                     (ngModelChange)="chooseTarget($event)"
                     [disabled]="busy()"
                   >
-                    <option value="">Избери запис</option>
+                    <option value="">{{ 'Избери запис' | t }}</option>
                     @for (candidate of targets(); track candidate.id) {
                       <option [value]="candidate.id">
-                        {{ candidate.name }} · {{ statuses[candidate.status] }}
+                        {{ candidate.name }} · {{ statuses[candidate.status] | t }}
                       </option>
                     }
                   </select>
                 </label>
                 @if (target(); as chosen) {
                   <p class="wrap">
-                    {{ chosen.name }} · {{ chosen.slug }} · Версия {{ chosen.version }}
+                    {{ '{0} · {1} · Версия {2}' | t: [chosen.name, chosen.slug, chosen.version] }}
                   </p>
                 }
                 <label class="field"
-                  >Причина за сливане
+                  >{{ 'Причина за сливане' | t }}
                   <textarea
                     nbInput
                     fullWidth
@@ -341,7 +346,7 @@
                     busy() || stale() || form.dirty || !target() || mergeReason().trim().length < 3
                   "
                 >
-                  Потвърди сливането
+                  {{ 'Потвърди сливането' | t }}
                 </button>
               </form>
             </div>
@@ -351,5 +356,5 @@
     }
   }
 } @else {
-  <nb-alert status="warning" role="alert">Непозната секция на каталога.</nb-alert>
+  <nb-alert status="warning" role="alert">{{ 'Непозната секция на каталога.' | t }}</nb-alert>
 }

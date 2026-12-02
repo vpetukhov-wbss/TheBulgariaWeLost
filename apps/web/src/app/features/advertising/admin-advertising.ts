@@ -1,3 +1,5 @@
+import { SiteDatePipe, SiteNumberPipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -57,6 +59,9 @@ const problems: Record<string, string> = {
     NbCardModule,
     NbInputModule,
     CatalogPicker,
+    TranslatePipe,
+    SiteNumberPipe,
+    SiteDatePipe,
   ],
   templateUrl: './admin-advertising.html',
   styleUrl: './admin-advertising.scss',

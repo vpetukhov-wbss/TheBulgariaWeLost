@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { Component, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,6 +15,7 @@ import { firstValueFrom } from 'rxjs';
 import type { Profile } from '../../api/generated/models/profile';
 import { AuthService } from '../../api/generated/services/auth.service';
 import { actionError, isSessionExpired } from '../../core/auth/auth-errors';
+import { userRoles } from '../admin-users/admin-users-labels';
 
 type AccountState = 'loading' | 'ready' | 'expired' | 'unavailable';
 
@@ -26,6 +28,7 @@ type AccountState = 'loading' | 'ready' | 'expired' | 'unavailable';
     NbCardModule,
     NbInputModule,
     NbSpinnerModule,
+    TranslatePipe,
   ],
   templateUrl: './account.html',
   styleUrl: './account.scss',
@@ -37,6 +40,7 @@ export class Account implements OnInit {
   private readonly builder = inject(FormBuilder).nonNullable;
 
   protected readonly state = signal<AccountState>('loading');
+  protected readonly roles = userRoles;
   protected readonly profile = signal<Profile | null>(null);
   protected readonly saving = signal(false);
   protected readonly endingSessions = signal(false);

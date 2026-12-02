@@ -1,3 +1,7 @@
+import { TranslatePipe } from '../../../core/localization/translate.pipe';
+import { InterfaceLocaleStore } from '../../../core/localization/interface-locale.store';
+import type { MediaAsset } from '../../../api/generated/models/media-asset';
+import { mediaProcessing } from '../../admin-media/media-labels';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -43,6 +47,7 @@ const supportedTypes = new Set(['image/jpeg', 'image/png', 'application/pdf']);
     NbProgressBarModule,
     NbSelectModule,
     NbSpinnerModule,
+    TranslatePipe,
   ],
   providers: [MediaUploadService],
   templateUrl: './media-upload-page.html',
@@ -84,7 +89,9 @@ export class MediaUploadPage implements OnDestroy {
   protected readonly file = signal<File | null>(null);
   protected readonly stage = signal<MediaUploadStage>('idle');
   protected readonly uploadPercent = signal(0);
-  protected readonly processingStatus = signal<string | null>(null);
+  protected readonly processingStatus = signal<MediaAsset['processingStatus'] | null>(null);
+  protected readonly processingLabels = mediaProcessing;
+  private readonly locale = inject(InterfaceLocaleStore);
   protected readonly message = signal('');
   protected readonly preview = signal<MediaPreview | null>(null);
   protected readonly isBusy = computed(() =>
@@ -206,11 +213,15 @@ export class MediaUploadPage implements OnDestroy {
     }
   }
 
-  protected fileSize(): string {
+  protected readonly fileSize = computed(() => {
     const size = this.file()?.size ?? 0;
-    if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} KB`;
-    return `${(size / 1024 / 1024).toFixed(1)} MB`;
-  }
+    const showMegabytes = size >= 1024 * 1024;
+    const formatted = new Intl.NumberFormat(this.locale.locale(), {
+      minimumFractionDigits: showMegabytes ? 1 : 0,
+      maximumFractionDigits: showMegabytes ? 1 : 0,
+    }).format(showMegabytes ? size / 1024 / 1024 : Math.max(1, Math.round(size / 1024)));
+    return formatted + (showMegabytes ? ' MB' : ' KB');
+  });
 
   protected isImagePreview(): boolean {
     return this.preview()?.contentType.startsWith('image/') ?? false;

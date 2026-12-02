@@ -2,13 +2,13 @@
   <nb-layout-header>
     <div class="header">
       <a class="skip-link" href="#main-content" (click)="skipToContent($event, mainContent)">
-        Към основното съдържание
+        {{ 'Към основното съдържание' | t }}
       </a>
       <a class="brand" routerLink="/">
-        <span>{{ presentation().siteName }}</span>
+        <span>{{ siteName() }}</span>
       </a>
       <div class="header-actions">
-        <a nbButton ghost routerLink="/archive">Архив</a>
+        <a nbButton ghost routerLink="/archive">{{ 'Архив' | t }}</a>
         <a
           *nbIsGranted="['view', 'back-office']"
           nbButton
@@ -16,16 +16,19 @@
           status="primary"
           routerLink="/admin"
         >
-          Работен панел
+          {{ 'Работен панел' | t }}
         </a>
         <ng-template [nbIsGranted]="['view', 'account']">
-          <a nbButton ghost status="primary" routerLink="/media/upload">Качи файл</a>
-          <a nbButton ghost status="primary" routerLink="/account">Профил</a>
-          <button nbButton ghost [disabled]="signingOut()" (click)="logout()">Изход</button>
+          <a nbButton ghost status="primary" routerLink="/media/upload">{{ 'Качи файл' | t }}</a>
+          <a nbButton ghost status="primary" routerLink="/account">{{ 'Профил' | t }}</a>
+          <button nbButton ghost [disabled]="signingOut()" (click)="logout()">
+            {{ 'Изход' | t }}
+          </button>
         </ng-template>
-        <a *nbIsGranted="['sign-in', 'session']" nbButton status="primary" routerLink="/login"
-          >Вход</a
-        >
+        <a *nbIsGranted="['sign-in', 'session']" nbButton status="primary" routerLink="/login">{{
+          'Вход' | t
+        }}</a>
+        <app-site-locale-picker />
       </div>
     </div>
   </nb-layout-header>
@@ -40,12 +43,12 @@
   </nb-layout-column>
   @if (!inBackOffice()) {
     <nb-layout-footer>
-      <nav class="project-links" aria-label="Връзки за проекта">
-        <a routerLink="/about">За проекта</a>
-        <a routerLink="/contribute">Правила за принос</a>
-        <a routerLink="/privacy">Поверителност</a>
-        <a routerLink="/report">Подай сигнал</a>
-        <a routerLink="/advertisers">За рекламодатели</a>
+      <nav class="project-links" [attr.aria-label]="'Връзки за проекта' | t">
+        <a routerLink="/about">{{ 'За проекта' | t }}</a>
+        <a routerLink="/contribute">{{ 'Правила за принос' | t }}</a>
+        <a routerLink="/privacy">{{ 'Поверителност' | t }}</a>
+        <a routerLink="/report">{{ 'Подай сигнал' | t }}</a>
+        <a routerLink="/advertisers">{{ 'За рекламодатели' | t }}</a>
       </nav>
       @if (hasFooter()) {
         <app-site-footer [settings]="presentation()" />

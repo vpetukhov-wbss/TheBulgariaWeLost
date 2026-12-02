@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { SiteNumberPipe, SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import { EditorialAccess } from '../editorial/editorial-access';
 
 @Component({
   selector: 'app-dashboard-overview',
-  imports: [DatePipe, RouterLink, NbAlertModule, NbButtonModule],
+  imports: [RouterLink, NbAlertModule, NbButtonModule, TranslatePipe, SiteNumberPipe, SiteDatePipe],
   templateUrl: './dashboard-overview.html',
   styleUrl: './dashboard-overview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
