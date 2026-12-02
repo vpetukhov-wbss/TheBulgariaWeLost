@@ -79,11 +79,18 @@ export class PublishingService {
     private readonly catalog: CatalogService,
   ) {}
 
-  static etag(material: MaterialDetailDto): string {
-    return `"material-${material.id}-v${material.version}"`;
+  static etag(
+    entity: { id: string; version: number },
+    resource = 'material',
+  ): string {
+    return `"${resource}-${entity.id}-v${entity.version}"`;
   }
 
-  static versionFromEtag(id: string, value?: string): number {
+  static versionFromEtag(
+    id: string,
+    value?: string,
+    resource = 'material',
+  ): number {
     if (!value) {
       throw new HttpException(
         {
@@ -93,7 +100,7 @@ export class PublishingService {
         428,
       );
     }
-    const prefix = `"material-${id}-v`;
+    const prefix = `"${resource}-${id}-v`;
     const versionText =
       value.startsWith(prefix) && value.endsWith('"')
         ? value.slice(prefix.length, -1)
@@ -101,7 +108,7 @@ export class PublishingService {
     if (!/^[1-9][0-9]*$/.test(versionText)) {
       throw new PreconditionFailedException({
         code: 'version_conflict',
-        message: 'A current material ETag is required.',
+        message: `A current ${resource} ETag is required.`,
       });
     }
     return Number(versionText);

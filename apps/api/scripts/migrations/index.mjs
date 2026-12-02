@@ -14,6 +14,7 @@ import { siteSettingsMigration } from './011-site-settings.mjs';
 import { adminMediaGalleryMigration } from './012-admin-media-gallery.mjs';
 import { operationsMigration } from './014-operations.mjs';
 import { storageAdminMigration } from './013-storage-admin.mjs';
+import { materialTranslationsMigration } from './017-material-translations.mjs';
 
 export const migrations = [
   authFoundationMigration,
@@ -32,4 +33,5 @@ export const migrations = [
   operationsMigration,
   archiveSearchMigration,
   advertisingMigration,
+  materialTranslationsMigration,
 ];
