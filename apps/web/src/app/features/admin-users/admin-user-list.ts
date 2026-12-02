@@ -1,4 +1,6 @@
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { KeyValuePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,7 +19,6 @@ import { AdminUsersStore } from './admin-users.store';
 
 @Component({
   imports: [
-    DatePipe,
     KeyValuePipe,
     FormsModule,
     RouterLink,
@@ -25,6 +26,8 @@ import { AdminUsersStore } from './admin-users.store';
     NbButtonModule,
     NbCardModule,
     NbInputModule,
+    TranslatePipe,
+    SiteDatePipe,
   ],
   templateUrl: './admin-user-list.html',
   styleUrl: '../editorial/editorial.scss',

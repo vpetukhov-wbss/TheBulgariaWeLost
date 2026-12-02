@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -65,6 +66,7 @@ function fieldsOf(value: unknown): Record<string, unknown> | undefined {
     NbButtonModule,
     NbCardModule,
     NbInputModule,
+    TranslatePipe,
   ],
   templateUrl: './catalog-entry.html',
   styleUrl: './editorial.scss',
@@ -88,7 +90,7 @@ export class CatalogEntry implements OnInit {
   protected readonly stale = signal(false);
   protected readonly canSave = signal(false);
   protected readonly error = signal('');
-  protected readonly notice = signal('');
+  protected readonly notice = signal<{ text: string; values?: readonly string[] } | null>(null);
   protected readonly administrator = signal(false);
   protected readonly relatedOptions = signal<CatalogSummary[]>([]);
   protected readonly relatedFailure = signal(false);
@@ -139,7 +141,7 @@ export class CatalogEntry implements OnInit {
       this.id.set(params.get('id'));
       this.entry.set(null);
       this.error.set('');
-      this.notice.set('');
+      this.notice.set(null);
       this.etag = null;
       this.closeActions();
       this.form.reset();
@@ -184,7 +186,7 @@ export class CatalogEntry implements OnInit {
           this.api.updateCatalogEntry$Response({ id, kind, 'If-Match': etag, body }),
         );
         this.apply(result);
-        this.notice.set('Промените са запазени.');
+        this.notice.set({ text: 'Промените са запазени.' });
       } else if (!id) {
         const created = await firstValueFrom(this.api.createCatalogEntry({ kind, body }));
         await this.router.navigate(['/admin/catalog', kind, created.id], {
@@ -219,7 +221,7 @@ export class CatalogEntry implements OnInit {
         }),
       );
       this.apply(response);
-      this.notice.set('Статусът на записа е обновен.');
+      this.notice.set({ text: 'Статусът на записа е обновен.' });
     });
   }
 
@@ -268,7 +270,10 @@ export class CatalogEntry implements OnInit {
         }),
       );
       this.closeActions();
-      this.notice.set('Обединяването е прието. Каноничният запис е „' + target.name + '“.');
+      this.notice.set({
+        text: 'Обединяването е прието. Каноничният запис е „{0}“.',
+        values: [target.name],
+      });
       this.apply(
         await firstValueFrom(this.api.getCatalogEntry$Response({ kind: entry.kind, id: entry.id })),
       );
@@ -429,7 +434,7 @@ export class CatalogEntry implements OnInit {
     if (this.busy() || this.loading() || this.stale()) return;
     this.busy.set(true);
     this.error.set('');
-    this.notice.set('');
+    this.notice.set(null);
     try {
       await operation();
     } catch (error: unknown) {

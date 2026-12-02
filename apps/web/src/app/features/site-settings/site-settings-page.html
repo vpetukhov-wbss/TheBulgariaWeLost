@@ -1,36 +1,38 @@
 <header class="page-heading">
   <div>
-    <a class="breadcrumb" routerLink="/admin">Работен панел</a>
-    <h1>Настройки на сайта</h1>
+    <a class="breadcrumb" routerLink="/admin">{{ 'Работен панел' | t }}</a>
+    <h1>{{ 'Настройки на сайта' | t }}</h1>
   </div>
   @if (store.current(); as current) {
     <p class="muted">
-      Версия {{ current.document.version }}
+      {{ 'Версия {0}' | t: [current.document.version] }}
       @if (current.document.updatedAtUtc; as updated) {
-        · {{ updated | date: 'dd.MM.yyyy, HH:mm' }}
+        · {{ updated | siteDate: 'timestamp' }}
       }
     </p>
   }
 </header>
 
 @if (store.error()) {
-  <nb-alert status="danger" role="alert">{{ store.error() }}</nb-alert>
+  <nb-alert status="danger" role="alert">{{ store.error() | t }}</nb-alert>
 }
 @if (formError()) {
-  <nb-alert status="warning" role="alert">{{ formError() }}</nb-alert>
+  <nb-alert status="warning" role="alert">{{ formError() | t }}</nb-alert>
 }
 @if (notice()) {
-  <nb-alert status="success" role="status">{{ notice() }}</nb-alert>
+  <nb-alert status="success" role="status">{{ notice() | t }}</nb-alert>
 }
 @if (store.conflict()) {
   <nb-alert status="warning" role="alert">
-    <strong>Има по-нова версия на настройките.</strong>
+    <strong>{{ 'Има по-нова версия на настройките.' | t }}</strong>
     <p>
-      Твоите промени са запазени във формата. Можеш да ги прегледаш преди зареждане на актуалната
-      версия.
+      {{
+        'Твоите промени са запазени във формата. Можеш да ги прегледаш преди зареждане на актуалната версия.'
+          | t
+      }}
     </p>
     <button nbButton outline [disabled]="store.busy()" (click)="reload()">
-      Зареди актуалната версия и замени черновата
+      {{ 'Зареди актуалната версия и замени черновата' | t }}
     </button>
   </nb-alert>
 }
@@ -38,12 +40,14 @@
 @if (store.current()) {
   @if (previewing()) {
     <nb-card>
-      <nb-card-header><h2>Преглед на промените</h2></nb-card-header>
+      <nb-card-header
+        ><h2>{{ 'Преглед на промените' | t }}</h2></nb-card-header
+      >
       <nb-card-body>
         <h3>{{ draft().siteName }}</h3>
         <app-site-notices [banners]="draft().banners" [preview]="true" />
         @if (draft().featuredMaterialIds.length) {
-          <h3>Избрано от архива</h3>
+          <h3>{{ 'Избрано от архива' | t }}</h3>
           <ol>
             @for (id of draft().featuredMaterialIds; track id) {
               <li class="wrap">{{ materialTitles().get(id) ?? id }}</li>
@@ -53,7 +57,7 @@
         <app-site-footer [settings]="draft()" [preview]="true" />
         <form class="divider" (ngSubmit)="save()">
           <label class="field">
-            Причина за промяната
+            {{ 'Причина за промяната' | t }}
             <textarea
               nbInput
               fullWidth
@@ -72,7 +76,7 @@
               type="submit"
               [disabled]="store.busy() || store.conflict() || !reason().trim()"
             >
-              Запази промените
+              {{ 'Запази промените' | t }}
             </button>
             <button
               nbButton
@@ -81,14 +85,14 @@
               [disabled]="store.busy()"
               (click)="previewing.set(false); store.clearError()"
             >
-              Назад към редакцията
+              {{ 'Назад към редакцията' | t }}
             </button>
           </div>
         </form>
       </nb-card-body>
     </nb-card>
   } @else {
-    <nav class="section-nav" aria-label="Раздели на настройките">
+    <nav class="section-nav" [attr.aria-label]="'Раздели на настройките' | t">
       <button
         type="button"
         nbButton
@@ -96,7 +100,7 @@
         [attr.aria-current]="tab() === 'general' ? 'page' : null"
         (click)="tab.set('general')"
       >
-        Общи
+        {{ 'Общи' | t }}
       </button>
       <button
         type="button"
@@ -105,7 +109,7 @@
         [attr.aria-current]="tab() === 'social' ? 'page' : null"
         (click)="tab.set('social')"
       >
-        Социални канали
+        {{ 'Социални канали' | t }}
       </button>
       <button
         type="button"
@@ -114,16 +118,18 @@
         [attr.aria-current]="tab() === 'home' ? 'page' : null"
         (click)="openHome()"
       >
-        Начална страница
+        {{ 'Начална страница' | t }}
       </button>
     </nav>
     @switch (tab()) {
       @case ('general') {
         <nb-card>
-          <nb-card-header><h2>Общи настройки</h2></nb-card-header>
+          <nb-card-header
+            ><h2>{{ 'Общи настройки' | t }}</h2></nb-card-header
+          >
           <nb-card-body>
             <label class="field"
-              >Име на сайта
+              >{{ 'Име на сайта' | t }}
               <input
                 nbInput
                 fullWidth
@@ -133,7 +139,7 @@
               />
             </label>
             <label class="field"
-              >Публичен имейл за контакт
+              >{{ 'Публичен имейл за контакт' | t }}
               <input
                 nbInput
                 fullWidth
@@ -146,14 +152,16 @@
           </nb-card-body>
         </nb-card>
         <nb-card>
-          <nb-card-header><h2>Връзки в долната част</h2></nb-card-header>
+          <nb-card-header
+            ><h2>{{ 'Връзки в долната част' | t }}</h2></nb-card-header
+          >
           <nb-card-body>
             @for (link of draft().footerLinks; track $index) {
               <fieldset class="editable-row">
-                <legend>Връзка {{ $index + 1 }}</legend>
+                <legend>{{ 'Връзка {0}' | t: [$index + 1] }}</legend>
                 <div class="fields">
                   <label class="field"
-                    >Етикет
+                    >{{ 'Етикет' | t }}
                     <input
                       nbInput
                       fullWidth
@@ -163,7 +171,7 @@
                     />
                   </label>
                   <label class="field"
-                    >Адрес
+                    >{{ 'Адрес' | t }}
                     <input
                       nbInput
                       fullWidth
@@ -179,7 +187,7 @@
                     type="button"
                     (click)="removeFooterLink($index)"
                   >
-                    Премахни връзката
+                    {{ 'Премахни връзката' | t }}
                   </button>
                 </div>
               </fieldset>
@@ -191,14 +199,16 @@
               [disabled]="draft().footerLinks.length >= 8"
               (click)="addFooterLink()"
             >
-              Добави връзка
+              {{ 'Добави връзка' | t }}
             </button>
           </nb-card-body>
         </nb-card>
       }
       @case ('social') {
         <nb-card>
-          <nb-card-header><h2>Социални канали</h2></nb-card-header>
+          <nb-card-header
+            ><h2>{{ 'Социални канали' | t }}</h2></nb-card-header
+          >
           <nb-card-body>
             @for (platform of platforms; track platform) {
               <label class="field"
@@ -218,13 +228,15 @@
       }
       @case ('home') {
         <nb-card>
-          <nb-card-header><h2>Информационни ленти</h2></nb-card-header>
+          <nb-card-header
+            ><h2>{{ 'Информационни ленти' | t }}</h2></nb-card-header
+          >
           <nb-card-body>
             @for (banner of draft().banners; track $index) {
               <fieldset class="editable-row">
-                <legend>Лента {{ $index + 1 }}</legend>
+                <legend>{{ 'Лента {0}' | t: [$index + 1] }}</legend>
                 <label class="field"
-                  >Текст на лентата
+                  >{{ 'Текст на лентата' | t }}
                   <textarea
                     nbInput
                     fullWidth
@@ -236,7 +248,7 @@
                 </label>
                 <div class="fields">
                   <label class="field"
-                    >Етикет на бутона (по избор)
+                    >{{ 'Етикет на бутона (по избор)' | t }}
                     <input
                       nbInput
                       fullWidth
@@ -246,7 +258,7 @@
                     />
                   </label>
                   <label class="field"
-                    >Адрес на бутона (по избор)
+                    >{{ 'Адрес на бутона (по избор)' | t }}
                     <input
                       nbInput
                       fullWidth
@@ -263,7 +275,7 @@
                       [ngModel]="banner.enabled"
                       (ngModelChange)="changeBanner($index, { enabled: $event })"
                     />
-                    Покажи лентата</label
+                    {{ 'Покажи лентата' | t }}</label
                   >
                   <button
                     nbButton
@@ -272,7 +284,7 @@
                     type="button"
                     (click)="removeBanner($index)"
                   >
-                    Премахни лентата
+                    {{ 'Премахни лентата' | t }}
                   </button>
                 </div>
               </fieldset>
@@ -284,17 +296,19 @@
               [disabled]="draft().banners.length >= 3"
               (click)="addBanner()"
             >
-              Добави лента
+              {{ 'Добави лента' | t }}
             </button>
           </nb-card-body>
         </nb-card>
 
         <nb-card>
-          <nb-card-header><h2>Избрани материали</h2></nb-card-header>
+          <nb-card-header
+            ><h2>{{ 'Избрани материали' | t }}</h2></nb-card-header
+          >
           <nb-card-body>
             <form class="fields" (ngSubmit)="addFeatured()">
               <label class="field">
-                Публикуван материал (заглавие или ID)
+                {{ 'Публикуван материал (заглавие или ID)' | t }}
                 <input
                   nbInput
                   fullWidth
@@ -316,13 +330,13 @@
                 type="submit"
                 [disabled]="!materialId().trim() || draft().featuredMaterialIds.length >= 6"
               >
-                Добави материал
+                {{ 'Добави материал' | t }}
               </button>
             </form>
             @if (materials.isLoading()) {
-              <p role="status">Зареждане на публикуваните материали…</p>
+              <p role="status">{{ 'Зареждане на публикуваните материали…' | t }}</p>
             } @else if (materials.error()) {
-              <p role="status">Списъкът е временно недостъпен. Можеш да въведеш ID.</p>
+              <p role="status">{{ 'Списъкът е временно недостъпен. Можеш да въведеш ID.' | t }}</p>
             }
             <ol>
               @for (id of draft().featuredMaterialIds; track id) {
@@ -337,7 +351,7 @@
                       [disabled]="$first"
                       (click)="moveFeatured($index, -1)"
                     >
-                      Нагоре
+                      {{ 'Нагоре' | t }}
                     </button>
                     <button
                       nbButton
@@ -347,7 +361,7 @@
                       [disabled]="$last"
                       (click)="moveFeatured($index, 1)"
                     >
-                      Надолу
+                      {{ 'Надолу' | t }}
                     </button>
                     <button
                       nbButton
@@ -357,7 +371,7 @@
                       type="button"
                       (click)="removeFeatured($index)"
                     >
-                      Премахни материала
+                      {{ 'Премахни материала' | t }}
                     </button>
                   </div>
                 </li>
@@ -374,11 +388,11 @@
       [disabled]="store.busy()"
       (click)="openPreview()"
     >
-      Преглед на промените
+      {{ 'Преглед на промените' | t }}
     </button>
   }
 } @else if (store.busy()) {
-  <p role="status">Зареждане на настройките…</p>
+  <p role="status">{{ 'Зареждане на настройките…' | t }}</p>
 } @else {
-  <button nbButton outline (click)="reload()">Опитай отново</button>
+  <button nbButton outline (click)="reload()">{{ 'Опитай отново' | t }}</button>
 }

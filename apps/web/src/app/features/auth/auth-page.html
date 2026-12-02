@@ -1,26 +1,26 @@
 <nb-card>
   <nb-card-header
-    ><h1>{{ page.title }}</h1></nb-card-header
+    ><h1>{{ page.title | t }}</h1></nb-card-header
   >
   <nb-card-body>
     @if (information) {
-      <nb-alert status="success" role="status">{{ information }}</nb-alert>
+      <nb-alert status="success" role="status">{{ information | t }}</nb-alert>
     }
     @if (success(); as message) {
-      <nb-alert status="success" role="status">{{ message }}</nb-alert>
-      <a nbButton status="primary" routerLink="/login">Към входа</a>
+      <nb-alert status="success" role="status">{{ message | t }}</nb-alert>
+      <a nbButton status="primary" routerLink="/login">{{ 'Към входа' | t }}</a>
     } @else if (usesLink && !hash) {
-      <nb-alert status="warning" role="alert">Линкът е непълен.</nb-alert>
-      <a nbButton status="basic" routerLink="/login">Към входа</a>
+      <nb-alert status="warning" role="alert">{{ 'Линкът е непълен.' | t }}</nb-alert>
+      <a nbButton status="basic" routerLink="/login">{{ 'Към входа' | t }}</a>
     } @else {
       @if (error(); as message) {
-        <nb-alert status="danger" role="alert">{{ message }}</nb-alert>
+        <nb-alert status="danger" role="alert">{{ message | t }}</nb-alert>
       }
       <form [formGroup]="form" (ngSubmit)="submit()" [nbSpinner]="busy()" nbSpinnerStatus="primary">
         @if (action === 'register') {
           <div class="names">
             <label
-              >Име
+              >{{ 'Име' | t }}
               <input
                 nbInput
                 fullWidth
@@ -29,7 +29,7 @@
                 required
             /></label>
             <label
-              >Фамилия
+              >{{ 'Фамилия' | t }}
               <input
                 nbInput
                 fullWidth
@@ -41,7 +41,7 @@
         }
         @if (form.controls.email.enabled) {
           <label
-            >Имейл
+            >{{ 'Имейл' | t }}
             <input
               nbInput
               fullWidth
@@ -58,12 +58,14 @@
             />
           </label>
           @if (form.controls.email.touched && form.controls.email.invalid) {
-            <p id="email-error" class="caption status-danger" role="alert">Въведи валиден имейл.</p>
+            <p id="email-error" class="caption status-danger" role="alert">
+              {{ 'Въведи валиден имейл.' | t }}
+            </p>
           }
         }
         @if (form.controls.password.enabled) {
           <label
-            >Парола
+            >{{ 'Парола' | t }}
             <input
               nbInput
               fullWidth
@@ -85,15 +87,15 @@
             <p id="password-error" class="caption status-danger" role="alert">
               {{
                 action === 'login'
-                  ? 'Въведи паролата си.'
-                  : 'Паролата трябва да съдържа поне 6 символа.'
+                  ? ('Въведи паролата си.' | t)
+                  : ('Паролата трябва да съдържа поне 6 символа.' | t)
               }}
             </p>
           }
         }
         @if (action === 'reset') {
           <label
-            >Потвърди паролата
+            >{{ 'Потвърди паролата' | t }}
             <input
               nbInput
               fullWidth
@@ -105,17 +107,17 @@
           </label>
         }
         <button nbButton status="primary" type="submit" [disabled]="busy()">
-          {{ page.submit }}
+          {{ page.submit | t }}
         </button>
       </form>
-      <nav aria-label="Достъп до профила">
+      <nav [attr.aria-label]="'Достъп до профила' | t">
         @if (action === 'login') {
-          <a routerLink="/forgot-password">Забравена парола</a>
-          <a routerLink="/register">Създай профил</a>
+          <a routerLink="/forgot-password">{{ 'Забравена парола' | t }}</a>
+          <a routerLink="/register">{{ 'Създай профил' | t }}</a>
         } @else {
-          <a routerLink="/login">Към входа</a>
+          <a routerLink="/login">{{ 'Към входа' | t }}</a>
           @if (action === 'reset') {
-            <a routerLink="/forgot-password">Поискай нов линк</a>
+            <a routerLink="/forgot-password">{{ 'Поискай нов линк' | t }}</a>
           }
         }
       </nav>

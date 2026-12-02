@@ -1,6 +1,8 @@
 <section class="divider">
   @if (sent()) {
-    <nb-alert status="success" role="status">Сигналът е приет за редакторски преглед.</nb-alert>
+    <nb-alert status="success" role="status">{{
+      'Сигналът е приет за редакторски преглед.' | t
+    }}</nb-alert>
   } @else {
     <button
       nbButton
@@ -10,27 +12,29 @@
       [disabled]="busy()"
       (click)="open.set(!open())"
     >
-      Подай сигнал
+      {{ 'Подай сигнал' | t }}
     </button>
     @if (open()) {
       @if (error()) {
-        <nb-alert status="danger" role="alert">{{ error() }}</nb-alert>
+        <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
       }
       <form [formGroup]="form" (ngSubmit)="send()">
         <fieldset [disabled]="busy()">
-          <legend>Сигнал за този материал</legend>
-          <p>Можеш да подадеш сигнал без профил. Не включвай имена, телефони или имейли.</p>
+          <legend>{{ 'Сигнал за този материал' | t }}</legend>
+          <p>
+            {{ 'Можеш да подадеш сигнал без профил. Не включвай имена, телефони или имейли.' | t }}
+          </p>
           <div class="field">
-            <label for="report-reason">Причина за сигнала</label>
+            <label for="report-reason">{{ 'Причина за сигнала' | t }}</label>
             <select id="report-reason" formControlName="reasonCode">
-              <option value="">Избери причина</option>
+              <option value="">{{ 'Избери причина' | t }}</option>
               @for (option of reasons | keyvalue; track option.key) {
-                <option [value]="option.key">{{ option.value }}</option>
+                <option [value]="option.key">{{ option.value | t }}</option>
               }
             </select>
           </div>
           <label class="field"
-            >Описание (по желание)
+            >{{ 'Описание (по желание)' | t }}
             <textarea
               nbInput
               fullWidth
@@ -40,11 +44,11 @@
             ></textarea>
           </label>
           <label class="field"
-            >Публичен URL за доказателство (по желание)
+            >{{ 'Публичен URL за доказателство (по желание)' | t }}
             <input nbInput fullWidth type="url" maxlength="1500" formControlName="evidenceUrl" />
           </label>
           <button nbButton status="primary" type="submit" [disabled]="busy()">
-            Изпрати сигнала
+            {{ 'Изпрати сигнала' | t }}
           </button>
         </fieldset>
       </form>

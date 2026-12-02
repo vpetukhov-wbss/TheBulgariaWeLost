@@ -1,4 +1,6 @@
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { KeyValuePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -32,7 +34,6 @@ const operationStatuses = {
 
 @Component({
   imports: [
-    DatePipe,
     KeyValuePipe,
     FormsModule,
     RouterLink,
@@ -40,6 +41,8 @@ const operationStatuses = {
     NbButtonModule,
     NbCardModule,
     NbInputModule,
+    TranslatePipe,
+    SiteDatePipe,
   ],
   templateUrl: './admin-user-detail.html',
   styleUrl: '../editorial/editorial.scss',

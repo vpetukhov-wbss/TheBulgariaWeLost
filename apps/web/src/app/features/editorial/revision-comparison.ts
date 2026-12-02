@@ -1,4 +1,6 @@
-import { DatePipe } from '@angular/common';
+import { SiteNumberPipe, SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,17 +19,19 @@ import type { MaterialRevisionDetail } from '../../api/generated/models/material
 import { PublishingService } from '../../api/generated/services/publishing.service';
 import { EditorialAccess } from './editorial-access';
 
-function textOf(draft: MaterialDraft): string {
+type Localize = (source: string) => string;
+
+function textOf(draft: MaterialDraft, translate: Localize): string {
   const titles = { Heading: 'Заглавие', Paragraph: 'Абзац', Quote: 'Цитат' };
   return [
     draft.body,
-    ...(draft.blocks ?? []).map((block) => titles[block.type] + '\n' + block.text),
+    ...(draft.blocks ?? []).map((block) => translate(titles[block.type]) + '\n' + block.text),
   ]
     .filter(Boolean)
     .join('\n\n');
 }
 
-const fields: { label: string; read: (draft: MaterialDraft) => string }[] = [
+const fields: { label: string; read: (draft: MaterialDraft, translate: Localize) => string }[] = [
   { label: 'Заглавие', read: (draft) => draft.title },
   { label: 'Подзаглавие', read: (draft) => draft.subtitle ?? '' },
   { label: 'Резюме', read: (draft) => draft.summary ?? '' },
@@ -36,9 +40,9 @@ const fields: { label: string; read: (draft: MaterialDraft) => string }[] = [
   { label: 'Транскрипция', read: (draft) => draft.episode?.transcript ?? '' },
   {
     label: 'Времеви точки',
-    read: (draft) =>
+    read: (draft, translate) =>
       (draft.episode?.chapters ?? [])
-        .map(({ startSeconds, title }) => startSeconds + ' с · ' + title)
+        .map(({ startSeconds, title }) => startSeconds + translate(' с · ') + title)
         .join('\n'),
   },
   { label: 'Категории', read: (draft) => draft.categoryIds.join('\n') },
@@ -58,8 +62,8 @@ const fields: { label: string; read: (draft: MaterialDraft) => string }[] = [
   { label: 'Произход', read: (draft) => draft.provenance ?? '' },
   {
     label: 'Права',
-    read: (draft) =>
-      (draft.rights.publicDisplayAllowed ? 'Разрешено' : 'Не е разрешено') +
+    read: (draft, translate) =>
+      translate(draft.rights.publicDisplayAllowed ? 'Разрешено' : 'Не е разрешено') +
       '\n' +
       draft.rights.statement,
   },
@@ -67,7 +71,16 @@ const fields: { label: string; read: (draft: MaterialDraft) => string }[] = [
 
 @Component({
   selector: 'app-revision-comparison',
-  imports: [DatePipe, FormsModule, NbAlertModule, NbButtonModule, NbCardModule, NbInputModule],
+  imports: [
+    FormsModule,
+    NbAlertModule,
+    NbButtonModule,
+    NbCardModule,
+    NbInputModule,
+    TranslatePipe,
+    SiteNumberPipe,
+    SiteDatePipe,
+  ],
   templateUrl: './revision-comparison.html',
   styleUrl: './editorial.scss',
   styles: [
@@ -99,6 +112,7 @@ const fields: { label: string; read: (draft: MaterialDraft) => string }[] = [
 export class RevisionComparison {
   private readonly api = inject(PublishingService);
   private readonly access = inject(EditorialAccess);
+  private readonly locale = inject(InterfaceLocaleStore);
   readonly id = input.required<string>();
   readonly version = input.required<number>();
   readonly canRestore = input.required<boolean>();
@@ -132,8 +146,8 @@ export class RevisionComparison {
       first: data.first.revisionNumber,
       second: data.second.revisionNumber,
       fields: fields.map(({ label, read }) => {
-        const before = read(data.first.content);
-        const after = read(data.second.content);
+        const before = read(data.first.content, this.locale.text);
+        const after = read(data.second.content, this.locale.text);
         return { label, before, after, changed: before !== after };
       }),
     };

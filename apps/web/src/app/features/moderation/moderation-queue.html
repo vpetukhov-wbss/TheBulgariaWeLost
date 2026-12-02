@@ -1,58 +1,62 @@
 <header class="page-heading">
   <div>
-    <p class="breadcrumb"><a routerLink="/admin">Работен панел</a> / Редакция</p>
-    <h1>Сигнали за съдържание</h1>
+    <p class="breadcrumb">
+      <a routerLink="/admin">{{ 'Работен панел' | t }}</a> {{ '/ Редакция' | t }}
+    </p>
+    <h1>{{ 'Сигнали за съдържание' | t }}</h1>
   </div>
-  <a nbButton outline routerLink="/admin/materials">Редакторска опашка</a>
+  <a nbButton outline routerLink="/admin/materials">{{ 'Редакторска опашка' | t }}</a>
 </header>
 <nb-card>
   <nb-card-body class="filters">
     <div class="field">
-      <label for="moderation-status">Статус</label>
+      <label for="moderation-status">{{ 'Статус' | t }}</label>
       <select
         id="moderation-status"
         [ngModel]="filters().status ?? ''"
         (ngModelChange)="filter('status', $event)"
       >
-        <option value="">Всички статуси</option>
+        <option value="">{{ 'Всички статуси' | t }}</option>
         @for (option of statuses | keyvalue; track option.key) {
-          <option [value]="option.key">{{ option.value }}</option>
+          <option [value]="option.key">{{ option.value | t }}</option>
         }
       </select>
     </div>
     <div class="field">
-      <label for="moderation-priority">Приоритет</label>
+      <label for="moderation-priority">{{ 'Приоритет' | t }}</label>
       <select
         id="moderation-priority"
         [ngModel]="filters().priority ?? ''"
         (ngModelChange)="filter('priority', $event)"
       >
-        <option value="">Всички приоритети</option>
+        <option value="">{{ 'Всички приоритети' | t }}</option>
         @for (option of priorities | keyvalue; track option.key) {
-          <option [value]="option.key">{{ option.value }}</option>
+          <option [value]="option.key">{{ option.value | t }}</option>
         }
       </select>
     </div>
     <div class="field">
-      <label for="moderation-type">Вид</label>
+      <label for="moderation-type">{{ 'Вид' | t }}</label>
       <select
         id="moderation-type"
         [ngModel]="filters().caseType ?? ''"
         (ngModelChange)="filter('caseType', $event)"
       >
-        <option value="">Всички видове</option>
+        <option value="">{{ 'Всички видове' | t }}</option>
         @for (option of types | keyvalue; track option.key) {
-          <option [value]="option.key">{{ option.value }}</option>
+          <option [value]="option.key">{{ option.value | t }}</option>
         }
       </select>
     </div>
   </nb-card-body>
 </nb-card>
 @if (store.queueLoading()) {
-  <p role="status">Зареждане на сигналите…</p>
+  <p role="status">{{ 'Зареждане на сигналите…' | t }}</p>
 } @else if (store.queueError()) {
-  <nb-alert status="danger" role="alert">{{ store.queueError() }}</nb-alert>
-  <button nbButton outline type="button" (click)="store.loadQueue(filters())">Опитай отново</button>
+  <nb-alert status="danger" role="alert">{{ store.queueError() | t }}</nb-alert>
+  <button nbButton outline type="button" (click)="store.loadQueue(filters())">
+    {{ 'Опитай отново' | t }}
+  </button>
 } @else {
   <nb-card>
     <nb-card-body class="records">
@@ -65,21 +69,24 @@
               }}</a>
             </h2>
             <p class="muted">
-              {{ types[item.caseType] }} · Сигнали: {{ item.reportCount }} ·
+              {{
+                '{0} · Сигнали: {1} ·'
+                  | t: [types[item.caseType] | t, item.reportCount | siteNumber]
+              }}
               <time [attr.datetime]="item.createdAtUtc">{{
-                item.createdAtUtc | date: 'dd.MM.yyyy, HH:mm'
+                item.createdAtUtc | siteDate: 'timestamp'
               }}</time>
             </p>
           </div>
           <div class="actions">
             @if (item.priority === 'High') {
-              <span class="badge">Висок приоритет</span>
+              <span class="badge">{{ 'Висок приоритет' | t }}</span>
             }
-            <span class="badge secondary">{{ statuses[item.status] }}</span>
+            <span class="badge secondary">{{ statuses[item.status] | t }}</span>
           </div>
         </article>
       } @empty {
-        <p>Няма сигнали за избраните филтри.</p>
+        <p>{{ 'Няма сигнали за избраните филтри.' | t }}</p>
       }
     </nb-card-body>
   </nb-card>

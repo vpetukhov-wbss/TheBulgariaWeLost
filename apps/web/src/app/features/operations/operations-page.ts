@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { SiteDatePipe, SiteNumberPipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -54,13 +55,15 @@ const outcomes: Record<string, string> = {
 
 @Component({
   imports: [
-    DatePipe,
     ReactiveFormsModule,
     RouterLink,
     NbAlertModule,
     NbButtonModule,
     NbCardModule,
     NbInputModule,
+    TranslatePipe,
+    SiteDatePipe,
+    SiteNumberPipe,
   ],
   providers: [OperationsStore],
   templateUrl: './operations-page.html',

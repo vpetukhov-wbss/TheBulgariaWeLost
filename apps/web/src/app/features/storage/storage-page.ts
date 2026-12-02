@@ -1,4 +1,5 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { SiteDatePipe, SiteNumberPipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -44,8 +45,6 @@ const issueLabels: Record<StorageAssetIssueKind, string> = {
 
 @Component({
   imports: [
-    DatePipe,
-    DecimalPipe,
     ReactiveFormsModule,
     RouterLink,
     NbAlertModule,
@@ -53,6 +52,9 @@ const issueLabels: Record<StorageAssetIssueKind, string> = {
     NbCardModule,
     NbInputModule,
     NbSpinnerModule,
+    TranslatePipe,
+    SiteDatePipe,
+    SiteNumberPipe,
   ],
   providers: [StorageStore],
   templateUrl: './storage-page.html',

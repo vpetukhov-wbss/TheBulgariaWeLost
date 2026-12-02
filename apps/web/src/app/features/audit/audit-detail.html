@@ -1,56 +1,58 @@
 <header class="page-heading">
   <div>
-    <a class="breadcrumb" routerLink="/admin/audit" queryParamsHandling="preserve">Одитен журнал</a>
-    <h1>Одитно събитие</h1>
+    <a class="breadcrumb" routerLink="/admin/audit" queryParamsHandling="preserve">{{
+      'Одитен журнал' | t
+    }}</a>
+    <h1>{{ 'Одитно събитие' | t }}</h1>
   </div>
 </header>
 
 @let detail = store.detail();
 @switch (detail.kind) {
   @case ('loading') {
-    <p role="status">Зареждане на събитието…</p>
+    <p role="status">{{ 'Зареждане на събитието…' | t }}</p>
   }
   @case ('error') {
-    <nb-alert status="danger" role="alert">{{ detail.message }}</nb-alert>
-    <button nbButton outline (click)="store.loadDetail(id())">Опитай отново</button>
+    <nb-alert status="danger" role="alert">{{ detail.message | t }}</nb-alert>
+    <button nbButton outline (click)="store.loadDetail(id())">{{ 'Опитай отново' | t }}</button>
   }
   @case ('loaded') {
     @let event = detail.value;
     <div class="split">
       <nb-card>
-        <nb-card-header>{{ actionLabel(event.action) }}</nb-card-header>
+        <nb-card-header>{{ actionLabel(event.action) | t }}</nb-card-header>
         <nb-card-body>
           <dl class="wrap">
-            <dt>Действие</dt>
+            <dt>{{ 'Действие' | t }}</dt>
             <dd>{{ event.action }}</dd>
-            <dt>Резултат</dt>
-            <dd>{{ outcomes[event.outcome] }}</dd>
-            <dt>Време</dt>
-            <dd>{{ event.occurredAtUtc | date: 'dd.MM.yyyy, HH:mm:ss' }}</dd>
-            <dt>Оператор</dt>
+            <dt>{{ 'Резултат' | t }}</dt>
+            <dd>{{ outcomes[event.outcome] | t }}</dd>
+            <dt>{{ 'Време' | t }}</dt>
+            <dd>{{ event.occurredAtUtc | siteDate: 'seconds' }}</dd>
+            <dt>{{ 'Оператор' | t }}</dt>
             <dd>
               @if (event.actorRole) {
-                {{ roles[event.actorRole] }} ·
+                {{ roles[event.actorRole] | t }} ·
               }
               <a routerLink="/admin/audit" [queryParams]="{ actorId: event.actorId }">{{
                 event.actorId
               }}</a>
             </dd>
-            <dt>Запис</dt>
+            <dt>{{ 'Запис' | t }}</dt>
             <dd>
-              {{ targets[event.targetType] }} ·
+              {{ targets[event.targetType] | t }} ·
               <a
                 routerLink="/admin/audit"
                 [queryParams]="{ targetType: event.targetType, targetId: event.targetId }"
                 >{{ event.targetId }}</a
               >
             </dd>
-            <dt>Correlation ID</dt>
+            <dt>{{ 'Корелационен ID' | t }}</dt>
             <dd>
               <code>{{ event.traceId }}</code>
             </dd>
             @if (event.operationId) {
-              <dt>Операция (ID)</dt>
+              <dt>{{ 'Операция (ID)' | t }}</dt>
               <dd>
                 <code>{{ event.operationId }}</code>
               </dd>
@@ -59,13 +61,13 @@
         </nb-card-body>
       </nb-card>
       <nb-card>
-        <nb-card-header>Причина и промени</nb-card-header>
+        <nb-card-header>{{ 'Причина и промени' | t }}</nb-card-header>
         <nb-card-body>
-          <p class="wrap">{{ event.reason || 'Няма записана причина.' }}</p>
+          <p class="wrap">{{ event.reason || ('Няма записана причина.' | t) }}</p>
           @if (event.changeSummary?.length) {
             <dl class="wrap">
               @for (change of event.changeSummary; track change.field) {
-                <dt>{{ fields[change.field] || change.field }}</dt>
+                <dt>{{ fields[change.field] || change.field | t }}</dt>
                 <dd>{{ change.value }}</dd>
               }
             </dl>

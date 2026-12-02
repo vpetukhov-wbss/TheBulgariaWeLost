@@ -1,67 +1,79 @@
 <section aria-labelledby="editorial-overview">
   <div class="section-heading">
-    <h2 id="editorial-overview">Обзор на редакцията</h2>
+    <h2 id="editorial-overview">{{ 'Обзор на редакцията' | t }}</h2>
     <button nbButton size="small" [disabled]="summary.isLoading()" (click)="summary.reload()">
-      Обнови
+      {{ 'Обнови' | t }}
     </button>
   </div>
   @if (summary.isLoading()) {
-    <p role="status">Зареждане на показателите…</p>
+    <p role="status">{{ 'Зареждане на показателите…' | t }}</p>
   } @else if (summary.error()) {
-    <nb-alert status="warning" role="alert">Показателите са временно недостъпни.</nb-alert>
+    <nb-alert status="warning" role="alert">{{
+      'Показателите са временно недостъпни.' | t
+    }}</nb-alert>
   } @else if (summary.hasValue()) {
     @let data = summary.value();
     <dl class="metrics">
       <div>
         <dt>
-          <a routerLink="/admin/materials" [queryParams]="{ stage: 'Submitted' }">Чакат преглед</a>
+          <a routerLink="/admin/materials" [queryParams]="{ stage: 'Submitted' }">{{
+            'Чакат преглед' | t
+          }}</a>
         </dt>
-        <dd>{{ data.submittedMaterials }}</dd>
+        <dd>{{ data.submittedMaterials | siteNumber }}</dd>
       </div>
       <div>
         <dt>
-          <a routerLink="/admin/materials" [queryParams]="{ stage: 'InReview' }">В преглед</a>
+          <a routerLink="/admin/materials" [queryParams]="{ stage: 'InReview' }">{{
+            'В преглед' | t
+          }}</a>
         </dt>
-        <dd>{{ data.materialsInReview }}</dd>
+        <dd>{{ data.materialsInReview | siteNumber }}</dd>
       </div>
       <div>
         <dt>
-          <a routerLink="/admin/moderation" [queryParams]="{ status: 'Open' }">Отворени сигнали</a>
+          <a routerLink="/admin/moderation" [queryParams]="{ status: 'Open' }">{{
+            'Отворени сигнали' | t
+          }}</a>
         </dt>
-        <dd>{{ data.openModerationCases }}</dd>
+        <dd>{{ data.openModerationCases | siteNumber }}</dd>
       </div>
       <div>
         <dt>
           @if (data.administrative) {
-            <a routerLink="/admin/media" [queryParams]="{ accessStatus: 'Restricted' }"
-              >Ограничени файлове</a
-            >
+            <a routerLink="/admin/media" [queryParams]="{ accessStatus: 'Restricted' }">{{
+              'Ограничени файлове' | t
+            }}</a>
           } @else {
-            Ограничени файлове
+            {{ 'Ограничени файлове' | t }}
           }
         </dt>
-        <dd>{{ data.restrictedMedia }}</dd>
+        <dd>{{ data.restrictedMedia | siteNumber }}</dd>
       </div>
     </dl>
     @if (data.administrative; as admin) {
-      <h2>Административен обзор</h2>
+      <h2>{{ 'Административен обзор' | t }}</h2>
       <dl class="metrics">
         <div>
           <dt>
-            <a routerLink="/admin/users" [queryParams]="{ status: 'Banned' }">Блокирани профили</a>
+            <a routerLink="/admin/users" [queryParams]="{ status: 'Banned' }">{{
+              'Блокирани профили' | t
+            }}</a>
           </dt>
-          <dd>{{ admin.bannedAccounts }}</dd>
+          <dd>{{ admin.bannedAccounts | siteNumber }}</dd>
         </div>
         <div>
-          <dt>Неуспешни линкове за парола · 24 ч.</dt>
-          <dd>{{ admin.failedPasswordResetsLast24Hours }}</dd>
+          <dt>{{ 'Неуспешни линкове за парола · 24 ч.' | t }}</dt>
+          <dd>{{ admin.failedPasswordResetsLast24Hours | siteNumber }}</dd>
         </div>
         <div>
-          <dt><a routerLink="/admin/audit">Одитни събития</a> · 24 ч.</dt>
-          <dd>{{ admin.auditEventsLast24Hours }}</dd>
+          <dt>
+            <a routerLink="/admin/audit">{{ 'Одитни събития' | t }}</a> {{ '· 24 ч.' | t }}
+          </dt>
+          <dd>{{ admin.auditEventsLast24Hours | siteNumber }}</dd>
         </div>
       </dl>
     }
-    <p class="updated">Към {{ data.asOfUtc | date: 'dd.MM.yyyy, HH:mm:ss' }}</p>
+    <p class="updated">{{ 'Към {0}' | t: [data.asOfUtc | siteDate: 'seconds'] }}</p>
   }
 </section>

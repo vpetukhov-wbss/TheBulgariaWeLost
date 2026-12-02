@@ -1,3 +1,5 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 import { AdSlot } from '../advertising/ad-slot';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -32,7 +34,15 @@ function validYear(input: string | null): number | undefined {
 }
 
 @Component({
-  imports: [AdSlot, RouterLink, NbAlertModule, NbButtonModule, NbCardModule, NbInputModule],
+  imports: [
+    AdSlot,
+    RouterLink,
+    NbAlertModule,
+    NbButtonModule,
+    NbCardModule,
+    NbInputModule,
+    TranslatePipe,
+  ],
   templateUrl: './archive-page.html',
   styleUrl: './archive-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,10 +105,11 @@ export class ArchivePage {
     stream: ({ params }) => this.api.searchArchive(params),
   });
   protected readonly unknownKind = computed(() => !!this.routeParams().get('kind') && !this.kind());
+  private readonly locale = inject(InterfaceLocaleStore);
   protected readonly heading = computed(() => {
     if (this.entry.hasValue()) return this.entry.value().name;
     const label = this.kind();
-    return label ? groups[label] : this.periods ? 'Исторически периоди' : 'Архив';
+    return this.locale.text(label ? groups[label] : this.periods ? 'Исторически периоди' : 'Архив');
   });
   protected readonly description = computed(() => {
     if (!this.entry.hasValue()) return '';
@@ -127,7 +138,7 @@ export class ArchivePage {
       this.seo.set(
         this.heading(),
         this.description().slice(0, 160) ||
-          'Снимки, документи и лични истории от българския архив.',
+          this.locale.text('Снимки, документи и лични истории от българския архив.'),
         canonical,
         !(
           this.error() ||

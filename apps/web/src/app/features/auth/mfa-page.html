@@ -1,40 +1,46 @@
 <nb-card>
   <nb-card-header>
-    <p class="eyebrow">Администраторска сигурност</p>
-    <h1>Многофакторно удостоверяване</h1>
+    <p class="eyebrow">{{ 'Администраторска сигурност' | t }}</p>
+    <h1>{{ 'Многофакторно удостоверяване' | t }}</h1>
   </nb-card-header>
   <nb-card-body>
     @if (error()) {
-      <nb-alert status="danger" role="alert">{{ error() }}</nb-alert>
+      <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
     }
 
     @switch (stage()) {
       @case ('loading') {
         <div class="state" role="status" [nbSpinner]="true" nbSpinnerStatus="primary">
-          Проверява се MFA защитата…
+          {{ 'Проверява се MFA защитата…' | t }}
         </div>
       }
       @case ('expired') {
-        <nb-alert status="warning" role="alert">Сесията е изтекла. Влез отново.</nb-alert>
+        <nb-alert status="warning" role="alert">{{
+          'Сесията е изтекла. Влез отново.' | t
+        }}</nb-alert>
         <a nbButton status="primary" routerLink="/login" [queryParams]="{ returnTo }">
-          Към входа
+          {{ 'Към входа' | t }}
         </a>
       }
       @case ('forbidden') {
         <nb-alert status="warning" role="alert">
-          MFA управлението е достъпно само за администратори.
+          {{ 'MFA управлението е достъпно само за администратори.' | t }}
         </nb-alert>
-        <a nbButton status="basic" routerLink="/account">Към профила</a>
+        <a nbButton status="basic" routerLink="/account">{{ 'Към профила' | t }}</a>
       }
       @case ('unavailable') {
-        <nb-alert status="danger" role="alert">MFA услугата е временно недостъпна.</nb-alert>
-        <button nbButton status="primary" type="button" (click)="load()">Опитай отново</button>
+        <nb-alert status="danger" role="alert">{{
+          'MFA услугата е временно недостъпна.' | t
+        }}</nb-alert>
+        <button nbButton status="primary" type="button" (click)="load()">
+          {{ 'Опитай отново' | t }}
+        </button>
       }
       @case ('enroll') {
-        <p>За да активираш MFA, потвърди текущата си парола.</p>
+        <p>{{ 'За да активираш MFA, потвърди текущата си парола.' | t }}</p>
         <form [formGroup]="passwordForm" (ngSubmit)="startEnrollment()">
           <label>
-            Текуща парола
+            {{ 'Текуща парола' | t }}
             <input
               nbInput
               fullWidth
@@ -45,30 +51,30 @@
             />
           </label>
           <button nbButton status="primary" type="submit" [disabled]="busy()">
-            Започни настройката
+            {{ 'Започни настройката' | t }}
           </button>
         </form>
       }
       @case ('confirm') {
         @if (enrollment(); as setup) {
           <ol>
-            <li>Добави нов акаунт в приложението си за кодове.</li>
-            <li>Въведи ръчно тайната или отвори provisioning адреса.</li>
-            <li>Потвърди първия шестцифрен код.</li>
+            <li>{{ 'Добави нов акаунт в приложението си за кодове.' | t }}</li>
+            <li>{{ 'Въведи ръчно тайната или отвори provisioning адреса.' | t }}</li>
+            <li>{{ 'Потвърди първия шестцифрен код.' | t }}</li>
           </ol>
           <dl>
-            <dt>Тайна</dt>
+            <dt>{{ 'Тайна' | t }}</dt>
             <dd>
               <code>{{ setup.secret }}</code>
             </dd>
-            <dt>Provisioning адрес</dt>
+            <dt>{{ 'Provisioning адрес' | t }}</dt>
             <dd>
               <code class="uri">{{ setup.provisioningUri }}</code>
             </dd>
           </dl>
           <form [formGroup]="codeForm" (ngSubmit)="confirmEnrollment()">
             <label>
-              Шестцифрен код
+              {{ 'Шестцифрен код' | t }}
               <input
                 nbInput
                 fullWidth
@@ -80,17 +86,17 @@
               />
             </label>
             <button nbButton status="primary" type="submit" [disabled]="busy()">
-              Активирай MFA
+              {{ 'Активирай MFA' | t }}
             </button>
           </form>
         }
       }
       @case ('verify') {
-        <p>Въведи нов код, за да отвориш администраторската част.</p>
+        <p>{{ 'Въведи нов код, за да отвориш администраторската част.' | t }}</p>
         @if (useRecoveryCode()) {
           <form [formGroup]="recoveryForm" (ngSubmit)="verify()">
             <label>
-              Резервен код
+              {{ 'Резервен код' | t }}
               <input
                 nbInput
                 fullWidth
@@ -100,12 +106,14 @@
                 required
               />
             </label>
-            <button nbButton status="primary" type="submit" [disabled]="busy()">Продължи</button>
+            <button nbButton status="primary" type="submit" [disabled]="busy()">
+              {{ 'Продължи' | t }}
+            </button>
           </form>
         } @else {
           <form [formGroup]="codeForm" (ngSubmit)="verify()">
             <label>
-              Шестцифрен код
+              {{ 'Шестцифрен код' | t }}
               <input
                 nbInput
                 fullWidth
@@ -116,18 +124,26 @@
                 required
               />
             </label>
-            <button nbButton status="primary" type="submit" [disabled]="busy()">Продължи</button>
+            <button nbButton status="primary" type="submit" [disabled]="busy()">
+              {{ 'Продължи' | t }}
+            </button>
           </form>
         }
         <button nbButton ghost status="basic" type="button" (click)="toggleRecovery()">
-          {{ useRecoveryCode() ? 'Използвай код от приложението' : 'Използвай резервен код' }}
+          {{
+            useRecoveryCode()
+              ? ('Използвай код от приложението' | t)
+              : ('Използвай резервен код' | t)
+          }}
         </button>
       }
       @case ('recovery-codes') {
         <nb-alert status="warning" role="alert">
-          Запази тези кодове сега. Всеки работи само веднъж и повече няма да бъдат показани.
+          {{
+            'Запази тези кодове сега. Всеки работи само веднъж и повече няма да бъдат показани.' | t
+          }}
         </nb-alert>
-        <ul class="recovery-codes" aria-label="Резервни MFA кодове">
+        <ul class="recovery-codes" [attr.aria-label]="'Резервни MFA кодове' | t">
           @for (code of recoveryCodes(); track code) {
             <li>
               <code>{{ code }}</code>
@@ -135,7 +151,7 @@
           }
         </ul>
         <button nbButton status="primary" type="button" (click)="continueAfterEnrollment()">
-          Запазих кодовете
+          {{ 'Запазих кодовете' | t }}
         </button>
       }
     }

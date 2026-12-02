@@ -1,15 +1,15 @@
 <header class="page-heading">
   <div>
-    <a class="breadcrumb" routerLink="/admin">Работен панел</a>
-    <h1>Одитен журнал</h1>
+    <a class="breadcrumb" routerLink="/admin">{{ 'Работен панел' | t }}</a>
+    <h1>{{ 'Одитен журнал' | t }}</h1>
   </div>
 </header>
 
 <nb-card>
   <nb-card-body>
-    <form class="filters" (ngSubmit)="apply()" aria-label="Филтри на журнала">
+    <form class="filters" (ngSubmit)="apply()" [attr.aria-label]="'Филтри на журнала' | t">
       <label class="field">
-        Оператор (ID)
+        {{ 'Оператор (ID)' | t }}
         <input
           nbInput
           fullWidth
@@ -20,7 +20,7 @@
         />
       </label>
       <label class="field">
-        Действие (код)
+        {{ 'Действие (код)' | t }}
         <input
           nbInput
           fullWidth
@@ -31,20 +31,20 @@
         />
       </label>
       <label class="field">
-        Вид на записа
+        {{ 'Вид на записа' | t }}
         <select
           name="targetType"
           [ngModel]="draft().targetType"
           (ngModelChange)="change('targetType', $event)"
         >
-          <option value="">Всички</option>
+          <option value="">{{ 'Всички' | t }}</option>
           @for (target of targets | keyvalue; track target.key) {
-            <option [value]="target.key">{{ target.value }}</option>
+            <option [value]="target.key">{{ target.value | t }}</option>
           }
         </select>
       </label>
       <label class="field">
-        Запис (ID)
+        {{ 'Запис (ID)' | t }}
         <input
           nbInput
           fullWidth
@@ -55,20 +55,20 @@
         />
       </label>
       <label class="field">
-        Резултат
+        {{ 'Резултат' | t }}
         <select
           name="outcome"
           [ngModel]="draft().outcome"
           (ngModelChange)="change('outcome', $event)"
         >
-          <option value="">Всички</option>
+          <option value="">{{ 'Всички' | t }}</option>
           @for (outcome of outcomes | keyvalue; track outcome.key) {
-            <option [value]="outcome.key">{{ outcome.value }}</option>
+            <option [value]="outcome.key">{{ outcome.value | t }}</option>
           }
         </select>
       </label>
       <label class="field">
-        От (местно време)
+        {{ 'От (местно време)' | t }}
         <input
           nbInput
           fullWidth
@@ -80,7 +80,7 @@
         />
       </label>
       <label class="field">
-        До (местно време)
+        {{ 'До (местно време)' | t }}
         <input
           nbInput
           fullWidth
@@ -92,28 +92,30 @@
         />
       </label>
       <div class="actions">
-        <button nbButton status="primary" type="submit">Филтрирай</button>
-        <button nbButton outline type="button" (click)="clear()">Изчисти</button>
+        <button nbButton status="primary" type="submit">{{ 'Филтрирай' | t }}</button>
+        <button nbButton outline type="button" (click)="clear()">{{ 'Изчисти' | t }}</button>
       </div>
     </form>
     @if (filterError()) {
-      <p role="alert">{{ filterError() }}</p>
+      <p role="alert">{{ filterError() | t }}</p>
     }
   </nb-card-body>
 </nb-card>
 
 <nb-card>
-  <nb-card-header>Събития</nb-card-header>
+  <nb-card-header>{{ 'Събития' | t }}</nb-card-header>
   <nb-card-body aria-live="polite">
     @let page = store.page();
     @switch (page.kind) {
       @case ('loading') {
-        <p role="status">Зареждане на събитията…</p>
+        <p role="status">{{ 'Зареждане на събитията…' | t }}</p>
       }
       @case ('error') {
-        <nb-alert status="danger" role="alert">{{ page.message }}</nb-alert>
+        <nb-alert status="danger" role="alert">{{ page.message | t }}</nb-alert>
         @if (!request().cursor) {
-          <button nbButton outline (click)="store.loadPage(request())">Опитай отново</button>
+          <button nbButton outline (click)="store.loadPage(request())">
+            {{ 'Опитай отново' | t }}
+          </button>
         }
       }
       @case ('loaded') {
@@ -123,23 +125,24 @@
               <div>
                 <h2>
                   <a [routerLink]="[event.id]" queryParamsHandling="preserve">{{
-                    actionLabel(event.action)
+                    actionLabel(event.action) | t
                   }}</a>
                 </h2>
                 <p class="muted">
-                  {{ targets[event.targetType] }} ·
-                  {{ event.occurredAtUtc | date: 'dd.MM.yyyy, HH:mm:ss' }}
+                  {{ targets[event.targetType] | t }} ·
+                  {{ event.occurredAtUtc | siteDate: 'seconds' }}
                 </p>
                 <p class="muted wrap">
-                  {{ event.actorRole ? roles[event.actorRole] : 'Оператор' }} · {{ event.actorId }}
+                  {{ (event.actorRole ? roles[event.actorRole] : 'Оператор') | t }} ·
+                  {{ event.actorId }}
                 </p>
               </div>
               <span class="badge" [class.secondary]="event.outcome === 'Succeeded'">{{
-                outcomes[event.outcome]
+                outcomes[event.outcome] | t
               }}</span>
             </article>
           } @empty {
-            <p>Няма събития за избраните филтри.</p>
+            <p>{{ 'Няма събития за избраните филтри.' | t }}</p>
           }
         </div>
         @if (page.value.nextCursor) {
@@ -149,7 +152,7 @@
             [routerLink]="[]"
             queryParamsHandling="merge"
             [queryParams]="{ cursor: page.value.nextCursor }"
-            >Следващи събития</a
+            >{{ 'Следващи събития' | t }}</a
           >
         }
       }
@@ -161,7 +164,7 @@
         [routerLink]="[]"
         queryParamsHandling="merge"
         [queryParams]="{ cursor: null }"
-        >Първа страница</a
+        >{{ 'Първа страница' | t }}</a
       >
     }
   </nb-card-body>

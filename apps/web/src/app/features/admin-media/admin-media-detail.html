@@ -1,65 +1,69 @@
 <header class="page-heading">
   <div>
-    <a class="breadcrumb" routerLink="/admin/media" queryParamsHandling="preserve">Медии</a>
-    <h1>{{ asset()?.accessibilityText || asset()?.creditLine || 'Детайл на файла' }}</h1>
+    <a class="breadcrumb" routerLink="/admin/media" queryParamsHandling="preserve">{{
+      'Медии' | t
+    }}</a>
+    <h1>{{ asset()?.accessibilityText || asset()?.creditLine || ('Детайл на файла' | t) }}</h1>
   </div>
 </header>
 
 @if (store.error()) {
   <nb-alert status="warning" role="alert">
-    {{ store.error() }}
+    {{ store.error() | t }}
     @if (store.stale() || !asset()) {
       <button nbButton outline [disabled]="store.loading()" (click)="store.load(id())">
-        Зареди актуалния детайл
+        {{ 'Зареди актуалния детайл' | t }}
       </button>
     }
   </nb-alert>
 }
 @if (store.notice()) {
-  <nb-alert status="success" role="status">{{ store.notice() }}</nb-alert>
+  <nb-alert status="success" role="status">{{ store.notice() | t }}</nb-alert>
 }
 @if (store.loading()) {
-  <p role="status">Зареждане на файла…</p>
+  <p role="status">{{ 'Зареждане на файла…' | t }}</p>
 }
 
 @if (asset(); as file) {
   <div class="split">
     <nb-card>
-      <nb-card-header>Преглед</nb-card-header>
+      <nb-card-header>{{ 'Преглед' | t }}</nb-card-header>
       <nb-card-body>
         @if (preview(); as current) {
           @if (current.image) {
             <img
               class="media-preview"
               [src]="current.url"
-              [alt]="file.accessibilityText || 'Преглед на файл'"
+              [alt]="file.accessibilityText || ('Преглед на файл' | t)"
             />
           } @else {
-            <a nbButton status="primary" [href]="current.url" download="archive-preview.pdf"
-              >Изтегли PDF преглед</a
-            >
+            <a nbButton status="primary" [href]="current.url" download="archive-preview.pdf">{{
+              'Изтегли PDF преглед' | t
+            }}</a>
           }
         } @else if (previewBlob.isLoading()) {
-          <p role="status">Зареждане на прегледа…</p>
+          <p role="status">{{ 'Зареждане на прегледа…' | t }}</p>
         } @else if (previewBlob.error()) {
-          <p role="alert">Прегледът е недостъпен.</p>
-          <button nbButton outline (click)="previewBlob.reload()">Опитай отново</button>
+          <p role="alert">{{ 'Прегледът е недостъпен.' | t }}</p>
+          <button nbButton outline (click)="previewBlob.reload()">{{ 'Опитай отново' | t }}</button>
         } @else if (file.previewAvailable) {
-          <button nbButton outline (click)="previewRequested.set(true)">Зареди прегледа</button>
+          <button nbButton outline (click)="previewRequested.set(true)">
+            {{ 'Зареди прегледа' | t }}
+          </button>
         } @else {
-          <p>Прегледът е недостъпен при текущия статус.</p>
+          <p>{{ 'Прегледът е недостъпен при текущия статус.' | t }}</p>
         }
         <dl class="wrap">
-          <dt>Тип и предназначение</dt>
-          <dd>{{ types[file.type] }} · {{ purposes[file.purpose] }}</dd>
-          <dt>Достъп</dt>
-          <dd>{{ accessStatuses[file.accessStatus] }}</dd>
-          <dt>Обработка</dt>
-          <dd>{{ processing[file.processingStatus] }}</dd>
-          <dt>Размер</dt>
-          <dd>{{ file.length | number }} B</dd>
-          <dt>Последна промяна</dt>
-          <dd>{{ file.updatedAtUtc | date: 'dd.MM.yyyy, HH:mm:ss' }}</dd>
+          <dt>{{ 'Тип и предназначение' | t }}</dt>
+          <dd>{{ types[file.type] | t }} · {{ purposes[file.purpose] | t }}</dd>
+          <dt>{{ 'Достъп' | t }}</dt>
+          <dd>{{ accessStatuses[file.accessStatus] | t }}</dd>
+          <dt>{{ 'Обработка' | t }}</dt>
+          <dd>{{ processing[file.processingStatus] | t }}</dd>
+          <dt>{{ 'Размер' | t }}</dt>
+          <dd>{{ file.length | siteNumber }} B</dd>
+          <dt>{{ 'Последна промяна' | t }}</dt>
+          <dd>{{ file.updatedAtUtc | siteDate: 'seconds' }}</dd>
           <dt>ID</dt>
           <dd>{{ file.id }}</dd>
         </dl>
@@ -67,14 +71,14 @@
     </nb-card>
 
     <nb-card>
-      <nb-card-header>Права и метаданни</nb-card-header>
+      <nb-card-header>{{ 'Права и метаданни' | t }}</nb-card-header>
       <nb-card-body>
         @switch (tab()) {
           @case ('metadata') {
             @if (file.canEdit) {
               <form (ngSubmit)="save()">
                 <label class="field"
-                  >Кредит
+                  >{{ 'Кредит' | t }}
                   <input
                     nbInput
                     fullWidth
@@ -85,7 +89,7 @@
                   />
                 </label>
                 <label class="field"
-                  >Достъпно описание
+                  >{{ 'Достъпно описание' | t }}
                   <textarea
                     nbInput
                     fullWidth
@@ -97,7 +101,7 @@
                   ></textarea>
                 </label>
                 <label class="field"
-                  >Основание за права
+                  >{{ 'Основание за права' | t }}
                   <textarea
                     nbInput
                     fullWidth
@@ -109,7 +113,7 @@
                   ></textarea>
                 </label>
                 <label class="field"
-                  >Причина за промяната
+                  >{{ 'Причина за промяната' | t }}
                   <textarea
                     nbInput
                     fullWidth
@@ -127,7 +131,7 @@
                     type="submit"
                     [disabled]="store.busy() || store.stale() || !draft().reason.trim()"
                   >
-                    Запази метаданните
+                    {{ 'Запази метаданните' | t }}
                   </button>
                   <button
                     nbButton
@@ -136,7 +140,7 @@
                     [disabled]="store.busy()"
                     (click)="tab.set('overview')"
                   >
-                    Назад
+                    {{ 'Назад' | t }}
                   </button>
                 </div>
               </form>
@@ -147,17 +151,21 @@
               <form (ngSubmit)="changeRestriction()">
                 @if (file.restrictionAction === 'Restrict') {
                   <p>
-                    Ограничението спира следващите заявки за файла и публичния достъп до материали,
-                    които го използват.
+                    {{
+                      'Ограничението спира следващите заявки за файла и публичния достъп до материали, които го използват.'
+                        | t
+                    }}
                   </p>
                 } @else {
                   <p>
-                    Публичният достъп след отмяна зависи от правата, обработката и състоянието на
-                    материала.
+                    {{
+                      'Публичният достъп след отмяна зависи от правата, обработката и състоянието на материала.'
+                        | t
+                    }}
                   </p>
                 }
                 <label class="field"
-                  >Причина за промяната
+                  >{{ 'Причина за промяната' | t }}
                   <textarea
                     nbInput
                     fullWidth
@@ -174,7 +182,7 @@
                     type="submit"
                     [disabled]="store.busy() || store.stale() || !restrictionReason().trim()"
                   >
-                    Потвърди
+                    {{ 'Потвърди' | t }}
                   </button>
                   <button
                     nbButton
@@ -183,30 +191,30 @@
                     [disabled]="store.busy()"
                     (click)="tab.set('overview')"
                   >
-                    Назад
+                    {{ 'Назад' | t }}
                   </button>
                 </div>
               </form>
             }
           }
           @default {
-            <p [class.badge]="file.publicationEligible">{{ rights[file.rightsStatus] }}</p>
-            <p class="wrap">{{ file.rightsEvidence || 'Липсва документ за правата.' }}</p>
+            <p [class.badge]="file.publicationEligible">{{ rights[file.rightsStatus] | t }}</p>
+            <p class="wrap">{{ file.rightsEvidence || ('Липсва документ за правата.' | t) }}</p>
             @if (file.creditLine) {
-              <p class="wrap">Кредит · {{ file.creditLine }}</p>
+              <p class="wrap">{{ 'Кредит · {0}' | t: [file.creditLine] }}</p>
             }
             <div class="actions">
               @if (file.canEdit) {
                 <button nbButton outline (click)="tab.set('metadata')">
-                  Редактирай метаданните
+                  {{ 'Редактирай метаданните' | t }}
                 </button>
               }
               @if (file.restrictionAction) {
                 <button nbButton outline (click)="tab.set('access')">
                   {{
                     file.restrictionAction === 'Restrict'
-                      ? 'Ограничи достъпа'
-                      : 'Отмени ограничението'
+                      ? ('Ограничи достъпа' | t)
+                      : ('Отмени ограничението' | t)
                   }}
                 </button>
               }
@@ -219,7 +227,9 @@
 
   @if (store.usages(); as refs) {
     <nb-card>
-      <nb-card-header>Текущи използвания · {{ refs.total }}</nb-card-header>
+      <nb-card-header>{{
+        'Текущи използвания · {0}' | t: [refs.total | siteNumber]
+      }}</nb-card-header>
       <nb-card-body>
         <div class="records">
           @for (usage of refs.items; track usage.materialId) {
@@ -228,15 +238,20 @@
                 <h2>
                   <a [routerLink]="['/admin/materials', usage.materialId]">{{ usage.title }}</a>
                 </h2>
-                <p class="muted">Ревизия {{ usage.revisionNumber }}</p>
+                <p class="muted">{{ 'Ревизия {0}' | t: [usage.revisionNumber | siteNumber] }}</p>
               </div>
             </article>
           } @empty {
-            <p>Няма използвания в достъпните материали.</p>
+            <p>{{ 'Няма използвания в достъпните материали.' | t }}</p>
           }
         </div>
         @if (refs.total > refs.items.length) {
-          <p class="muted">Показани са {{ refs.items.length }} от {{ refs.total }} материала.</p>
+          <p class="muted">
+            {{
+              'Показани са {0} от {1} материала.'
+                | t: [refs.items.length | siteNumber, refs.total | siteNumber]
+            }}
+          </p>
         }
       </nb-card-body>
     </nb-card>

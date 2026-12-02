@@ -1,16 +1,16 @@
 <header class="page-heading">
   <div>
-    <a routerLink="/admin" class="breadcrumb">Работен панел</a>
-    <h1>Медии</h1>
+    <a routerLink="/admin" class="breadcrumb">{{ 'Работен панел' | t }}</a>
+    <h1>{{ 'Медии' | t }}</h1>
   </div>
-  <a nbButton status="primary" routerLink="/media/upload">Качи файл</a>
+  <a nbButton status="primary" routerLink="/media/upload">{{ 'Качи файл' | t }}</a>
 </header>
 
 <nb-card>
   <nb-card-body>
-    <form class="filters" aria-label="Филтри на медиите" (ngSubmit)="search()">
+    <form class="filters" [attr.aria-label]="'Филтри на медиите' | t" (ngSubmit)="search()">
       <label class="field"
-        >Описание, кредит или ID
+        >{{ 'Описание, кредит или ID' | t }}
         <input
           nbInput
           fullWidth
@@ -22,22 +22,22 @@
       </label>
       @for (filter of fields; track filter.field) {
         <label class="field"
-          >{{ filter.label }}
+          >{{ filter.label | t }}
           <select
             [name]="filter.field"
             [ngModel]="filters()[filter.field]"
             (ngModelChange)="edit(filter.field, $event)"
           >
-            <option value="">Всички</option>
+            <option value="">{{ 'Всички' | t }}</option>
             @for (option of filter.options | keyvalue; track option.key) {
-              <option [value]="option.key">{{ option.value }}</option>
+              <option [value]="option.key">{{ option.value | t }}</option>
             }
           </select>
         </label>
       }
       <div class="actions">
-        <button type="submit" nbButton status="primary">Филтрирай</button>
-        <button type="button" nbButton outline (click)="clear()">Изчисти</button>
+        <button type="submit" nbButton status="primary">{{ 'Филтрирай' | t }}</button>
+        <button type="button" nbButton outline (click)="clear()">{{ 'Изчисти' | t }}</button>
       </div>
     </form>
   </nb-card-body>
@@ -46,12 +46,12 @@
 <nb-card>
   <nb-card-body aria-live="polite">
     @if (page.isLoading()) {
-      <p role="status">Зареждане на файловете…</p>
+      <p role="status">{{ 'Зареждане на файловете…' | t }}</p>
     } @else if (page.error()) {
-      <nb-alert status="warning" role="alert"
-        >Списъкът е временно недостъпен или страницата е остаряла.</nb-alert
-      >
-      <button nbButton outline (click)="page.reload()">Опитай отново</button>
+      <nb-alert status="warning" role="alert">{{
+        'Списъкът е временно недостъпен или страницата е остаряла.' | t
+      }}</nb-alert>
+      <button nbButton outline (click)="page.reload()">{{ 'Опитай отново' | t }}</button>
     } @else if (page.value(); as result) {
       <div class="records">
         @for (asset of result.items; track asset.id) {
@@ -63,18 +63,18 @@
                 }}</a>
               </h2>
               <p class="muted">
-                {{ types[asset.type] }} · {{ processing[asset.processingStatus] }}
+                {{ types[asset.type] | t }} · {{ processing[asset.processingStatus] | t }}
               </p>
               <p class="muted">
-                {{ rights[asset.rightsStatus] }} · {{ asset.updatedAtUtc | date: 'dd.MM.yyyy' }}
+                {{ rights[asset.rightsStatus] | t }} · {{ asset.updatedAtUtc | siteDate: 'date' }}
               </p>
             </div>
             <span class="badge" [class.secondary]="asset.accessStatus === 'Active'">{{
-              accessStatuses[asset.accessStatus]
+              accessStatuses[asset.accessStatus] | t
             }}</span>
           </article>
         } @empty {
-          <p>Няма файлове за избраните филтри.</p>
+          <p>{{ 'Няма файлове за избраните филтри.' | t }}</p>
         }
       </div>
       @if (result.nextCursor) {
@@ -84,7 +84,7 @@
           [routerLink]="[]"
           queryParamsHandling="merge"
           [queryParams]="{ cursor: result.nextCursor }"
-          >Следваща страница</a
+          >{{ 'Следваща страница' | t }}</a
         >
       }
     }
@@ -95,7 +95,7 @@
         [routerLink]="[]"
         queryParamsHandling="merge"
         [queryParams]="{ cursor: null }"
-        >Първа страница</a
+        >{{ 'Първа страница' | t }}</a
       >
     }
   </nb-card-body>

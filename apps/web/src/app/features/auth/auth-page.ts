@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -40,6 +41,7 @@ function isAuthAction(value: unknown): value is AuthAction {
     NbCardModule,
     NbInputModule,
     NbSpinnerModule,
+    TranslatePipe,
   ],
   templateUrl: './auth-page.html',
   styleUrl: './auth-page.scss',

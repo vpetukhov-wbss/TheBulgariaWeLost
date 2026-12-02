@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NbButtonModule, NbInputModule } from '@nebular/theme';
@@ -6,12 +7,12 @@ import type { EpisodeDraft } from '../../api/generated/models/episode-draft';
 
 @Component({
   selector: 'app-episode-fields',
-  imports: [FormsModule, NbButtonModule, NbInputModule],
+  imports: [FormsModule, NbButtonModule, NbInputModule, TranslatePipe],
   template: `
     <fieldset>
-      <legend>Епизод</legend>
+      <legend>{{ 'Епизод' | t }}</legend>
       <label>
-        Адрес в YouTube
+        {{ 'Адрес в YouTube' | t }}
         <input
           nbInput
           fullWidth
@@ -22,7 +23,7 @@ import type { EpisodeDraft } from '../../api/generated/models/episode-draft';
         />
       </label>
       <label>
-        Транскрипция
+        {{ 'Транскрипция' | t }}
         <textarea
           nbInput
           fullWidth
@@ -32,11 +33,11 @@ import type { EpisodeDraft } from '../../api/generated/models/episode-draft';
           (ngModelChange)="edit({ transcript: $event })"
         ></textarea>
       </label>
-      <h3>Времеви точки</h3>
+      <h3>{{ 'Времеви точки' | t }}</h3>
       @for (chapter of episode().chapters ?? []; track $index) {
         <div class="chapter">
           <label>
-            Секунда от началото
+            {{ 'Секунда от началото' | t }}
             <input
               nbInput
               fullWidth
@@ -49,7 +50,7 @@ import type { EpisodeDraft } from '../../api/generated/models/episode-draft';
             />
           </label>
           <label>
-            Заглавие на точката
+            {{ 'Заглавие на точката' | t }}
             <input
               nbInput
               fullWidth
@@ -63,9 +64,9 @@ import type { EpisodeDraft } from '../../api/generated/models/episode-draft';
             size="small"
             type="button"
             (click)="removeChapter($index)"
-            [attr.aria-label]="'Премахни времева точка ' + ($index + 1)"
+            [attr.aria-label]="('Премахни времева точка ' | t) + ($index + 1)"
           >
-            Премахни
+            {{ 'Премахни' | t }}
           </button>
         </div>
       }
@@ -77,7 +78,7 @@ import type { EpisodeDraft } from '../../api/generated/models/episode-draft';
         (click)="addChapter()"
         [disabled]="(episode().chapters?.length ?? 0) >= 100"
       >
-        Добави времева точка
+        {{ 'Добави времева точка' | t }}
       </button>
     </fieldset>
   `,

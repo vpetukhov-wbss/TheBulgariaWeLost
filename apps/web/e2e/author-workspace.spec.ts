@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 import type { MaterialDetail } from '../src/app/api/generated/models/material-detail';
+import type { LocalePreferences } from '../src/app/api/generated/models/locale-preferences';
 import type { UpdateMaterialDraftRequest } from '../src/app/api/generated/models/update-material-draft-request';
 
 const account = {
@@ -25,9 +26,11 @@ function respond(route: Route, status: number, json: unknown, headers?: Record<s
 }
 
 async function mockApi(page: Page) {
+  const defaultPreferences: LocalePreferences = { interfaceLocale: 'bg', readingLocale: null };
   const state = {
     created: false,
     saved: false,
+    preferences: defaultPreferences,
     detail: {
       id,
       slug: 'stara-fabrika',
@@ -68,6 +71,15 @@ async function mockApi(page: Page) {
       });
     }
     if (path === '/api/v1/auth/me') return respond(route, 200, account);
+    if (path === '/api/v1/auth/me/locale-preferences') {
+      expect(request.headers()['authorization']).toMatch(/^Bearer \S+$/);
+      if (method === 'PATCH') {
+        const body = request.postDataJSON() as Partial<LocalePreferences>;
+        expect(Object.keys(body)).toEqual(['interfaceLocale']);
+        state.preferences = { ...state.preferences, ...body };
+      }
+      return respond(route, 200, state.preferences);
+    }
     if (path === root && method === 'GET') {
       return respond(route, 200, {
         items: state.created ? [{ ...state.detail, title: state.detail.draft.title }] : [],
@@ -136,6 +148,78 @@ async function login(page: Page) {
   await page.getByRole('button', { name: 'Влез' }).click();
   await expect(page).toHaveURL(/\/account$/);
 }
+
+test('switches the guest interface with the keyboard and keeps the material address and text', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.route('**/api/v1/site-settings', (route) =>
+    respond(route, 200, {
+      siteName: 'Архив',
+      banners: [],
+      featuredMaterials: [],
+      footerLinks: [],
+      socialLinks: [],
+    }),
+  );
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/materials/stara-fabrika?locale=de');
+  await expect(page.getByRole('heading', { name: 'Спомен от фабриката' })).toHaveAttribute(
+    'lang',
+    'bg',
+  );
+  const picker = page.getByRole('combobox', { name: 'Език на сайта' });
+  await picker.focus();
+  await expect(picker).toBeFocused();
+  await picker.press('ArrowDown');
+  await expect(page.getByRole('combobox', { name: 'Site language' })).toHaveValue('en');
+  await expect(page.getByRole('link', { name: 'Sign in to save this material' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Спомен от фабриката' })).toHaveAttribute(
+    'lang',
+    'bg',
+  );
+  await expect(page.getByRole('link', { name: 'Архив', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/materials\/stara-fabrika\?locale=de$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: 'Site language' })).toHaveValue('en');
+  await expect(page.getByRole('heading', { name: 'Спомен от фабриката' })).toBeVisible();
+});
+
+test('restores the account language and saves a new choice with the unsaved draft in place', async ({
+  page,
+}) => {
+  const state = await mockApi(page);
+  state.preferences = { interfaceLocale: 'en', readingLocale: 'de' };
+  state.created = true;
+  await login(page);
+  await expect(page.getByRole('heading', { name: 'My account' })).toBeVisible();
+
+  await page.goto('/account/materials');
+  const expectedDate = await page.evaluate(
+    (timestamp) =>
+      new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(
+        new Date(timestamp),
+      ),
+    state.detail.updatedAtUtc,
+  );
+  await expect(page.locator('time')).toContainText(expectedDate);
+
+  await page.goto(`/account/materials/${id}?locale=de`);
+  await page.getByRole('button', { name: 'Add paragraph' }).click();
+  await page.getByLabel('Block text 1').fill('Незаписан абзац');
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PATCH' && response.url().endsWith('/me/locale-preferences'),
+  );
+  await page.getByRole('combobox', { name: 'Site language' }).selectOption('bg');
+  expect((await saved).ok()).toBe(true);
+  await expect(page.getByLabel('Текст на блок 1')).toHaveValue('Незаписан абзац');
+  await expect(page).toHaveURL(new RegExp(`/account/materials/${id}\\?locale=de$`));
+  expect(state.preferences).toEqual({ interfaceLocale: 'bg', readingLocale: 'de' });
+});
 
 test('protects author routes and resumes a saved block draft after reloading', async ({ page }) => {
   await mockApi(page);

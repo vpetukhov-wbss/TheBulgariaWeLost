@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { KeyValuePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
@@ -12,7 +13,14 @@ import { reportReasons } from './moderation-labels';
 
 @Component({
   selector: 'app-material-report-form',
-  imports: [KeyValuePipe, ReactiveFormsModule, NbAlertModule, NbButtonModule, NbInputModule],
+  imports: [
+    KeyValuePipe,
+    ReactiveFormsModule,
+    NbAlertModule,
+    NbButtonModule,
+    NbInputModule,
+    TranslatePipe,
+  ],
   templateUrl: './material-report-form.html',
   styleUrl: '../editorial/editorial.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

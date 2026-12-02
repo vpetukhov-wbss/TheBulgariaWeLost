@@ -1,3 +1,4 @@
+import { TranslatePipe } from '../localization/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { PublicSiteSettings } from '../../api/generated/models/public-site-settings';
 import type { SiteBanner } from '../../api/generated/models/site-banner';
@@ -5,10 +6,11 @@ import type { SiteBanner } from '../../api/generated/models/site-banner';
 type FooterContent = Pick<PublicSiteSettings, 'footerLinks' | 'socialLinks' | 'supportContact'>;
 
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-site-notices',
   template: `
     @for (banner of visible(); track $index) {
-      <aside class="notice" aria-label="Съобщение от архива">
+      <aside class="notice" [attr.aria-label]="'Съобщение от архива' | t">
         <span>{{ banner.text }}</span>
         @if (banner.link; as link) {
           @if (preview()) {
@@ -45,11 +47,12 @@ export class SiteNotices {
 }
 
 @Component({
+  imports: [TranslatePipe],
   selector: 'app-site-footer',
   template: `
     @let content = settings();
     @if (content.footerLinks.length || content.socialLinks.length || content.supportContact) {
-      <nav class="site-links" aria-label="Връзки на архива">
+      <nav class="site-links" [attr.aria-label]="'Връзки на архива' | t">
         @for (link of content.footerLinks; track $index) {
           @if (preview()) {
             <span>{{ link.label }}</span>
@@ -68,7 +71,7 @@ export class SiteNotices {
           @if (preview()) {
             <span>{{ email }}</span>
           } @else {
-            <a [href]="'mailto:' + email">Контакт</a>
+            <a [href]="'mailto:' + email">{{ 'Контакт' | t }}</a>
           }
         }
       </nav>

@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -8,7 +9,7 @@ import { auditAction, auditFields, auditOutcomes, auditTargets } from './audit-l
 import { AuditStore } from './audit.store';
 
 @Component({
-  imports: [DatePipe, RouterLink, NbAlertModule, NbButtonModule, NbCardModule],
+  imports: [RouterLink, NbAlertModule, NbButtonModule, NbCardModule, TranslatePipe, SiteDatePipe],
   templateUrl: './audit-detail.html',
   styleUrl: '../editorial/editorial.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

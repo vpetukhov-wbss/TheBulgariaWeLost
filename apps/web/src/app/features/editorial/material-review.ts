@@ -1,3 +1,6 @@
+import { SiteNumberPipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
@@ -57,6 +60,8 @@ const blockNames = { Heading: 'Заглавие', Paragraph: 'Абзац', Quote
     CatalogPicker,
     EpisodeFields,
     RevisionComparison,
+    TranslatePipe,
+    SiteNumberPipe,
   ],
   templateUrl: './material-review.html',
   styleUrl: './editorial.scss',
@@ -142,9 +147,11 @@ export class MaterialReview implements OnInit {
     this.edit({ blocks: (this.draft()?.blocks ?? []).filter((block) => block.id !== id) });
   }
 
+  private readonly locale = inject(InterfaceLocaleStore);
+
   protected describeBlocker(code: string): string {
     if (code.startsWith('media_rights_missing:'))
-      return 'Провери правата и статуса на файл ' + code.split(':')[1] + '.';
+      return this.locale.text('Провери правата и статуса на файл {0}.', [code.split(':')[1]]);
     return knownBlockers[code] ?? 'Провери изискванията за публикуване.';
   }
 

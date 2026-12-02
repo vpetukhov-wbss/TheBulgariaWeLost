@@ -1,75 +1,82 @@
 <header class="page-heading">
   <div>
     <p class="breadcrumb">
-      <a routerLink="/admin/moderation" queryParamsHandling="preserve">Сигнали за съдържание</a> /
-      Преглед
+      <a routerLink="/admin/moderation" queryParamsHandling="preserve">{{
+        'Сигнали за съдържание' | t
+      }}</a>
+      {{ '/ Преглед' | t }}
     </p>
-    <h1>{{ store.detail()?.title || 'Редакторски сигнал' }}</h1>
+    <h1>{{ store.detail()?.title || ('Редакторски сигнал' | t) }}</h1>
   </div>
   @if (store.detail(); as current) {
-    <a nbButton outline [routerLink]="['/admin/materials', current.targetId]">Отвори материала</a>
+    <a nbButton outline [routerLink]="['/admin/materials', current.targetId]">{{
+      'Отвори материала' | t
+    }}</a>
   }
 </header>
 @if (store.error()) {
-  <nb-alert status="danger" role="alert">{{ store.error() }}</nb-alert>
+  <nb-alert status="danger" role="alert">{{ store.error() | t }}</nb-alert>
 }
 @if (store.notice()) {
-  <nb-alert status="success" role="status">{{ store.notice() }}</nb-alert>
+  <nb-alert status="success" role="status">{{ store.notice() | t }}</nb-alert>
 }
 @if (store.stale() && !store.loading()) {
   <button nbButton outline type="button" (click)="store.loadCase(store.activeId())">
-    Зареди актуалната версия
+    {{ 'Зареди актуалната версия' | t }}
   </button>
 }
 @if (store.loading()) {
-  <p role="status">Зареждане на случая…</p>
+  <p role="status">{{ 'Зареждане на случая…' | t }}</p>
 }
 @if (store.detail(); as current) {
   <div class="split">
     <nb-card>
-      <nb-card-header>Доказателства от подадените сигнали</nb-card-header>
+      <nb-card-header>{{ 'Доказателства от подадените сигнали' | t }}</nb-card-header>
       <nb-card-body class="records">
         @for (report of store.reports(); track report.id) {
           <article class="record">
             <div>
-              <h2>{{ reasons[report.reasonCode] }}</h2>
+              <h2>{{ reasons[report.reasonCode] | t }}</h2>
               <p class="muted">
-                Публична ревизия №{{ report.revisionNumber }} ·
+                {{ 'Публична ревизия №{0} ·' | t: [report.revisionNumber | siteNumber] }}
                 <time [attr.datetime]="report.createdAtUtc">{{
-                  report.createdAtUtc | date: 'dd.MM.yyyy, HH:mm'
+                  report.createdAtUtc | siteDate: 'timestamp'
                 }}</time>
               </p>
               @if (report.description) {
                 <p class="wrap">{{ report.description }}</p>
               }
               @if (report.evidenceUrl) {
-                <p class="wrap">Публичен източник: {{ report.evidenceUrl }}</p>
+                <p class="wrap">{{ 'Публичен източник: {0}' | t: [report.evidenceUrl] }}</p>
               }
             </div>
           </article>
         } @empty {
-          <p>Няма достъпни доказателства.</p>
+          <p>{{ 'Няма достъпни доказателства.' | t }}</p>
         }
       </nb-card-body>
     </nb-card>
     <div>
       <nb-card>
-        <nb-card-header>Статус и приоритет</nb-card-header>
+        <nb-card-header>{{ 'Статус и приоритет' | t }}</nb-card-header>
         <nb-card-body>
           <p class="actions">
-            <span class="badge">{{ statuses[current.status] }}</span>
-            <span class="badge secondary">{{ types[current.caseType] }}</span>
+            <span class="badge">{{ statuses[current.status] | t }}</span>
+            <span class="badge secondary">{{ types[current.caseType] | t }}</span>
           </p>
           <p>
-            Материал: {{ visibility[current.target.status] }} · Версия {{ current.target.version }}
+            {{
+              'Материал: {0} · Версия {1}'
+                | t: [visibility[current.target.status] | t, current.target.version]
+            }}
           </p>
           @if (current.assigneeId) {
-            <p class="muted wrap">Отговорник: {{ current.assigneeId }}</p>
+            <p class="muted wrap">{{ 'Отговорник: {0}' | t: [current.assigneeId] }}</p>
           }
           @if (current.canTake && store.etag()) {
             <form class="divider" (ngSubmit)="store.take(priority())">
               <div class="field">
-                <label for="case-priority">Приоритет</label>
+                <label for="case-priority">{{ 'Приоритет' | t }}</label>
                 <select
                   id="case-priority"
                   name="priority"
@@ -78,56 +85,58 @@
                   [disabled]="!store.canChange()"
                 >
                   @for (option of priorities | keyvalue; track option.key) {
-                    <option [value]="option.key">{{ option.value }}</option>
+                    <option [value]="option.key">{{ option.value | t }}</option>
                   }
                 </select>
               </div>
               <button nbButton outline type="submit" [disabled]="!store.canChange()">
-                {{ current.status === 'Open' ? 'Поеми за преглед' : 'Запази приоритета' }}
+                {{
+                  current.status === 'Open' ? ('Поеми за преглед' | t) : ('Запази приоритета' | t)
+                }}
               </button>
             </form>
           } @else {
-            <p>Приоритет: {{ priorities[current.priority] }}</p>
+            <p>{{ 'Приоритет: {0}' | t: [priorities[current.priority] | t] }}</p>
           }
         </nb-card-body>
       </nb-card>
       <nb-card>
-        <nb-card-header>Решение</nb-card-header>
+        <nb-card-header>{{ 'Решение' | t }}</nb-card-header>
         <nb-card-body>
           @if (current.resolution; as resolution) {
             <p>
-              <strong>{{ actions[resolution.decision] }}</strong> ·
-              {{ resolution.decidedAtUtc | date: 'dd.MM.yyyy, HH:mm' }}
+              <strong>{{ actions[resolution.decision] | t }}</strong> ·
+              {{ resolution.decidedAtUtc | siteDate: 'timestamp' }}
             </p>
             <p class="wrap">{{ resolution.reason }}</p>
           }
           @if (current.withdrawal && current.resolution?.decision === 'RestoreMaterial') {
             <p class="muted wrap">
-              Причина за първоначалното сваляне: {{ current.withdrawal.reason }}
+              {{ 'Причина за първоначалното сваляне: {0}' | t: [current.withdrawal.reason] }}
             </p>
           }
           @if (current.allowedDecisions.length) {
             <form (ngSubmit)="submit()">
               <fieldset [disabled]="!store.canChange()">
                 <div class="field">
-                  <label for="moderation-decision">Редакторско действие</label>
+                  <label for="moderation-decision">{{ 'Редакторско действие' | t }}</label>
                   <select
                     id="moderation-decision"
                     name="decision"
                     [ngModel]="decision()"
                     (ngModelChange)="decision.set($event)"
                   >
-                    <option value="">Избери действие</option>
+                    <option value="">{{ 'Избери действие' | t }}</option>
                     @for (option of current.allowedDecisions; track option) {
-                      <option [value]="option">{{ actions[option] }}</option>
+                      <option [value]="option">{{ actions[option] | t }}</option>
                     }
                   </select>
                 </div>
                 @if (decision() === 'WithdrawMaterial') {
-                  <p>Материалът веднага ще стане недостъпен за посетителите.</p>
+                  <p>{{ 'Материалът веднага ще стане недостъпен за посетителите.' | t }}</p>
                 }
                 <label class="field"
-                  >Причина за решението
+                  >{{ 'Причина за решението' | t }}
                   <textarea
                     nbInput
                     fullWidth
@@ -144,18 +153,18 @@
                   type="submit"
                   [disabled]="!decision() || reason().trim().length < 3"
                 >
-                  Потвърди решението
+                  {{ 'Потвърди решението' | t }}
                 </button>
               </fieldset>
             </form>
           } @else if (current.status === 'Open') {
-            <p>Поеми случая, за да запишеш решение.</p>
+            <p>{{ 'Поеми случая, за да запишеш решение.' | t }}</p>
           } @else if (
             current.caseType === 'Rights' && current.resolution?.decision === 'WithdrawMaterial'
           ) {
-            <p>Възстановяването при спор за права изисква администратор.</p>
+            <p>{{ 'Възстановяването при спор за права изисква администратор.' | t }}</p>
           } @else if (current.status === 'UnderReview') {
-            <p>Случаят се обработва от назначения отговорник.</p>
+            <p>{{ 'Случаят се обработва от назначения отговорник.' | t }}</p>
           }
         </nb-card-body>
       </nb-card>

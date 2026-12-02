@@ -1,3 +1,5 @@
+import { SiteNumberPipe } from '../../core/localization/site-formats.pipe';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
@@ -49,6 +51,8 @@ const blockerLabels: Record<string, string> = {
     NbCardModule,
     NbInputModule,
     CatalogPicker,
+    TranslatePipe,
+    SiteNumberPipe,
   ],
   templateUrl: './material-composer.html',
   styleUrl: './material-composer.scss',

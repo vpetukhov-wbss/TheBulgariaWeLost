@@ -1,3 +1,5 @@
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 import { AdSlot } from '../advertising/ad-slot';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -30,14 +32,15 @@ import { MaterialReportForm } from '../moderation/material-report-form';
     NbCardModule,
     MaterialReportForm,
     PublishedEpisode,
+    TranslatePipe,
   ],
   template: `
     @if (material(); as current) {
       <article>
         <nb-card>
           <nb-card-body>
-            <a routerLink="/archive">Към архива</a>
-            <h1>{{ current.content.title }}</h1>
+            <a routerLink="/archive">{{ 'Към архива' | t }}</a>
+            <h1 [attr.lang]="current.language">{{ current.content.title }}</h1>
             @if (current.content.historicalYear) {
               <p>
                 <a
@@ -46,15 +49,15 @@ import { MaterialReportForm } from '../moderation/material-report-form';
                     fromYear: current.content.historicalYear,
                     toYear: current.content.historicalYear,
                   }"
-                  >{{ current.content.historicalYear }} г.</a
+                  >{{ '{0} г.' | t: [current.content.historicalYear] }}</a
                 >
               </p>
             }
             @if (current.content.subtitle) {
-              <p>{{ current.content.subtitle }}</p>
+              <p [attr.lang]="current.language">{{ current.content.subtitle }}</p>
             }
             @if (current.content.summary) {
-              <p class="summary">{{ current.content.summary }}</p>
+              <p class="summary" [attr.lang]="current.language">{{ current.content.summary }}</p>
             }
             @if (current.type === 'Episode') {
               <app-published-episode [material]="current" />
@@ -69,34 +72,36 @@ import { MaterialReportForm } from '../moderation/material-report-form';
                   [disabled]="saving() || saved()"
                   (click)="save(current.id)"
                 >
-                  {{ saved() ? 'Запазен материал' : 'Запази материала' }}
+                  {{ saved() ? ('Запазен материал' | t) : ('Запази материала' | t) }}
                 </button>
-                <a routerLink="/account/saved">Запазени материали</a>
+                <a routerLink="/account/saved">{{ 'Запазени материали' | t }}</a>
               } @else {
-                <a nbButton outline routerLink="/login" [queryParams]="{ returnTo }"
-                  >Влез, за да запазиш материала</a
-                >
+                <a nbButton outline routerLink="/login" [queryParams]="{ returnTo }">{{
+                  'Влез, за да запазиш материала' | t
+                }}</a>
               }
             </div>
             @if (saved()) {
-              <p role="status">Добавен в запазените материали.</p>
+              <p role="status">{{ 'Добавен в запазените материали.' | t }}</p>
             }
             @if (error()) {
-              <nb-alert status="danger" role="alert">{{ error() }}</nb-alert>
+              <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
             }
             @if (current.content.body) {
-              <p class="content">{{ current.content.body }}</p>
+              <p class="content" [attr.lang]="current.language">{{ current.content.body }}</p>
             }
             @for (block of current.content.blocks ?? []; track block.id) {
               @switch (block.type) {
                 @case ('Heading') {
-                  <h2 class="content">{{ block.text }}</h2>
+                  <h2 class="content" [attr.lang]="current.language">{{ block.text }}</h2>
                 }
                 @case ('Quote') {
-                  <blockquote class="content">{{ block.text }}</blockquote>
+                  <blockquote class="content" [attr.lang]="current.language">
+                    {{ block.text }}
+                  </blockquote>
                 }
                 @case ('Paragraph') {
-                  <p class="content">{{ block.text }}</p>
+                  <p class="content" [attr.lang]="current.language">{{ block.text }}</p>
                 }
               }
             }
@@ -105,13 +110,15 @@ import { MaterialReportForm } from '../moderation/material-report-form';
         </nb-card>
       </article>
     } @else if (loadError()) {
-      <nb-alert status="warning" role="alert">{{ loadError() }}</nb-alert>
+      <nb-alert status="warning" role="alert">{{ loadError() | t }}</nb-alert>
       @if (!withdrawn()) {
-        <button nbButton outline type="button" (click)="publication.reload()">Опитай отново</button>
+        <button nbButton outline type="button" (click)="publication.reload()">
+          {{ 'Опитай отново' | t }}
+        </button>
       }
-      <a nbButton outline routerLink="/archive">Към архива</a>
+      <a nbButton outline routerLink="/archive">{{ 'Към архива' | t }}</a>
     } @else {
-      <p role="status">Зарежда се материалът…</p>
+      <p role="status">{{ 'Зарежда се материалът…' | t }}</p>
     }
   `,
   styles: [
@@ -184,17 +191,18 @@ export class PublishedMaterialPage {
 
   constructor() {
     const seo = inject(ArchiveSeo);
+    const locale = inject(InterfaceLocaleStore);
     inject(DestroyRef).onDestroy(() => seo.clear());
     effect(() => {
       if (this.publication.isLoading()) return;
       const material = this.material();
       const isEpisode = material?.type === 'Episode';
       seo.set(
-        material?.content.title ?? 'Материал',
+        material?.content.title ?? locale.text('Материал'),
         (
           material?.content.summary?.trim() ||
           material?.content.subtitle?.trim() ||
-          (isEpisode ? 'Епизод от българския архив.' : 'Материал от българския архив.')
+          locale.text(isEpisode ? 'Епизод от българския архив.' : 'Материал от българския архив.')
         ).slice(0, 160),
         '/materials/' + encodeURIComponent(material?.slug ?? this.params().get('slug') ?? ''),
         Boolean(material),
