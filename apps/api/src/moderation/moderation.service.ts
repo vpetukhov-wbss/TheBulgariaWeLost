@@ -19,6 +19,7 @@ import type { SignedInAccount } from '../auth/strategies/jwt.strategy';
 import { MaterialStatus } from '../publishing/persistence/material.schema';
 import { PublishingAuditEvent } from '../publishing/persistence/publishing-event.schema';
 import { PublishingService } from '../publishing/publishing.service';
+import { TranslationService } from '../publishing/translation.service';
 import type {
   CreateModerationReportDto,
   DecideModerationCaseDto,
@@ -86,6 +87,7 @@ export class ModerationService {
     private readonly audit: Model<PublishingAuditEvent>,
     @InjectConnection() private readonly connection: Connection,
     private readonly publishing: PublishingService,
+    private readonly translations: TranslationService,
   ) {}
 
   static etag(record: ModerationCaseSummaryDto): string {
@@ -118,11 +120,11 @@ export class ModerationService {
       dto.reasonCode,
       dto.description ?? null,
       dto.evidenceUrl ?? null,
+      ...(dto.translationLocale ? [dto.translationLocale] : []),
     ]);
     const existing = await this.reports.findOne({ requestHash }).exec();
     if (existing)
       return this.requireSamePayload(existing.payloadHash, payloadHash);
-    const material = await this.publishing.publicBySlug(slug);
     const rights = [ReportReason.Copyright, ReportReason.Privacy].includes(
       dto.reasonCode,
     );
@@ -141,15 +143,23 @@ export class ModerationService {
         .exec();
       if (replay)
         return this.requireSamePayload(replay.payloadHash, payloadHash);
-      const target = await this.publishing.moderationTarget(
-        material.id,
-        session,
-      );
-      if (
-        !target.publicVisibility ||
-        target.status !== MaterialStatus.Published
-      ) {
-        throw new NotFoundException({ code: 'material_not_found' });
+      const material = await this.publishing.publicBySlug(slug, session);
+      let translation: ModerationReport['translation'];
+      if (dto.translationLocale) {
+        const edition = material.content.rights.publicDisplayAllowed
+          ? await this.translations.publishedEdition(
+              material.id,
+              { locale: dto.translationLocale },
+              session,
+            )
+          : undefined;
+        if (!edition)
+          throw new NotFoundException({ code: 'translation_not_found' });
+        translation = {
+          locale: edition.slot.locale,
+          revisionId: edition.revision._id,
+          revisionNumber: edition.revision.revisionNumber,
+        };
       }
       const record = await this.cases
         .findOneAndUpdate(
@@ -177,6 +187,7 @@ export class ModerationService {
             description,
             evidenceUrl: url,
             revisionNumber: material.revisionNumber,
+            ...(translation ? { translation } : {}),
             createdAt: new Date(),
           },
         ],
@@ -225,6 +236,14 @@ export class ModerationService {
         ...(report.description ? { description: report.description } : {}),
         ...(report.evidenceUrl ? { evidenceUrl: report.evidenceUrl } : {}),
         revisionNumber: report.revisionNumber,
+        ...(report.translation
+          ? {
+              translation: {
+                locale: report.translation.locale,
+                revisionNumber: report.translation.revisionNumber,
+              },
+            }
+          : {}),
         createdAtUtc: report.createdAt.toISOString(),
       })),
     };

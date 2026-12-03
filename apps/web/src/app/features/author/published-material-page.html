@@ -135,7 +135,7 @@
           @if (error()) {
             <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
           }
-          <app-material-report-form [slug]="current.slug" />
+          <app-material-report-form [slug]="current.slug" [translationLocale]="version?.locale" />
         }
       </nb-card-body>
     </nb-card>

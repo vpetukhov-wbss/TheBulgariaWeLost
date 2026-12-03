@@ -631,14 +631,17 @@ export class TranslationService {
   async publishedEdition(
     materialId: string,
     identity: { locale: StoryLocaleCode } | { _id: string },
+    session?: ClientSession,
   ) {
     const slot = await this.translations
       .findOne({ materialId, ...identity })
+      .session(session ?? null)
       .lean()
       .exec();
     if (!slot?.publishedRevisionId) return undefined;
     const revision = await this.revisions
       .findOne({ _id: slot.publishedRevisionId, translationId: slot._id })
+      .session(session ?? null)
       .lean()
       .exec();
     return revision ? { slot, revision } : undefined;

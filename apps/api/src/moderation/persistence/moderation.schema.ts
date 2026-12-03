@@ -1,4 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import {
+  STORY_LOCALE_CODES,
+  type StoryLocaleCode,
+} from '../../locales/locale-registry';
 import type { ModerationCaseDetailDto } from '../moderation.dto';
 import {
   ModerationPriority,
@@ -65,6 +69,18 @@ ModerationCaseSchema.index(
 );
 ModerationCaseSchema.index({ status: 1, priority: 1, updatedAt: -1, _id: -1 });
 
+@Schema({ _id: false })
+class ReportedTranslation {
+  @Prop({ type: String, enum: STORY_LOCALE_CODES, required: true })
+  locale: StoryLocaleCode;
+
+  @Prop({ required: true })
+  revisionId: string;
+
+  @Prop({ required: true })
+  revisionNumber: number;
+}
+
 @Schema({ collection: 'moderationReports' })
 export class ModerationReport {
   @Prop({ type: String, required: true })
@@ -93,6 +109,9 @@ export class ModerationReport {
 
   @Prop({ required: true })
   revisionNumber: number;
+
+  @Prop({ type: SchemaFactory.createForClass(ReportedTranslation) })
+  translation?: ReportedTranslation;
 
   @Prop({ required: true })
   createdAt: Date;

@@ -43,6 +43,18 @@
                   report.createdAtUtc | siteDate: 'timestamp'
                 }}</time>
               </p>
+              @if (report.translation; as translation) {
+                <p class="muted">
+                  {{
+                    'Превод на {0} · Ревизия №{1}'
+                      | t
+                        : [
+                            languages.name(translation.locale),
+                            translation.revisionNumber | siteNumber,
+                          ]
+                  }}
+                </p>
+              }
               @if (report.description) {
                 <p class="wrap">{{ report.description }}</p>
               }

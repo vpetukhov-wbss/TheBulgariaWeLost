@@ -140,6 +140,7 @@ export type { ReadingLocale } from './models/reading-locale';
 export type { RebuildSearchPage } from './models/rebuild-search-page';
 export type { RebuildSearchResult } from './models/rebuild-search-result';
 export type { RegisterRequest } from './models/register-request';
+export type { ReportedTranslation } from './models/reported-translation';
 export type { ReportReason } from './models/report-reason';
 export type { ResetPasswordRequest } from './models/reset-password-request';
 export type { RestoreMaterialRevisionRequest } from './models/restore-material-revision-request';

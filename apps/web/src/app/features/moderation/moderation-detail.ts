@@ -1,5 +1,6 @@
 import { SiteNumberPipe, SiteDatePipe } from '../../core/localization/site-formats.pipe';
 import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { StoryLanguages } from '../translations/story-languages';
 import { KeyValuePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -42,6 +43,7 @@ export class ModerationDetail {
   protected readonly types = caseTypes;
   protected readonly visibility = publicStages;
   protected readonly reasons = reportReasons;
+  protected readonly languages = inject(StoryLanguages);
   protected readonly actions = decisions;
   protected readonly priority = linkedSignal(() => this.store.detail()?.priority ?? 'Normal');
   protected readonly decision = linkedSignal({

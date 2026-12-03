@@ -110,7 +110,7 @@ jobs:
           echo "::add-mask::$SEED_PASSWORD"
           export SEED_PASSWORD
           compose exec -T -e NODE_ENV=staging -e ALLOW_SYNTHETIC_STAGING=LOAD_EXAMPLE_TEST_DATA \
-            -e SEED_PROFILE=minimal -e SEED_PASSWORD api npm run seed:staging
+            -e SEED_PROFILE=acceptance -e SEED_PASSWORD api npm run seed:staging
           mkdir -m 700 "$STAGING_RESTORE_DIRECTORY"
           npm --prefix apps/web run test:e2e
       - name: Diagnose failed services

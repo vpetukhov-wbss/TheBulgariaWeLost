@@ -4,16 +4,20 @@ import { mongo } from 'mongoose';
 import { uuidv7 } from 'uuidv7';
 import { runMigrations } from './migrations/runner.mjs';
 
+const minimal = [
+  ['admin@example.test', 'Админ', 'Архив', 'Administrator', 'Active'],
+  ['editor@example.test', 'Елена', 'Редакторова', 'Editor', 'Active'],
+  ['user@example.test', 'Иван', 'Потребител', 'User', 'Active'],
+];
+
 const profiles = {
-  minimal: [
-    ['admin@example.test', 'Админ', 'Архив', 'Administrator', 'Active'],
-    ['editor@example.test', 'Елена', 'Редакторова', 'Editor', 'Active'],
-    ['user@example.test', 'Иван', 'Потребител', 'User', 'Active'],
+  minimal,
+  acceptance: [
+    ...minimal,
+    ['story-author@example.test', 'Анна', 'Авторова', 'User', 'Active'],
   ],
   demo: [
-    ['admin@example.test', 'Админ', 'Архив', 'Administrator', 'Active'],
-    ['editor@example.test', 'Елена', 'Редакторова', 'Editor', 'Active'],
-    ['user@example.test', 'Иван', 'Потребител', 'User', 'Active'],
+    ...minimal,
     ['pending@example.test', 'Мария', 'Непотвърдена', 'User', 'Pending'],
     ['disabled@example.test', 'Петър', 'Спрян', 'User', 'Disabled'],
   ],
@@ -74,7 +78,7 @@ function seedConfiguration() {
   const accounts = profiles[profileName];
   if (!accounts) {
     throw new Error(
-      `Unknown SEED_PROFILE=${profileName}. Use minimal or demo.`,
+      `Unknown SEED_PROFILE=${profileName}. Use minimal, acceptance or demo.`,
     );
   }
   const password = process.env.SEED_PASSWORD;

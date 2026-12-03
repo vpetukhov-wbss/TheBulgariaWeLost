@@ -20,7 +20,13 @@
       }
       <form [formGroup]="form" (ngSubmit)="send()">
         <fieldset [disabled]="busy()">
-          <legend>{{ 'Сигнал за този материал' | t }}</legend>
+          <legend>
+            @if (translationLocale(); as locale) {
+              {{ 'Сигнал за превода на {0}' | t: [languages.name(locale)] }}
+            } @else {
+              {{ 'Сигнал за този материал' | t }}
+            }
+          </legend>
           <p>
             {{ 'Можеш да подадеш сигнал без профил. Не включвай имена, телефони или имейли.' | t }}
           </p>
