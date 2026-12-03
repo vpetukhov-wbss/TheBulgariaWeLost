@@ -39,7 +39,11 @@
       <span class="badge secondary">{{ visibility[material.status] | t }}</span>
     </p>
     <p class="muted wrap">
-      {{ 'Автор {0} · Версия {1}' | t: [material.authorId, material.version] }}
+      @if (material.authorAnonymized) {
+        {{ 'Без автор' | t }} · {{ 'Версия {0}' | t: [material.version | siteNumber] }}
+      } @else {
+        {{ 'Автор {0} · Версия {1}' | t: [material.authorId, material.version] }}
+      }
       @if (material.workingRevisionNumber) {
         {{ '· Работна ревизия №{0}' | t: [material.workingRevisionNumber | siteNumber] }}
       }

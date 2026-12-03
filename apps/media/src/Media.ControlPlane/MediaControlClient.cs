@@ -41,6 +41,19 @@ public sealed class MediaControlClient(HttpClient http)
         using var response = await PostAsync($"{Prefix}/inspections/{id:D}/complete", result, cancellationToken, traceId);
     }
 
+    public async Task<MediaErasureLease?> LeaseErasureAsync(CancellationToken cancellationToken)
+    {
+        using var response = await PostAsync($"{Prefix}/erasures/lease", new { }, cancellationToken);
+        return response.StatusCode == HttpStatusCode.NoContent
+            ? null
+            : await ReadAsync<MediaErasureLease>(response, cancellationToken);
+    }
+
+    public async Task CompleteErasureAsync(Guid assetId, Guid attemptId, CancellationToken cancellationToken)
+    {
+        using var response = await PostAsync($"{Prefix}/erasures/{assetId:D}/complete", new { attemptId }, cancellationToken);
+    }
+
     private async Task<HttpResponseMessage> PostAsync<T>(
         string path, T body, CancellationToken cancellationToken, string? traceId = null)
     {

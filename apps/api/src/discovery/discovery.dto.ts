@@ -81,6 +81,9 @@ export class ArchiveSearchQuery {
 }
 
 export class ArchiveSearchItem {
+  @ApiPropertyOptional()
+  authorAnonymized?: boolean;
+
   @ApiProperty({ format: 'uuid' })
   id: string;
 

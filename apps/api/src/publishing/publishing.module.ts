@@ -1,7 +1,22 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { Session, SessionSchema } from '../auth/persistence/session.schema';
+import {
+  AdministratorAccess,
+  AdministratorAccessSchema,
+} from '../back-office/persistence/administrator-access.schema';
+import { AccountDeletionController } from './account-deletion.controller';
+import { AccountDeletionService } from './account-deletion.service';
+import {
+  AccountDeletion,
+  AccountDeletionSchema,
+} from './persistence/account-deletion.schema';
 import { AccountDeletionPreviewController } from './account-deletion-preview.controller';
 import { AccountDeletionPreviewService } from './account-deletion-preview.service';
+import {
+  MediaQuota,
+  MediaQuotaSchema,
+} from '../media/persistence/media-quota.schema';
 import { AuthModule } from '../auth/auth.module';
 import { Account, AccountSchema } from '../auth/persistence/account.schema';
 import { BackOfficeGuard } from '../back-office/back-office.guard';
@@ -57,6 +72,9 @@ import { TranslationService } from './translation.service';
     CatalogModule,
     MongooseModule.forFeature([
       { name: Account.name, schema: AccountSchema },
+      { name: Session.name, schema: SessionSchema },
+      { name: AdministratorAccess.name, schema: AdministratorAccessSchema },
+      { name: AccountDeletion.name, schema: AccountDeletionSchema },
       { name: Material.name, schema: MaterialSchema },
       { name: MaterialRevision.name, schema: MaterialRevisionSchema },
       { name: MaterialTranslation.name, schema: MaterialTranslationSchema },
@@ -69,9 +87,11 @@ import { TranslationService } from './translation.service';
         schema: PublishingOutboxEventSchema,
       },
       { name: MediaUpload.name, schema: MediaUploadSchema },
+      { name: MediaQuota.name, schema: MediaQuotaSchema },
     ]),
   ],
   controllers: [
+    AccountDeletionController,
     AccountDeletionPreviewController,
     PublishingController,
     PublicPublishingController,
@@ -82,6 +102,7 @@ import { TranslationService } from './translation.service';
     PublicTranslationsController,
   ],
   providers: [
+    AccountDeletionService,
     AccountDeletionPreviewService,
     PublishingService,
     BackOfficeGuard,

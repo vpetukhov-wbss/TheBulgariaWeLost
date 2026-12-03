@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
 import { MailModule } from '../mail/mail.module';
+import { AccountWriteService } from './account-write.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { Account, AccountSchema } from './persistence/account.schema';
@@ -22,7 +23,13 @@ import { MfaService } from './mfa.service';
     MailModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, MfaService, JwtStrategy, JwtRefreshStrategy],
-  exports: [AuthService],
+  providers: [
+    AuthService,
+    AccountWriteService,
+    MfaService,
+    JwtStrategy,
+    JwtRefreshStrategy,
+  ],
+  exports: [AuthService, AccountWriteService],
 })
 export class AuthModule {}

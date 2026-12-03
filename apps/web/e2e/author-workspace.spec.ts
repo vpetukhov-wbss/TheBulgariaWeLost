@@ -324,3 +324,52 @@ test('opens the private deletion preview on mobile and retries in the selected i
   await expect(page.getByText('Current published translations')).toBeVisible();
   expect(await page.locator('html').evaluate((html) => html.scrollWidth)).toBeLessThanOrEqual(360);
 });
+
+test('confirms account deletion with the current password and ends the local session', async ({
+  page,
+}) => {
+  await mockApi(page);
+  const reference = '019a9451-2b60-7000-8000-000000000650';
+  let submissions = 0;
+  await page.route('**/api/v1/auth/me/account-deletion-preview', (route) =>
+    respond(route, 200, {
+      retainedMaterials: 1,
+      materialDrafts: 0,
+      retainedTranslations: 0,
+      translationDrafts: 0,
+    }),
+  );
+  await page.route('**/api/v1/auth/me/account-deletion', (route) => {
+    expect(route.request().headers()['authorization']).toMatch(/^Bearer \S+$/);
+    submissions += 1;
+    return respond(
+      route,
+      submissions === 1 ? 422 : 200,
+      submissions === 1
+        ? { code: 'account_deletion_password_invalid' }
+        : { reference, filesPending: true },
+    );
+  });
+  await login(page);
+  await page.locator('nav.account-links').getByRole('link', { name: 'Поверителност' }).click();
+  const open = page.getByRole('button', { name: 'Изтриване на профила' });
+  await open.click();
+  const password = page.getByLabel('Текуща парола');
+  await password.fill('unsent-test-password');
+  await page.getByRole('button', { name: 'Отказ', exact: true }).click();
+  expect(submissions).toBe(0);
+  await open.click();
+  await expect(password).toHaveValue('');
+  await password.fill('test-password');
+  const submit = page.getByRole('button', { name: 'Изтрий профила ми' });
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('Проверката на самоличността не успя.');
+  await expect(password).toHaveValue('');
+  await password.fill('test-password');
+  await submit.click();
+  await expect(page.getByText('Профилът ти е изтрит.')).toBeVisible();
+  await expect(page.getByText(reference)).toBeVisible();
+  await expect(page.getByText('Почистването на неизползваните файлове продължава.')).toBeVisible();
+  await page.goto('/account');
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Faccount$/);
+});

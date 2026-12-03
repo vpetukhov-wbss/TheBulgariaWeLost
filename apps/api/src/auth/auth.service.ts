@@ -5,11 +5,11 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import bcrypt from 'bcryptjs';
 import { isUUID } from 'class-validator';
 import { randomBytes } from 'node:crypto';
-import { Model, mongo } from 'mongoose';
+import { Connection, Model, mongo } from 'mongoose';
 import ms from 'ms';
 import { AllConfigType } from '../config/config.type';
 import { MailService } from '../mail/mail.service';
@@ -24,6 +24,7 @@ import {
 import { LoginResponseDto } from './dto/login-response.dto';
 import { ProfileDto } from './dto/profile.dto';
 import { RefreshResponseDto } from './dto/refresh-response.dto';
+import { AccountWriteService } from './account-write.service';
 import { Account, AccountStatus } from './persistence/account.schema';
 import { Session } from './persistence/session.schema';
 import { JwtPayloadType } from './strategies/types/jwt-payload.type';
@@ -47,6 +48,8 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly mail: MailService,
     private readonly configService: ConfigService<AllConfigType>,
+    @InjectConnection() private readonly connection: Connection,
+    private readonly accountWrite: AccountWriteService,
   ) {}
 
   async validateLogin(dto: AuthEmailLoginDto): Promise<LoginResponseDto> {
@@ -67,12 +70,27 @@ export class AuthService {
       throw this.invalid('password', 'incorrectEmailOrPassword');
     }
 
-    const session = await this.sessions.create({
-      accountId: account._id,
-      authVersion: account.authVersion,
-      hash: randomBytes(32).toString('hex'),
-      expiresAt: this.refreshExpiry(),
-    });
+    const session = await this.connection.transaction(
+      async (databaseSession) => {
+        await this.accountWrite.requireActive(
+          account._id,
+          databaseSession,
+          account.authVersion,
+        );
+        const [created] = await this.sessions.create(
+          [
+            {
+              accountId: account._id,
+              authVersion: account.authVersion,
+              hash: randomBytes(32).toString('hex'),
+              expiresAt: this.refreshExpiry(),
+            },
+          ],
+          { session: databaseSession },
+        );
+        return created;
+      },
+    );
     return {
       ...(await this.issueTokens(account, session)),
       user: ProfileDto.fromAccount(account),

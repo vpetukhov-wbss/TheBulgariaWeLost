@@ -236,6 +236,7 @@ export class SiteSettingsService {
       const material = await this.publishing.publicById(id, session);
       return {
         id: material.id,
+        ...(material.authorAnonymized ? { authorAnonymized: true } : {}),
         title: material.content.title,
         slug: material.slug,
       };

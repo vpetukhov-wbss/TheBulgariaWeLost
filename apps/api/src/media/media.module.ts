@@ -31,6 +31,7 @@ import {
   MediaAssetController,
   MediaUploadController,
 } from './media.controller';
+import { MediaErasureController } from './media-erasure.controller';
 import { MediaServiceGuard } from './media-service.guard';
 import { MediaService } from './media.service';
 import { AdminJobsService } from './operations/admin-jobs.service';
@@ -87,6 +88,7 @@ import {
     ]),
   ],
   controllers: [
+    MediaErasureController,
     AdminMediaController,
     OperationsController,
     BackupReporterController,

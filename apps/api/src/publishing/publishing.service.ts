@@ -12,6 +12,10 @@ import { Connection, Model, type ClientSession } from 'mongoose';
 import { uuidv7 } from 'uuidv7';
 import { youtubeVideoId } from './youtube-video-id';
 import { AuditTargetType } from '../back-office/audit-event.types';
+import {
+  AccountWriteService,
+  anonymousAccountId,
+} from '../auth/account-write.service';
 import { Role } from '../auth/persistence/account.schema';
 import type { SignedInAccount } from '../auth/strategies/jwt.strategy';
 import {
@@ -77,6 +81,7 @@ export class PublishingService {
     private readonly mediaUploads: Model<MediaUpload>,
     @InjectConnection() private readonly connection: Connection,
     private readonly catalog: CatalogService,
+    private readonly accountWrite: AccountWriteService,
   ) {}
 
   static etag(
@@ -177,6 +182,7 @@ export class PublishingService {
       rights: { publicDisplayAllowed: false, statement: 'Not reviewed.' },
     };
     await this.withTransaction(async (session) => {
+      await this.accountWrite.requireActive(principal.profile.id, session);
       await this.materials.create(
         [
           {
@@ -238,6 +244,7 @@ export class PublishingService {
     author = false,
   ): Promise<MaterialDetailDto> {
     await this.withTransaction(async (session) => {
+      await this.accountWrite.requireActive(principal.profile.id, session);
       const material = await this.materials
         .findById(id)
         .session(session)
@@ -311,6 +318,7 @@ export class PublishingService {
     author = false,
   ): Promise<MaterialDetailDto> {
     await this.withTransaction(async (session) => {
+      await this.accountWrite.requireActive(principal.profile.id, session);
       const material = await this.materials
         .findById(id)
         .session(session)
@@ -407,6 +415,7 @@ export class PublishingService {
     correlationId: string,
   ): Promise<MaterialDetailDto> {
     await this.withTransaction(async (session) => {
+      await this.accountWrite.requireActive(principal.profile.id, session);
       const material = await this.materials
         .findById(id)
         .session(session)
@@ -624,6 +633,9 @@ export class PublishingService {
       type: material!.type,
       language: material!.language,
       revisionNumber: material!.publishedRevisionNumber!,
+      ...(material!.authorId === anonymousAccountId
+        ? { authorAnonymized: true }
+        : {}),
       content: {
         ...content,
         ...(isEpisode && episode
@@ -779,6 +791,9 @@ export class PublishingService {
       slug: material.slug,
       type: material.type,
       language: material.language,
+      ...(material.authorId === anonymousAccountId
+        ? { authorAnonymized: true }
+        : {}),
       authorId: material.authorId,
       status: material.status,
       ...(material.workingStatus

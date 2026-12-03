@@ -4,54 +4,144 @@
     <h1>{{ 'Поверителност на профила' | t }}</h1>
   </nb-card-header>
   <nb-card-body>
-    <h2>{{ 'Какво се случва при изтриване на профил' | t }}</h2>
-    <p>
-      {{
-        'Публикуваните ти истории остават в архива със същите адреси. Като автор ще се вижда „Без автор“.'
-          | t
-      }}
-    </p>
-    <p>
-      {{
-        'Публикуваните преводи остават. Името ти ще бъде премахнато от преводите, които си добавил.'
-          | t
-      }}
-    </p>
-    <p>{{ 'Черновите ти и непубликуваните ти предложения ще бъдат изтрити.' | t }}</p>
-    <p>
-      {{
-        'Когато условията за даден материал изискват посочване на автор, редакцията проверява как може да се показва материалът.'
-          | t
-      }}
-    </p>
-    @if (preview.isLoading()) {
-      <p role="status">{{ 'Изчислява се обхватът…' | t }}</p>
-    } @else if (preview.hasValue()) {
-      @let counts = preview.value();
-      <dl>
-        <dt>{{ 'Материали с публикувана версия' | t }}</dt>
-        <dd>{{ counts.retainedMaterials | siteNumber }}</dd>
-        <dt>{{ 'Работни версии на материали' | t }}</dt>
-        <dd>{{ counts.materialDrafts | siteNumber }}</dd>
-        <dt>{{ 'Текущи публикувани преводи' | t }}</dt>
-        <dd>{{ counts.retainedTranslations | siteNumber }}</dd>
-        <dt>{{ 'Непубликувани предложения и редакции на преводи' | t }}</dt>
-        <dd>{{ counts.translationDrafts | siteNumber }}</dd>
-      </dl>
+    @if (receipt(); as result) {
+      <nb-alert status="success" role="status">{{ 'Профилът ти е изтрит.' | t }}</nb-alert>
+      <p>
+        {{ 'Номер на заявката' | t }} <code>{{ result.reference }}</code>
+      </p>
+      @if (result.filesPending) {
+        <p>{{ 'Почистването на неизползваните файлове продължава.' | t }}</p>
+      }
+      <a routerLink="/archive">{{ 'Към архива' | t }}</a>
     } @else {
-      <nb-alert status="warning" role="alert">
-        {{ 'Обхватът временно не може да се зареди.' | t }}
-      </nb-alert>
-      <button nbButton outline type="button" (click)="preview.reload()">
-        {{ 'Опитай отново' | t }}
-      </button>
+      <h2>{{ 'Какво се случва при изтриване на профил' | t }}</h2>
+      <p>
+        {{
+          'Публикуваните ти истории остават в архива със същите адреси. Като автор ще се вижда „Без автор“.'
+            | t
+        }}
+      </p>
+      <p>
+        {{
+          'Публикуваните преводи остават. Името ти ще бъде премахнато от преводите, които си добавил.'
+            | t
+        }}
+      </p>
+      <p>{{ 'Черновите ти и непубликуваните ти предложения ще бъдат изтрити.' | t }}</p>
+      <p>
+        {{
+          'Когато условията за даден материал изискват посочване на автор, редакцията проверява как може да се показва материалът.'
+            | t
+        }}
+      </p>
+      @if (preview.isLoading()) {
+        <p role="status">{{ 'Изчислява се обхватът…' | t }}</p>
+      } @else if (preview.hasValue()) {
+        @let counts = preview.value();
+        <dl>
+          <dt>{{ 'Материали с публикувана версия' | t }}</dt>
+          <dd>{{ counts.retainedMaterials | siteNumber }}</dd>
+          <dt>{{ 'Работни версии на материали' | t }}</dt>
+          <dd>{{ counts.materialDrafts | siteNumber }}</dd>
+          <dt>{{ 'Текущи публикувани преводи' | t }}</dt>
+          <dd>{{ counts.retainedTranslations | siteNumber }}</dd>
+          <dt>{{ 'Непубликувани предложения и редакции на преводи' | t }}</dt>
+          <dd>{{ counts.translationDrafts | siteNumber }}</dd>
+        </dl>
+      } @else {
+        <nb-alert status="warning" role="alert">
+          {{ 'Обхватът временно не може да се зареди.' | t }}
+        </nb-alert>
+        <button nbButton outline type="button" (click)="preview.reload()">
+          {{ 'Опитай отново' | t }}
+        </button>
+      }
+      <p>
+        {{
+          'Ако в текст, снимка, видео или документ има твои лични данни, подай отделен сигнал за материала.'
+            | t
+        }}
+      </p>
+      <a routerLink="/report">{{ 'Подай сигнал' | t }}</a>
+      @if (signedIn() && preview.hasValue()) {
+        @if (profile.hasValue()) {
+          @if (confirming()) {
+            <form class="sessions" (ngSubmit)="remove()">
+              <h2>{{ 'Да изтрием ли профила ти?' | t }}</h2>
+              <p>{{ 'Потвърди самоличността си, за да изтриеш профила.' | t }}</p>
+              <label>
+                {{ 'Текуща парола' | t }}
+                <input
+                  nbInput
+                  fullWidth
+                  type="password"
+                  name="password"
+                  autocomplete="current-password"
+                  required
+                  maxlength="72"
+                  [disabled]="deleting()"
+                  [ngModel]="password()"
+                  (ngModelChange)="password.set($event)"
+                />
+              </label>
+              @if (profile.value().mfaEnabled) {
+                <label>
+                  {{ 'Код за MFA' | t }}
+                  <input
+                    nbInput
+                    fullWidth
+                    name="code"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    required
+                    maxlength="6"
+                    [disabled]="deleting()"
+                    [ngModel]="code()"
+                    (ngModelChange)="code.set($event)"
+                  />
+                </label>
+              }
+              @if (error()) {
+                <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
+              }
+              @if (deleting()) {
+                <p role="status">{{ 'Изтрива се профилът…' | t }}</p>
+              }
+              <div class="actions">
+                <button
+                  nbButton
+                  outline
+                  type="button"
+                  [disabled]="deleting()"
+                  (click)="resetConfirmation()"
+                >
+                  {{ 'Отказ' | t }}
+                </button>
+                <button
+                  nbButton
+                  status="danger"
+                  type="submit"
+                  [disabled]="
+                    deleting() || !password() || (profile.value().mfaEnabled && code().length !== 6)
+                  "
+                >
+                  {{ 'Изтрий профила ми' | t }}
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="sessions">
+              <button nbButton status="danger" outline type="button" (click)="confirming.set(true)">
+                {{ 'Изтриване на профила' | t }}
+              </button>
+            </div>
+          }
+        } @else if (profile.error()) {
+          <button nbButton outline type="button" (click)="profile.reload()">
+            {{ 'Опитай отново' | t }}
+          </button>
+        }
+      }
     }
-    <p>
-      {{
-        'Ако в текст, снимка, видео или документ има твои лични данни, подай отделен сигнал за материала.'
-          | t
-      }}
-    </p>
-    <a routerLink="/report">{{ 'Подай сигнал' | t }}</a>
   </nb-card-body>
 </nb-card>

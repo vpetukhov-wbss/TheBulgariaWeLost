@@ -80,6 +80,10 @@ public sealed class SftpStorageTests
                 Assert.False(await client.ExistsAsync(partial, timeout.Token));
                 Assert.True(await client.ExistsAsync(unrelated, timeout.Token));
             }
+            await storage.DeleteAsync("archive", fileKey, timeout.Token);
+            await storage.DeleteAsync("archive", fileKey, timeout.Token);
+            Assert.Null(await storage.OpenReadAsync("archive", fileKey, timeout.Token));
+
         }
         finally
         {

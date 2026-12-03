@@ -15,6 +15,7 @@ import { randomBytes } from 'node:crypto';
 import { Connection, Model, mongo } from 'mongoose';
 import { uuidv7 } from 'uuidv7';
 import { AdvertisingService } from '../advertising/advertising.service';
+import { AccountWriteService } from '../auth/account-write.service';
 import { AuthService } from '../auth/auth.service';
 import type { SignedInAccount } from '../auth/strategies/jwt.strategy';
 import { BackOfficeGuard } from '../back-office/back-office.guard';
@@ -81,6 +82,7 @@ export class MediaService {
     @InjectModel(MediaWorkerHeartbeat.name)
     private readonly workerHeartbeats: Model<MediaWorkerHeartbeat>,
     private readonly config: ConfigService<AllConfigType>,
+    private readonly accountWrite: AccountWriteService,
   ) {}
 
   async createUpload(
@@ -104,11 +106,17 @@ export class MediaService {
     const expiresSeconds = this.value('uploadGrantExpiresSeconds');
     const expiresAt = new Date(now.getTime() + expiresSeconds * 1_000);
     const fileKey = randomBytes(32).toString('hex');
-    await this.ensureQuota(accountId, quotaBytes);
 
     const databaseSession = await this.connection.startSession();
     try {
       await databaseSession.withTransaction(async () => {
+        await this.accountWrite.requireActive(accountId, databaseSession);
+        await this.quotas.updateOne(
+          { _id: accountId },
+          { $setOnInsert: { schemaVersion: 1, reservedBytes: 0, quotaBytes } },
+          { upsert: true, session: databaseSession },
+        );
+
         const storageLocationId =
           await this.storage.activeProfileId(databaseSession);
         await this.releaseExpiredReservations(accountId, now, databaseSession);
@@ -733,29 +741,6 @@ export class MediaService {
         { $inc: { reservedBytes: -releasedBytes } },
         { session },
       );
-    }
-  }
-
-  private async ensureQuota(
-    accountId: string,
-    quotaBytes: number,
-  ): Promise<void> {
-    try {
-      await this.quotas.updateOne(
-        { _id: accountId },
-        {
-          $setOnInsert: {
-            schemaVersion: 1,
-            reservedBytes: 0,
-            quotaBytes,
-          },
-        },
-        { upsert: true },
-      );
-    } catch (error: unknown) {
-      if (!(error instanceof mongo.MongoServerError && error.code === 11000)) {
-        throw error;
-      }
     }
   }
 

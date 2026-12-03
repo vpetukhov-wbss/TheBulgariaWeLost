@@ -29,6 +29,8 @@ export type { GetProfile$Params as GetProfile$Params } from './fn/auth/get-profi
 export { getProfile as getProfile } from './fn/auth/get-profile';
 export type { UpdateProfile$Params as UpdateProfile$Params } from './fn/auth/update-profile';
 export { updateProfile as updateProfile } from './fn/auth/update-profile';
+export type { DeleteOwnAccount$Params as DeleteOwnAccount$Params } from './fn/auth/delete-own-account';
+export { deleteOwnAccount as deleteOwnAccount } from './fn/auth/delete-own-account';
 export type { GetAccountDeletionPreview$Params as GetAccountDeletionPreview$Params } from './fn/auth/get-account-deletion-preview';
 export { getAccountDeletionPreview as getAccountDeletionPreview } from './fn/auth/get-account-deletion-preview';
 export type { GetLocalePreferences$Params as GetLocalePreferences$Params } from './fn/auth/get-locale-preferences';

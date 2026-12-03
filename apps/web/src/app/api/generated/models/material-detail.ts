@@ -4,6 +4,7 @@
 import { MaterialDraft } from '../models/material-draft';
 export interface MaterialDetail {
   allowedActions: Array<string>;
+  authorAnonymized?: boolean;
   authorId: string;
   correctionNote?: string;
   draft: MaterialDraft;

@@ -102,6 +102,9 @@ export class Account {
   @Prop({ select: false })
   mfaLastUsedStep?: number;
 
+  @Prop({ select: false })
+  ownedDataVersion?: number;
+
   createdAt?: Date;
 }
 

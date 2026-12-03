@@ -40,6 +40,9 @@ import { SitePresentationResource } from './core/site-presentation/site-presenta
                 <a [routerLink]="['/materials', material.slug]" [info]="preferredStoryLanguage">{{
                   material.title
                 }}</a>
+                @if (material.authorAnonymized) {
+                  <span> · {{ 'Без автор' | t }}</span>
+                }
               </li>
             }
           </ul>

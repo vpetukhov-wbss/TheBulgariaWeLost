@@ -14,6 +14,7 @@ import {
   type PipelineStage,
 } from 'mongoose';
 import { uuidv7 } from 'uuidv7';
+import { AccountWriteService } from '../auth/account-write.service';
 import { Account } from '../auth/persistence/account.schema';
 import type { SignedInAccount } from '../auth/strategies/jwt.strategy';
 import { AuditTargetType } from '../back-office/audit-event.types';
@@ -69,6 +70,7 @@ export class TranslationService {
     @InjectModel(PublishingAuditEvent.name)
     private readonly audit: Model<PublishingAuditEvent>,
     private readonly publishing: PublishingService,
+    private readonly accountWrite: AccountWriteService,
   ) {}
 
   async contributorSource(
@@ -133,6 +135,7 @@ export class TranslationService {
     const identity = { translationId: translation._id, contributorId };
     try {
       return await this.connection.transaction(async (session) => {
+        await this.accountWrite.requireActive(contributorId, session);
         const source = await this.sourceMaterial(
           materialId,
           contributorId,
@@ -197,6 +200,7 @@ export class TranslationService {
     dto: SaveTranslationDraftDto,
   ): Promise<TranslationProposalDetailDto> {
     return this.connection.transaction(async (session) => {
+      await this.accountWrite.requireActive(contributorId, session);
       const entry = await this.entry({ _id: id, contributorId }, session);
       const { proposal, translation, revision } = entry;
       const material = await this.sourceMaterial(
@@ -247,6 +251,7 @@ export class TranslationService {
     version: number,
   ): Promise<TranslationProposalDetailDto> {
     return this.connection.transaction(async (session) => {
+      await this.accountWrite.requireActive(contributorId, session);
       const entry = await this.entry({ _id: id, contributorId }, session);
       const { proposal, translation, revision } = entry;
       const material = await this.sourceMaterial(

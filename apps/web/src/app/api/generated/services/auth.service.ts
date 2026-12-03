@@ -11,12 +11,15 @@ import { ArchiveApiConfiguration } from '../archive-api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
 import { AccountDeletionPreview } from '../models/account-deletion-preview';
+import { AccountDeletionReceipt } from '../models/account-deletion-receipt';
 import { confirmEmail } from '../fn/auth/confirm-email';
 import { ConfirmEmail$Params } from '../fn/auth/confirm-email';
 import { confirmMfaEnrollment } from '../fn/auth/confirm-mfa-enrollment';
 import { ConfirmMfaEnrollment$Params } from '../fn/auth/confirm-mfa-enrollment';
 import { confirmNewEmail } from '../fn/auth/confirm-new-email';
 import { ConfirmNewEmail$Params } from '../fn/auth/confirm-new-email';
+import { deleteOwnAccount } from '../fn/auth/delete-own-account';
+import { DeleteOwnAccount$Params } from '../fn/auth/delete-own-account';
 import { getAccountDeletionPreview } from '../fn/auth/get-account-deletion-preview';
 import { GetAccountDeletionPreview$Params } from '../fn/auth/get-account-deletion-preview';
 import { getLocalePreferences } from '../fn/auth/get-locale-preferences';
@@ -273,6 +276,37 @@ export class AuthService extends BaseService {
     const resp = this.updateProfile$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<Profile>): Profile => r.body)
+    );
+  }
+
+  /** Path part for operation `deleteOwnAccount()` */
+  static readonly DeleteOwnAccountPath = '/api/v1/auth/me/account-deletion';
+
+  /**
+   * Deletes the signed-in profile and returns an operation reference. Requires the current password and, if enabled, recent MFA on the current session.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `deleteOwnAccount()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  deleteOwnAccount$Response(params: DeleteOwnAccount$Params, context?: HttpContext): Observable<StrictHttpResponse<AccountDeletionReceipt>> {
+    const obs = deleteOwnAccount(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Deletes the signed-in profile and returns an operation reference. Requires the current password and, if enabled, recent MFA on the current session.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `deleteOwnAccount$Response()` instead.
+   *
+   * This method sends `application/json` and handles request body of type `application/json`.
+   */
+  deleteOwnAccount(params: DeleteOwnAccount$Params, context?: HttpContext): Observable<AccountDeletionReceipt> {
+    const resp = this.deleteOwnAccount$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<AccountDeletionReceipt>): AccountDeletionReceipt => r.body)
     );
   }
 
