@@ -1,6 +1,47 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  STORY_LOCALE_CODES,
+  type StoryLocaleCode,
+} from '../locales/locale-registry';
 
-const text = { type: 'text', analyzer: 'bulgarian' };
+const analyzers: Record<StoryLocaleCode, string> = {
+  bg: 'bulgarian',
+  en: 'english',
+  ru: 'russian',
+  de: 'german',
+  fr: 'french',
+  it: 'italian',
+  es: 'spanish',
+  ar: 'arabic',
+  'zh-Hans': 'cjk',
+  ja: 'cjk',
+  he: 'standard',
+  el: 'greek',
+  tr: 'turkish',
+  ro: 'romanian',
+  uk: 'standard',
+  pl: 'standard',
+  'sr-Cyrl': 'standard',
+  pt: 'portuguese',
+  ko: 'cjk',
+  hi: 'hindi',
+};
+
+export function languageGroup(language: string): string {
+  return language.toLowerCase().split('-')[0];
+}
+
+function languageAnalyzer(language: string): string {
+  const folded = language.toLowerCase();
+  const locale =
+    STORY_LOCALE_CODES.find((code) => code.toLowerCase() === folded) ??
+    STORY_LOCALE_CODES.find(
+      (code) => languageGroup(code) === languageGroup(folded),
+    );
+  return locale ? analyzers[locale] : 'standard';
+}
+
+const indexedAnalyzers = [...new Set(Object.values(analyzers))];
 const keyword = { type: 'keyword' };
 const mapping = {
   mappings: {
@@ -9,11 +50,23 @@ const mapping = {
       id: keyword,
       visible: { type: 'boolean' },
       revision: { type: 'integer' },
-      title: text,
-      summary: text,
-      body: text,
+      materialId: keyword,
+      translationRevisionId: keyword,
+      publicationVersion: { type: 'long' },
+      texts: {
+        properties: Object.fromEntries(
+          indexedAnalyzers.map((analyzer) => {
+            const text = { type: 'text', analyzer };
+            return [
+              analyzer,
+              { properties: { title: text, summary: text, body: text } },
+            ];
+          }),
+        ),
+      },
       type: keyword,
       language: keyword,
+      languageGroup: keyword,
       categoryIds: keyword,
       topicIds: keyword,
       placeIds: keyword,
@@ -25,15 +78,22 @@ const mapping = {
 export type SearchPosition = [number, string];
 export type SearchHit = {
   _id: string;
-  _source: { revision: number };
+  _source: {
+    revision: number;
+    materialId?: string;
+    translationRevisionId?: string;
+    publicationVersion?: number;
+  };
   sort: SearchPosition;
 };
+
+type SearchText = { title: string; summary: string; body: string };
 
 @Injectable()
 export class SearchIndex {
   private readonly origin = process.env.OPENSEARCH_URL;
   private readonly index =
-    process.env.OPENSEARCH_INDEX ?? 'archive-materials-v2';
+    process.env.OPENSEARCH_INDEX ?? 'archive-materials-v3';
   private readonly username = process.env.OPENSEARCH_USERNAME;
   private readonly password = process.env.OPENSEARCH_PASSWORD;
   private initialized?: Promise<void>;
@@ -64,8 +124,14 @@ export class SearchIndex {
     return Boolean(this.origin);
   }
 
-  async project(id: string, version: number, document: object): Promise<void> {
+  async project(
+    id: string,
+    version: number,
+    document: { visible: boolean; language?: string },
+    text?: SearchText,
+  ): Promise<void> {
     await this.prepare();
+    const language = document.language?.toLowerCase();
     const response = await this.request(
       '/' +
         this.index +
@@ -74,7 +140,17 @@ export class SearchIndex {
         '?version_type=external&version=' +
         version,
       'PUT',
-      { id, ...document },
+      {
+        id,
+        ...document,
+        ...(language && text
+          ? {
+              language,
+              languageGroup: languageGroup(language),
+              texts: { [languageAnalyzer(language)]: text },
+            }
+          : {}),
+      },
     );
     await response.body?.cancel();
     if (!response.ok && response.status !== 409) this.unavailable();
@@ -84,25 +160,41 @@ export class SearchIndex {
     filters: object[],
     q: string | undefined,
     limit: number,
-    after?: SearchPosition,
+    after: SearchPosition | undefined,
+    language: string | undefined,
   ): Promise<SearchHit[]> {
     await this.prepare();
+    const fields = (
+      language ? [languageAnalyzer(language)] : indexedAnalyzers
+    ).flatMap((analyzer) =>
+      ['title^4', 'summary^2', 'body'].map(
+        (field) => `texts.${analyzer}.${field}`,
+      ),
+    );
     const response = await this.request('/' + this.index + '/_search', 'POST', {
       size: limit,
       track_total_hits: false,
-      _source: ['revision'],
+      _source: [
+        'revision',
+        'materialId',
+        'translationRevisionId',
+        'publicationVersion',
+      ],
       sort: [{ _score: 'desc' }, { id: 'asc' }],
       ...(after ? { search_after: after } : {}),
       query: {
         bool: {
           filter: [{ term: { visible: true } }, ...filters],
+          ...(!q && !language
+            ? { must_not: [{ exists: { field: 'translationRevisionId' } }] }
+            : {}),
           ...(q
             ? {
                 must: [
                   {
                     multi_match: {
                       query: q,
-                      fields: ['title^4', 'summary^2', 'body'],
+                      fields,
                     },
                   },
                 ],

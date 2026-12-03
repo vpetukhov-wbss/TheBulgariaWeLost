@@ -3960,6 +3960,9 @@ components:
             - PhotoEssay
             - Episode
         language: *a1
+        canonicalPath:
+          type: string
+          description: Canonical path of this published language edition
         title: *a1
         summary: *a1
     ArchiveSearchPage:

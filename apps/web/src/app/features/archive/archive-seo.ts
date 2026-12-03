@@ -2,6 +2,9 @@ import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 
+type Alternate = { language: string; path: string };
+const alternateSelector = 'link[rel="alternate"][hreflang]';
+
 @Injectable({ providedIn: 'root' })
 export class ArchiveSeo {
   private readonly document = inject(DOCUMENT);
@@ -15,6 +18,7 @@ export class ArchiveSeo {
     path: string,
     indexable = true,
     imagePath?: string,
+    alternates: readonly Alternate[] = [],
   ): void {
     const url = new URL(path, this.document.location.origin).href;
     const fullTitle = title + this.locale.text(' · България, която изгубихме');
@@ -24,6 +28,14 @@ export class ArchiveSeo {
     canonical.rel = 'canonical';
     canonical.href = url;
     if (!canonical.isConnected) this.document.head.appendChild(canonical);
+    this.clearAlternates();
+    for (const alternate of alternates) {
+      const link = this.document.createElement('link');
+      link.rel = 'alternate';
+      link.hreflang = alternate.language;
+      link.href = new URL(alternate.path, this.document.location.origin).href;
+      this.document.head.appendChild(link);
+    }
     this.title.setTitle(fullTitle);
     this.meta.updateTag({ name: 'description', content: description });
     this.meta.updateTag({ property: 'og:title', content: fullTitle });
@@ -51,6 +63,7 @@ export class ArchiveSeo {
 
   clear(): void {
     this.document.querySelector('link[rel="canonical"]')?.remove();
+    this.clearAlternates();
     for (const selector of [
       'name="description"',
       'name="robots"',
@@ -64,6 +77,10 @@ export class ArchiveSeo {
     this.clearEpisodeTags();
     this.title.setTitle(this.locale.text('България, която изгубихме'));
   }
+  private clearAlternates(): void {
+    this.document.querySelectorAll(alternateSelector).forEach((link) => link.remove());
+  }
+
   private clearEpisodeTags(): void {
     for (const selector of [
       'property="og:image"',

@@ -59,6 +59,7 @@ class ArchiveSitemapController {
   constructor(private readonly discovery: DiscoveryService) {}
 
   @Get('sitemap.xml')
+  @Header('Cache-Control', 'no-store')
   @Header('Content-Type', 'application/xml; charset=utf-8')
   @Throttle({ default: { limit: 12, ttl: 60_000 } })
   @ApiOkResponse({

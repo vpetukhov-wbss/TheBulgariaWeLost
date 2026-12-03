@@ -3,6 +3,11 @@
 
 export interface ArchiveSearchItem {
   authorAnonymized?: boolean;
+
+  /**
+   * Canonical path of this published language edition
+   */
+  canonicalPath?: string;
   id: string;
   language: string;
   slug: string;

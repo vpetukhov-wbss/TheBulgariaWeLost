@@ -90,6 +90,11 @@ export class ArchiveSearchItem {
   @ApiProperty()
   slug: string;
 
+  @ApiPropertyOptional({
+    description: 'Canonical path of this published language edition',
+  })
+  canonicalPath?: string;
+
   @ApiProperty({ enum: MaterialType })
   type: MaterialType;
 
