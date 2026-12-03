@@ -172,8 +172,10 @@ test('published language links work with keyboard, mobile RTL and independent re
   const result = page.getByRole('link', { name: arabic.title });
   await expect(result).toHaveAttribute('href', address + '/ar');
   await result.click();
-  await expect(heading).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(address + '/ar$'));
+  await expect(heading).toHaveAttribute('dir', 'rtl');
   await page.goBack();
+  await expect(page).toHaveURL(/language=ar/);
   await expect(filter).toHaveValue('ar');
   await expect(page.locator('link[hreflang="ar"]')).toHaveCount(0);
   await page.goto('/archive');
