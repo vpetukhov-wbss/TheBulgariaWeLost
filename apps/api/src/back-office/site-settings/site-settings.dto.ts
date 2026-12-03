@@ -145,6 +145,9 @@ export class UpdateSiteSettingsDto extends SiteSettingsInputDto {
 }
 
 export class FeaturedMaterialDto {
+  @ApiPropertyOptional()
+  authorAnonymized?: boolean;
+
   @ApiProperty({ format: 'uuid' })
   id: string;
 

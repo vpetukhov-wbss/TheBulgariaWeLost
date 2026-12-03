@@ -166,6 +166,12 @@ export class MediaUpload {
   @Prop({ default: 1, required: true })
   accessVersion: number;
 
+  @Prop()
+  erasureAvailableAt?: Date;
+
+  @Prop()
+  erasureAttemptId?: string;
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -185,3 +191,8 @@ MediaUploadSchema.index({
 });
 
 MediaUploadSchema.index({ status: 1, processingStatus: 1, _id: -1 });
+
+MediaUploadSchema.index(
+  { accessStatus: 1, erasureAvailableAt: 1, _id: 1 },
+  { partialFilterExpression: { erasureAvailableAt: { $exists: true } } },
+);

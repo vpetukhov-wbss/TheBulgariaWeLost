@@ -1300,4 +1300,20 @@ export const english: Messages = {
     'The account deletion preview is temporarily unavailable.',
   'Ако в текст, снимка, видео или документ има твои лични данни, подай отделен сигнал за материала.':
     'If a story, photo, video or document contains your personal data, submit a separate report for that material.',
+  'Профилът ти е изтрит.': 'Your account has been deleted.',
+  'Номер на заявката': 'Request reference',
+  'Да изтрием ли профила ти?': 'Delete your account?',
+  'Потвърди самоличността си, за да изтриеш профила.':
+    'Verify your identity to delete your account.',
+  'Код за MFA': 'MFA code',
+  'Изтрива се профилът…': 'Deleting your account…',
+  'Изтрий профила ми': 'Delete my account',
+  'Изтриване на профила': 'Delete account',
+  'Този профил е единственият активен администратор.':
+    'This account is the only active administrator.',
+  'Проверката на самоличността не успя. Опитай отново.':
+    'We couldn’t verify your identity. Try again.',
+  'Изтриването временно не е достъпно. Опитай отново.':
+    'Account deletion is temporarily unavailable. Try again.',
+  'Почистването на неизползваните файлове продължава.': 'Unused files are still being removed.',
 };

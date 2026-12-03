@@ -47,7 +47,10 @@ import type {
 } from './admin-users.dto';
 import { AdminUsersService } from './admin-users.service';
 import { AccountSanction } from './persistence/account-sanction.schema';
-import { AdministratorAccess } from './persistence/administrator-access.schema';
+import {
+  AdministratorAccess,
+  administratorLock,
+} from './persistence/administrator-access.schema';
 import { AdminUserCommand } from './persistence/admin-user-command.schema';
 import {
   PasswordResetOperation,
@@ -74,7 +77,6 @@ function digest(input: unknown[]): string {
 }
 
 const passwordResetAction = 'AccountPasswordResetRequested';
-const administratorLock = 'active-administrator';
 const resetWindowMs = 60 * 60_000;
 const maximumResetsPerUser = 3;
 const maximumResetsPerAdministrator = 12;

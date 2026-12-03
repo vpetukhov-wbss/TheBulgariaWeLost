@@ -219,6 +219,7 @@ export class PublicPublishingController {
   }
 
   @Get(':slug')
+  @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: PublicMaterialDto })
   publicMaterial(@Param('slug') slug: string): Promise<PublicMaterialDto> {
     return this.publishing.publicBySlug(slug);

@@ -75,6 +75,27 @@ internal sealed class SftpObjectStorage(IOptions<SftpOptions> options) : IObject
         }
     }
 
+    public async Task DeleteAsync(string locationId, string fileKey, CancellationToken cancellationToken)
+    {
+        if (!profiles.TryGetValue(locationId, out var profile)) throw new StorageFailure();
+        var path = FilePath(profile, fileKey);
+        try
+        {
+            var (client, key) = await ConnectAsync(profile, cancellationToken);
+            using (key)
+            using (client)
+                await client.DeleteFileAsync(path, cancellationToken);
+        }
+        catch (SftpPathNotFoundException)
+        {
+            // A prior attempt may have removed the object before recording completion.
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            throw new StorageFailure();
+        }
+    }
+
     public async Task ProbeAsync(string locationId, CancellationToken cancellationToken)
     {
         byte[] marker = [0x21];

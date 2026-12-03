@@ -371,6 +371,7 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
         slug: material.slug,
         type: material.type,
         language: material.language,
+        ...(material.authorAnonymized ? { authorAnonymized: true } : {}),
         title: content.title,
         ...(content.summary ? { summary: content.summary } : {}),
       };

@@ -4,6 +4,7 @@
 import { MaterialDraft } from '../models/material-draft';
 import { PublicEpisode } from '../models/public-episode';
 export interface PublicMaterial {
+  authorAnonymized?: boolean;
   content: MaterialDraft;
   episode?: PublicEpisode;
   id: string;

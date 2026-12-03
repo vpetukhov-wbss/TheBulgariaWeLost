@@ -99,6 +99,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           '016-advertising',
           '017-material-translations',
           '018-translation-review',
+          '019-account-deletion',
         ]);
         assert.deepEqual(second.skipped, [
           '001-auth-foundation',
@@ -119,6 +120,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           '016-advertising',
           '017-material-translations',
           '018-translation-review',
+          '019-account-deletion',
         ]);
 
         const client = new mongo.MongoClient(url);
@@ -127,7 +129,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           const database = client.db();
           assert.equal(
             await database.collection('_schemaMigrations').countDocuments(),
-            18,
+            19,
           );
           const initialized = await database
             .collection('siteSettings')

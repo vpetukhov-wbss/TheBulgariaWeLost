@@ -88,6 +88,7 @@ export class TranslationProposal {
 
 export const TranslationProposalSchema =
   SchemaFactory.createForClass(TranslationProposal);
+TranslationProposalSchema.index({ contributorId: 1 });
 TranslationProposalSchema.index(
   { translationId: 1, contributorId: 1 },
   { unique: true },

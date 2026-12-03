@@ -32,3 +32,5 @@ public sealed record InspectionResult(
     long? PreviewLength = null,
     string? PreviewSha256 = null,
     string? PreviewContentType = null);
+
+public sealed record MediaErasureLease(Guid AssetId, Guid AttemptId, IReadOnlyList<ObjectReference> Objects);

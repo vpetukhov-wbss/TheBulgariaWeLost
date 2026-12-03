@@ -86,6 +86,9 @@
           <p role="status">{{ 'Зарежда се преводът…' | t }}</p>
         } @else {
           <h1 [attr.lang]="language" [attr.dir]="direction(language)">{{ content.title }}</h1>
+          @if (current.authorAnonymized) {
+            <p>{{ 'Без автор' | t }}</p>
+          }
           @if (current.content.historicalYear) {
             <p>
               <a

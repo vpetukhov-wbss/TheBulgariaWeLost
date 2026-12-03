@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { Connection, Model } from 'mongoose';
+import { AccountWriteService } from '../auth/account-write.service';
 import { SavedMaterial } from './persistence/saved-material.schema';
 import { PublishingService } from './publishing.service';
 
@@ -10,6 +11,8 @@ export class SavedMaterialsService {
     @InjectModel(SavedMaterial.name)
     private readonly bookmarks: Model<SavedMaterial>,
     private readonly publishing: PublishingService,
+    @InjectConnection() private readonly connection: Connection,
+    private readonly accountWrite: AccountWriteService,
   ) {}
 
   async list(accountId: string) {
@@ -40,12 +43,15 @@ export class SavedMaterialsService {
   }
 
   async save(accountId: string, materialId: string): Promise<void> {
-    await this.publishing.publicById(materialId);
-    await this.bookmarks.updateOne(
-      { _id: this.key(accountId, materialId) },
-      { $setOnInsert: { accountId, materialId, savedAt: new Date() } },
-      { upsert: true },
-    );
+    await this.connection.transaction(async (session) => {
+      await this.accountWrite.requireActive(accountId, session);
+      await this.publishing.publicById(materialId, session);
+      await this.bookmarks.updateOne(
+        { _id: this.key(accountId, materialId) },
+        { $setOnInsert: { accountId, materialId, savedAt: new Date() } },
+        { upsert: true, session },
+      );
+    });
   }
 
   async remove(accountId: string, materialId: string): Promise<void> {

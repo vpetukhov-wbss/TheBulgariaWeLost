@@ -4653,6 +4653,255 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     },
   );
 
+  void it('should delete only the signed-in profile and keep published stories, files and translations', async () => {
+    const author = await createEditor();
+    const translator = await createEditor();
+    const reviewer = await createEditor();
+    const otherSession = await login(author.email);
+    const deletion = auth + '/me/account-deletion';
+    const deleteWith = (token: string, password = details.password) =>
+      api.post(deletion).auth(token, { type: 'bearer' }).send({ password });
+    await api.post(deletion).send({ password: details.password }).expect(401);
+    await deleteWith(author.token, 'incorrect-password').expect(422);
+    const materials = '/api/admin/v1/materials';
+
+    const create = (title: string) =>
+      api
+        .post(materials)
+        .auth(author.token, { type: 'bearer' })
+        .send({ type: 'Story', language: 'bg', title })
+        .expect(201);
+    const created = await create('Спомен от архива');
+    const material = created.body as MaterialResponse;
+    const draft = (await create('Лична чернова')).body as MaterialResponse;
+    const origin = materials + '/' + material.id;
+    const supported = await createUpload(author.token, 128, {
+      rightsEvidence: 'Проверени права.',
+    });
+    const unused = await createUpload(author.token);
+    const uploads = db.db().collection<{ _id: string }>('mediaUploads');
+    await uploads.updateOne(
+      { _id: supported.uploadId },
+      {
+        $set: {
+          status: 'Completed',
+          processingStatus: 'Ready',
+          accessStatus: 'Active',
+        },
+      },
+    );
+    const working = await api
+      .patch(origin)
+      .auth(author.token, { type: 'bearer' })
+      .set('If-Match', String(created.headers.etag))
+      .send({
+        body: 'История със запазен оригинал.',
+        categoryIds: [randomUUID()],
+        topicIds: [randomUUID()],
+        sourceIds: [randomUUID()],
+        mediaRefs: [{ mediaId: supported.uploadId, role: 'hero', order: 0 }],
+        rights: {
+          publicDisplayAllowed: true,
+          statement: 'Разрешено показване.',
+        },
+      })
+      .expect(200);
+    const transition = (action: string, expectedVersion: number) =>
+      api
+        .post(origin + '/transitions')
+        .auth(action === 'SubmitForReview' ? author.token : reviewer.token, {
+          type: 'bearer',
+        })
+        .send({ action, expectedVersion })
+        .expect(200);
+    await transition(
+      'SubmitForReview',
+      (working.body as MaterialResponse).version,
+    );
+    await transition('StartReview', 3);
+    const published = await transition('Publish', 4);
+    const publicUrl = '/api/v1/materials/' + material.slug;
+    const publicOriginal = await api.get(publicUrl).expect(200);
+    const proposals =
+      '/api/v1/author/materials/' + material.id + '/translation-proposals';
+    const proposal = await api
+      .post(proposals)
+      .auth(translator.token, { type: 'bearer' })
+      .send({
+        locale: 'en',
+        sourceRevisionNumber: 2,
+        content: { title: 'Archive story', body: 'The published translation.' },
+      })
+      .expect(201);
+    const item = String(proposal.headers.location);
+    const submitted = await api
+      .post(item + '/submissions')
+      .auth(translator.token, { type: 'bearer' })
+      .set('If-Match', String(proposal.headers.etag))
+      .expect(200);
+    const approved = await api
+      .post(
+        '/api/admin/v1/translation-proposals/' +
+          proposal.body.id +
+          '/publication',
+      )
+      .auth(reviewer.token, { type: 'bearer' })
+      .set('If-Match', String(submitted.headers.etag))
+      .send({
+        expectedPublicationVersion: 0,
+        reviewedOriginalRevisionNumber: 2,
+      })
+      .expect(200);
+    const english = await api.get(publicUrl + '/translations/en').expect(200);
+    await api
+      .put(item)
+      .auth(translator.token, { type: 'bearer' })
+      .set('If-Match', String(approved.headers.etag))
+      .send({
+        content: {
+          title: 'New private translation',
+          body: 'Delete this translated draft.',
+        },
+      })
+      .expect(200);
+    await api
+      .patch(origin)
+      .auth(author.token, { type: 'bearer' })
+      .set('If-Match', String(published.headers.etag))
+      .send({ title: 'Работна редакция на оригинала' })
+      .expect(200);
+
+    await api
+      .put('/api/v1/account/saved-materials/' + material.id)
+      .auth(author.token, { type: 'bearer' })
+      .expect(204);
+    const requests = await Promise.all([
+      deleteWith(author.token),
+      deleteWith(otherSession.token),
+    ]);
+    assert(
+      requests.every(({ status }) => status === 200 || status === 401),
+      JSON.stringify(requests.map(({ status, body }) => ({ status, body }))),
+    );
+    const receipts = requests.filter(({ status }) => status === 200);
+    assert(receipts.length);
+    assert.equal(new Set(receipts.map(({ body }) => body.reference)).size, 1);
+    assert.equal(receipts[0].body.filesPending, true);
+    assert.equal(
+      await db
+        .db()
+        .collection<{ _id: string }>('accountDeletions')
+        .countDocuments({ _id: author.id }),
+      1,
+    );
+    await api
+      .get(auth + '/me')
+      .auth(otherSession.token, { type: 'bearer' })
+      .expect(401);
+    await api
+      .post(auth + '/refresh')
+      .auth(otherSession.refreshToken, { type: 'bearer' })
+      .expect(401);
+    await api
+      .get(materials + '/' + draft.id)
+      .auth(reviewer.token, { type: 'bearer' })
+      .expect(404);
+    await api
+      .get(publicUrl)
+      .expect(200, { ...publicOriginal.body, authorAnonymized: true });
+    staleHits = [
+      { _id: material.id, _source: { revision: 2 }, sort: [1, material.id] },
+    ];
+    try {
+      const search = await api
+        .get('/api/v1/archive/search')
+        .query({ q: 'Спомен' })
+        .expect(200);
+      assert.equal(search.body.items[0].authorAnonymized, true);
+    } finally {
+      staleHits = undefined;
+    }
+    await api.get(publicUrl + '/translations/en').expect(200, english.body);
+    assert.equal(
+      await db
+        .db()
+        .collection('savedMaterials')
+        .countDocuments({ accountId: author.id }),
+      0,
+    );
+    assert.equal(
+      await uploads.countDocuments({
+        _id: supported.uploadId,
+        accessStatus: 'Active',
+      }),
+      1,
+    );
+
+    const receipt = await deleteWith(translator.token).expect(200);
+    assert.equal(receipt.body.filesPending, false);
+    await api.get(publicUrl + '/translations/en').expect(200, english.body);
+    assert.equal(
+      await db
+        .db()
+        .collection('translationRevisions')
+        .countDocuments({ proposalId: proposal.body.id }),
+      1,
+    );
+    const reviewedTranslation = await api
+      .get(
+        '/api/admin/v1/translation-proposals/' +
+          proposal.body.id +
+          '/comparison',
+      )
+      .query({ view: 'published' })
+      .auth(reviewer.token, { type: 'bearer' })
+      .expect(200);
+    assert.equal(reviewedTranslation.body.contributorName, undefined);
+
+    const erasures = '/internal/media/v1/erasures';
+    await api
+      .post(erasures + '/lease')
+      .auth(reviewer.token, { type: 'bearer' })
+      .expect(401);
+    await uploads.updateOne(
+      { _id: unused.uploadId },
+      { $set: { erasureAvailableAt: new Date(0) } },
+    );
+    const lease = () =>
+      api.post(erasures + '/lease').auth(mediaServiceToken, { type: 'bearer' });
+    const first = await lease().expect(200);
+    assert.equal(first.body.assetId, unused.uploadId);
+    await uploads.updateOne(
+      { _id: unused.uploadId },
+      { $set: { erasureAvailableAt: new Date(0) } },
+    );
+    const second = await lease().expect(200);
+    const complete = (attemptId: string) =>
+      api
+        .post(erasures + '/' + unused.uploadId + '/complete')
+        .auth(mediaServiceToken, { type: 'bearer' })
+        .send({ attemptId });
+    await complete(first.body.attemptId).expect(409);
+    await complete(second.body.attemptId).expect(204);
+    await complete(second.body.attemptId).expect(204);
+    assert.equal(await uploads.countDocuments({ _id: unused.uploadId }), 0);
+    assert.equal(
+      await uploads.countDocuments({
+        _id: supported.uploadId,
+        accessStatus: 'Active',
+      }),
+      1,
+    );
+
+    const administrator = await createAdministrator();
+    const unverified = await login(administrator.email);
+    await deleteWith(unverified.token).expect(403);
+    await api
+      .get(auth + '/me')
+      .auth(unverified.token, { type: 'bearer' })
+      .expect(200);
+  });
+
   void it('should keep passwords, tokens and MFA values out of application logs', () => {
     for (const value of sensitiveSamples) {
       assert(!serverLog.includes(value));

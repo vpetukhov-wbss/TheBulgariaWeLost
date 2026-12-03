@@ -379,6 +379,9 @@ export class MaterialDetailDto {
 }
 
 export class MaterialSummaryDto {
+  @ApiPropertyOptional()
+  authorAnonymized?: boolean;
+
   @ApiProperty({ format: 'uuid' })
   id: string;
 
@@ -443,6 +446,9 @@ export class PublicEpisodeDto {
 }
 
 export class PublicMaterialDto {
+  @ApiPropertyOptional()
+  authorAnonymized?: boolean;
+
   @ApiPropertyOptional({ type: PublicEpisodeDto })
   episode?: PublicEpisodeDto;
 

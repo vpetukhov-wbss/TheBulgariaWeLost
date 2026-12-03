@@ -119,6 +119,9 @@
               item.title
             }}</a>
           </h2>
+          @if (item.authorAnonymized) {
+            <p>{{ 'Без автор' | t }}</p>
+          }
           @if (item.summary) {
             <p>{{ item.summary }}</p>
           }

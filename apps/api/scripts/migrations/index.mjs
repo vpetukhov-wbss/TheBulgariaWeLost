@@ -1,3 +1,4 @@
+import { accountDeletionMigration } from './019-account-deletion.mjs';
 import { advertisingMigration } from './016-advertising.mjs';
 import { archiveSearchMigration } from './015-archive-search.mjs';
 import { authFoundationMigration } from './001-auth-foundation.mjs';
@@ -36,4 +37,5 @@ export const migrations = [
   advertisingMigration,
   materialTranslationsMigration,
   translationReviewMigration,
+  accountDeletionMigration,
 ];

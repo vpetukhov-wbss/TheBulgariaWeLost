@@ -98,6 +98,12 @@ internal sealed class MediaApp : WebApplicationFactory<Program>
         public byte[]? BytesFor(string fileKey) =>
             objects.TryGetValue(fileKey, out var bytes) ? bytes : null;
 
+        public Task DeleteAsync(string locationId, string fileKey, CancellationToken cancellationToken)
+        {
+            objects.Remove(fileKey);
+            return Task.CompletedTask;
+        }
+
         public Task ProbeAsync(string locationId, CancellationToken cancellationToken)
         {
             ProbeCount++;
