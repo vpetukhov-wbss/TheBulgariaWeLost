@@ -6,6 +6,7 @@ import { createHash, createHmac, randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, request as createRequest, test } from '@playwright/test';
 import type { APIRequestContext, APIResponse, Page } from '@playwright/test';
+import type { AccountDeletionReceipt } from '../src/app/api/generated/models/account-deletion-receipt';
 import type { AdDailyMetric } from '../src/app/api/generated/models/ad-daily-metric';
 import type { AdPlacementResult } from '../src/app/api/generated/models/ad-placement-result';
 import type { AdminUserDetail } from '../src/app/api/generated/models/admin-user-detail';
@@ -16,7 +17,11 @@ import type { LoginResponse } from '../src/app/api/generated/models/login-respon
 import type { MaterialDetail } from '../src/app/api/generated/models/material-detail';
 import type { MediaAsset } from '../src/app/api/generated/models/media-asset';
 import type { MediaReadGrant } from '../src/app/api/generated/models/media-read-grant';
+import type { ModerationCasePage } from '../src/app/api/generated/models/moderation-case-page';
+import type { ModerationReportPage } from '../src/app/api/generated/models/moderation-report-page';
 import type { PublicMaterial } from '../src/app/api/generated/models/public-material';
+import type { PublicTranslation } from '../src/app/api/generated/models/public-translation';
+import type { TranslationProposalDetail } from '../src/app/api/generated/models/translation-proposal-detail';
 import type { RebuildSearchResult } from '../src/app/api/generated/models/rebuild-search-result';
 import type { StorageHealth } from '../src/app/api/generated/models/storage-health';
 import type { StorageLocationPage } from '../src/app/api/generated/models/storage-location-page';
@@ -497,7 +502,15 @@ test('guest, author, editor and administrator can complete the staging archive f
     });
     if (restoreDirectory) {
       await test.step('Restore MongoDB and SFTP in an isolated stack and rebuild search', async () => {
-        await verifyRestore(restoreDirectory, adminSession.token, episode, archivedAsset);
+        await verifyRestore(
+          restoreDirectory,
+          request,
+          editorSession,
+          adminSession.token,
+          password,
+          episode,
+          archivedAsset,
+        );
       });
     }
     await test.step('Administrator can read the dashboard at a narrow viewport', async () => {
@@ -518,20 +531,120 @@ test('guest, author, editor and administrator can complete the staging archive f
   }
 });
 
+const restoreStoryTitle = 'Дневник от възстановяването';
+
+async function publishRestoreStory(
+  request: APIRequestContext,
+  ownerToken: string,
+  editorToken: string,
+  episode: PublicMaterial,
+) {
+  const author = api(request, ownerToken);
+  const admin = api(request, editorToken);
+  const create = (title: string) =>
+    author.post(contributions, { language: 'bg', title, type: 'Story' });
+  const created = await create(restoreStoryTitle);
+  const story = await json<MaterialDetail>(created, 201);
+  const privateDraft = await json<MaterialDetail>(await create('Чернова преди изтриването'), 201);
+  const ownPath = contributions + '/' + story.id;
+  const revised = await json<MaterialDetail>(
+    await author.patch(
+      ownPath,
+      {
+        body: 'Синтетичен текст за пробно възстановяване.',
+        categoryIds: episode.content.categoryIds,
+        topicIds: episode.content.topicIds,
+        sourceIds: episode.content.sourceIds,
+        rights,
+      },
+      created.headers()['etag'],
+    ),
+    200,
+  );
+  const submitted = await json<MaterialDetail>(
+    await author.post(ownPath + '/submissions', { expectedVersion: revised.version }),
+    200,
+  );
+  const transitions = backOffice + '/materials/' + story.id + '/transitions';
+  const review = await json<MaterialDetail>(
+    await admin.post(transitions, { action: 'StartReview', expectedVersion: submitted.version }),
+    200,
+  );
+  await check(
+    await admin.post(transitions, { action: 'Publish', expectedVersion: review.version }),
+    200,
+  );
+
+  const publicPath = '/api/v1/materials/' + story.slug;
+  const original = await json<PublicMaterial>(await api(request).get(publicPath), 200);
+  const variants = [
+    { author, locale: 'en', title: 'The restore diary' },
+    { author: admin, locale: 'de', title: 'Das Tagebuch der Wiederherstellung' },
+  ] as const;
+  const translations: PublicTranslation[] = [];
+  for (const variant of variants) {
+    const proposal = await variant.author.post(ownPath + '/translation-proposals', {
+      locale: variant.locale,
+      sourceRevisionNumber: original.revisionNumber,
+      content: { title: variant.title, body: variant.title },
+    });
+    const createdTranslation = await json<TranslationProposalDetail>(proposal, 201);
+    const proposalPath = '/api/v1/author/translation-proposals/' + createdTranslation.id;
+    const pending = await check(
+      await variant.author.post(
+        proposalPath + '/submissions',
+        {},
+        { 'if-match': proposal.headers()['etag'] },
+      ),
+      200,
+    );
+    await check(
+      await admin.post(
+        backOffice + '/translation-proposals/' + createdTranslation.id + '/publication',
+        { expectedPublicationVersion: 0, reviewedOriginalRevisionNumber: original.revisionNumber },
+        { 'if-match': pending.headers()['etag'] },
+      ),
+      200,
+    );
+    translations.push(
+      await json<PublicTranslation>(
+        await api(request).get(publicPath + '/translations/' + variant.locale),
+        200,
+      ),
+    );
+  }
+  return { story: original, publicPath, translations, privateDraftId: privateDraft.id };
+}
+
 async function verifyRestore(
   directory: string,
+  source: APIRequestContext,
+  deleted: LoginResponse,
   token: string,
+  password: string,
   episode: MaterialDetail,
   assetId: string,
 ) {
   const repository = resolve('../..');
   const configuration = process.env['STAGING_ENV_FILE'];
   if (!configuration) throw new Error('STAGING_ENV_FILE is required for the restore rehearsal.');
-  await runFile(
-    resolve(repository, 'scripts/staging-restore.sh'),
-    ['prepare', resolve(repository, configuration), directory],
-    { cwd: repository, timeout: 300_000 },
+  const member = api(source, deleted.token);
+  const existing = await json<PublicMaterial>(
+    await api(source).get('/api/v1/materials/' + episode.slug),
+    200,
   );
+  const sample = await publishRestoreStory(source, deleted.token, token, existing);
+  const script = resolve(repository, 'scripts/staging-restore.sh');
+  const args = [resolve(repository, configuration), directory];
+  await runFile(script, ['snapshot', ...args], { cwd: repository, timeout: 90_000 });
+  await check(await member.get(auth + '/me'), 200);
+  const receipt = await json<AccountDeletionReceipt>(
+    await member.post(auth + '/me/account-deletion', { password }),
+    200,
+  );
+  expect(receipt.reference).toBeTruthy();
+  await check(await member.get(auth + '/me'), 401);
+  await runFile(script, ['prepare', ...args], { cwd: repository, timeout: 300_000 });
 
   const recovery = await createRequest.newContext({
     baseURL: 'https://localhost:8443',
@@ -551,6 +664,24 @@ async function verifyRestore(
       200,
     );
     expect(publication.content.episode?.transcript).toBe(transcript);
+    await check(await api(recovery, deleted.token).get(auth + '/me'), 401);
+    await check(await api(recovery, deleted.refreshToken).post(auth + '/refresh', {}), 401);
+    await check(
+      await guest.post(auth + '/email/login', { email: deleted.user.email, password }),
+      422,
+    );
+    await check(await admin.get(backOffice + '/materials/' + sample.privateDraftId), 404);
+    const recovered = await json<PublicMaterial>(await guest.get(sample.publicPath), 200);
+    expect(recovered).toEqual({ ...sample.story, authorAnonymized: true });
+    for (const translation of sample.translations) {
+      expect(
+        await json<PublicTranslation>(
+          await guest.get(sample.publicPath + '/translations/' + translation.locale),
+          200,
+        ),
+      ).toEqual(translation);
+    }
+
     const searchPath = '/api/v1/archive/search?q=' + encodeURIComponent('читалището');
     const before = await json<ArchiveSearchPage>(await guest.get(searchPath), 200);
     expect(before.items.map(({ id }) => id)).not.toContain(episode.id);
@@ -571,6 +702,38 @@ async function verifyRestore(
         { timeout: 30_000 },
       )
       .toContain(episode.id);
+
+    const restoredSearch = '/api/v1/archive/search?q=' + encodeURIComponent('възстановяването');
+    await expect
+      .poll(
+        async () => {
+          const results = await json<ArchiveSearchPage>(await guest.get(restoredSearch), 200);
+          return results.items.find(({ id }) => id === sample.story.id)?.authorAnonymized;
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+
+    await check(
+      await guest.post(
+        sample.publicPath + '/reports',
+        { reasonCode: 'Privacy', description: 'Синтетичен сигнал за лични данни в текста.' },
+        { 'idempotency-key': randomUUID() },
+      ),
+      202,
+    );
+    const cases = await json<ModerationCasePage>(
+      await admin.get(backOffice + '/moderation-cases'),
+      200,
+    );
+    const privacyCase = cases.items.find(({ targetId }) => targetId === sample.story.id);
+    expect(privacyCase?.priority).toBe('High');
+    if (!privacyCase) throw new Error('The restored story has no privacy report.');
+    const reports = await json<ModerationReportPage>(
+      await admin.get(backOffice + '/moderation-cases/' + privacyCase.id + '/reports'),
+      200,
+    );
+    expect(reports.items.map(({ reasonCode }) => reasonCode)).toContain('Privacy');
 
     const mediaPath = '/api/v1/media/assets/' + assetId;
     await check(await guest.post(mediaPath + '/read-grants', { variant: 'original' }), 401);

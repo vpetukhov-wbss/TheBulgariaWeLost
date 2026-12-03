@@ -4837,8 +4837,55 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       1,
     );
 
-    const receipt = await deleteWith(translator.token).expect(200);
+    const pendingVariant = await api
+      .post(proposals)
+      .auth(translator.token, { type: 'bearer' })
+      .send({
+        locale: 'fr',
+        sourceRevisionNumber: 2,
+        content: {
+          title: 'Récit des archives',
+          body: 'Une proposition pendant la suppression.',
+        },
+      })
+      .expect(201);
+    const pendingSubmission = await api
+      .post(String(pendingVariant.headers.location) + '/submissions')
+      .auth(translator.token, { type: 'bearer' })
+      .set('If-Match', String(pendingVariant.headers.etag))
+      .expect(200);
+    const decisionPath =
+      '/api/admin/v1/translation-proposals/' + pendingVariant.body.id;
+    const [receipt, decision] = await Promise.all([
+      deleteWith(translator.token).expect(200),
+      api
+        .post(decisionPath + '/publication')
+        .auth(reviewer.token, { type: 'bearer' })
+        .set('If-Match', String(pendingSubmission.headers.etag))
+        .send({
+          expectedPublicationVersion: 0,
+          reviewedOriginalRevisionNumber: 2,
+        }),
+    ]);
     assert.equal(receipt.body.filesPending, false);
+    if (decision.status === 200) {
+      const retained = await api
+        .get(publicUrl + '/translations/fr')
+        .expect(200);
+      assert.equal(retained.body.content.title, 'Récit des archives');
+      const comparison = await api
+        .get(decisionPath + '/comparison')
+        .query({ view: 'published' })
+        .auth(reviewer.token, { type: 'bearer' })
+        .expect(200);
+      assert.equal(comparison.body.contributorName, undefined);
+    } else {
+      assert(
+        [404, 409, 412].includes(decision.status),
+        String(decision.status),
+      );
+      await api.get(publicUrl + '/translations/fr').expect(404);
+    }
     await api.get(publicUrl + '/translations/en').expect(200, english.body);
     assert.equal(
       await db

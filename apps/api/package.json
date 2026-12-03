@@ -15,6 +15,7 @@
     "format:check": "prettier --check src test scripts",
     "typecheck": "tsc --noEmit",
     "test:e2e": "node --experimental-strip-types --test --test-concurrency=1 test/*.e2e-spec.ts",
+    "account-deletion-journal": "node dist/account-deletion-journal",
     "migrate": "node scripts/migrate.mjs",
     "seed:dev": "node scripts/seed.mjs",
     "seed:staging": "node scripts/seed.mjs --staging",
