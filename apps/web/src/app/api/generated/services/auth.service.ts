@@ -10,12 +10,15 @@ import { BaseService } from '../base-service';
 import { ArchiveApiConfiguration } from '../archive-api-configuration';
 import { StrictHttpResponse } from '../strict-http-response';
 
+import { AccountDeletionPreview } from '../models/account-deletion-preview';
 import { confirmEmail } from '../fn/auth/confirm-email';
 import { ConfirmEmail$Params } from '../fn/auth/confirm-email';
 import { confirmMfaEnrollment } from '../fn/auth/confirm-mfa-enrollment';
 import { ConfirmMfaEnrollment$Params } from '../fn/auth/confirm-mfa-enrollment';
 import { confirmNewEmail } from '../fn/auth/confirm-new-email';
 import { ConfirmNewEmail$Params } from '../fn/auth/confirm-new-email';
+import { getAccountDeletionPreview } from '../fn/auth/get-account-deletion-preview';
+import { GetAccountDeletionPreview$Params } from '../fn/auth/get-account-deletion-preview';
 import { getLocalePreferences } from '../fn/auth/get-locale-preferences';
 import { GetLocalePreferences$Params } from '../fn/auth/get-locale-preferences';
 import { getProfile } from '../fn/auth/get-profile';
@@ -270,6 +273,37 @@ export class AuthService extends BaseService {
     const resp = this.updateProfile$Response(params, context);
     return resp.pipe(
       map((r: StrictHttpResponse<Profile>): Profile => r.body)
+    );
+  }
+
+  /** Path part for operation `getAccountDeletionPreview()` */
+  static readonly GetAccountDeletionPreviewPath = '/api/v1/auth/me/account-deletion-preview';
+
+  /**
+   * Counts retained publications and unpublished work for the signed-in account. A publication with a pending edit can contribute to both counts. This operation does not change account or publication data.
+   *
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getAccountDeletionPreview()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getAccountDeletionPreview$Response(params?: GetAccountDeletionPreview$Params, context?: HttpContext): Observable<StrictHttpResponse<AccountDeletionPreview>> {
+    const obs = getAccountDeletionPreview(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * Counts retained publications and unpublished work for the signed-in account. A publication with a pending edit can contribute to both counts. This operation does not change account or publication data.
+   *
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getAccountDeletionPreview$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getAccountDeletionPreview(params?: GetAccountDeletionPreview$Params, context?: HttpContext): Observable<AccountDeletionPreview> {
+    const resp = this.getAccountDeletionPreview$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<AccountDeletionPreview>): AccountDeletionPreview => r.body)
     );
   }
 

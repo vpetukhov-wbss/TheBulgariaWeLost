@@ -62,6 +62,11 @@ export const routes: Routes = [
       import('./features/author/published-material-page').then((m) => m.PublishedMaterialPage),
   },
   {
+    path: 'account/privacy',
+    canActivate: [signedInGuard],
+    loadComponent: () => import('./features/account/account-privacy').then((m) => m.AccountPrivacy),
+  },
+  {
     path: 'account',
     canActivate: [signedInGuard],
     loadComponent: () => import('./features/account/account').then((m) => m.Account),
