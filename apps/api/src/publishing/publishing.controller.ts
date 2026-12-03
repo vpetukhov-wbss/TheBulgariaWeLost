@@ -22,6 +22,11 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { AllConfigType } from '../config/config.type';
 import { archiveSiteName, materialShareHtml } from './material-share';
+import {
+  STORY_LOCALE_CODES,
+  normalizeLocaleCode,
+} from '../locales/locale-registry';
+import { TranslationService } from './translation.service';
 import { AuthGuard } from '@nestjs/passport';
 import {
   ApiBearerAuth,
@@ -199,22 +204,38 @@ export class PublicPublishingController {
   constructor(
     private readonly publishing: PublishingService,
     private readonly config: ConfigService<AllConfigType>,
+    private readonly translations: TranslationService,
   ) {}
 
-  @Get(':slug/share-head')
+  @Get([':slug/share-head', ':slug/:locale/share-head'])
   @ApiExcludeEndpoint()
   @Header('Content-Type', 'text/html; charset=utf-8')
   @Header('Cache-Control', 'no-store')
-  async shareHead(@Param('slug') slug: string): Promise<string> {
+  async shareHead(
+    @Param('slug') slug: string,
+    @Param('locale') code?: string,
+  ): Promise<string> {
+    const unavailable = `<title>${archiveSiteName}</title><meta name="robots" content="noindex,follow">`;
     try {
       const material = await this.publishing.publicBySlug(slug);
+      if (!material.content.rights.publicDisplayAllowed) return unavailable;
+      const normalized = normalizeLocaleCode(code, STORY_LOCALE_CODES);
+      const editions = (
+        await this.translations.archiveEditions(material.id)
+      ).flatMap(({ slot, revision }) =>
+        revision ? [{ locale: slot.locale, content: revision.content }] : [],
+      );
+      const translation = editions.find(({ locale }) => locale === normalized);
+      if (code && !translation) return unavailable;
       return materialShareHtml(
         material,
         this.config.getOrThrow('app.frontendDomain', { infer: true }),
+        editions.map(({ locale }) => locale),
+        translation,
       );
     } catch (error: unknown) {
       if (!(error instanceof NotFoundException)) throw error;
-      return `<title>${archiveSiteName}</title><meta name="robots" content="noindex,follow">`;
+      return unavailable;
     }
   }
 

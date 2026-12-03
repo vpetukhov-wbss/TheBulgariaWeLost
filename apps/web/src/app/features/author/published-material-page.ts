@@ -215,6 +215,20 @@ export class PublishedMaterialPage {
       const translated = this.translated();
       const isEpisode = material?.type === 'Episode';
       const original = material?.content;
+      const path = '/materials/' + encodeURIComponent(material?.slug ?? this.slug());
+      const indexable =
+        Boolean(material?.content.rights?.publicDisplayAllowed) &&
+        (!this.requestedLanguage() || Boolean(translated));
+      const alternates =
+        material && indexable
+          ? [
+              ...this.options().map(({ lang, value }) => ({
+                language: lang,
+                path: value ? path + '/' + value : path,
+              })),
+              { language: 'x-default', path },
+            ]
+          : [];
       const description = translated
         ? translated.content.summary
         : original?.summary || original?.subtitle;
@@ -226,11 +240,10 @@ export class PublishedMaterialPage {
             isEpisode ? 'Епизод от българския архив.' : 'Материал от българския архив.',
           )
         ).slice(0, 160),
-        '/materials/' +
-          encodeURIComponent(material?.slug ?? this.slug()) +
-          (translated ? '/' + translated.locale : ''),
-        Boolean(material) && (!this.requestedLanguage() || Boolean(translated)),
+        translated ? path + '/' + translated.locale : path,
+        indexable,
         isEpisode ? '/assets/episode-share.png' : undefined,
+        alternates,
       );
     });
     effect(() => {

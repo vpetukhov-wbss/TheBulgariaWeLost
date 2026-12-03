@@ -1,4 +1,8 @@
-import { openPreferredStoryLanguage } from '../translations/story-languages';
+import {
+  openPreferredStoryLanguage,
+  StoryLanguages,
+  storyLocale,
+} from '../translations/story-languages';
 import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 import { AdSlot } from '../advertising/ad-slot';
@@ -50,6 +54,7 @@ function validYear(input: string | null): number | undefined {
 })
 export class ArchivePage {
   protected readonly preferredStoryLanguage = openPreferredStoryLanguage;
+  protected readonly languages = inject(StoryLanguages);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ArchiveSearchService);
@@ -89,6 +94,7 @@ export class ArchivePage {
     return {
       q: query.get('q') ?? undefined,
       type: this.materialTypes.find((type) => type === query.get('type')),
+      language: storyLocale(query.get('language')),
       fromYear: validYear(query.get('fromYear')),
       toYear: validYear(query.get('toYear')),
       cursor: query.get('cursor') ?? undefined,
@@ -136,7 +142,7 @@ export class ArchivePage {
       const canonical = this.entry.hasValue()
         ? '/archive/' + this.entry.value().kind + '/' + encodeURIComponent(this.entry.value().slug)
         : this.router.url.split(/[?#]/)[0];
-      const { q, type, fromYear, toYear, cursor } = this.filters();
+      const { q, type, language, fromYear, toYear, cursor } = this.filters();
       this.seo.set(
         this.heading(),
         this.description().slice(0, 160) ||
@@ -147,6 +153,7 @@ export class ArchivePage {
           this.unavailable() ||
           q ||
           type ||
+          language ||
           fromYear ||
           toYear ||
           cursor ||
@@ -165,6 +172,7 @@ export class ArchivePage {
       queryParams: {
         q: value('q'),
         type: value('type'),
+        language: value('language'),
         fromYear: value('fromYear'),
         toYear: value('toYear'),
       },

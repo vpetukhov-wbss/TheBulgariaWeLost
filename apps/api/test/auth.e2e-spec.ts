@@ -43,13 +43,22 @@ const mediaGrantSecret = `${randomUUID()}${randomUUID()}`;
 const mediaReadGrantSecret = `${randomUUID()}${randomUUID()}`;
 const mediaProbeToken = `${randomUUID()}${randomUUID()}`;
 const storageProbes: string[] = [];
-const indexPath = '/archive-materials-v1';
+const indexPath = '/archive-materials-v3';
 const indexed = new Map<
   string,
   { version: number; document: Record<string, unknown> }
 >();
 let staleHits:
-  | { _id: string; _source: { revision: number }; sort: [number, string] }[]
+  | {
+      _id: string;
+      _source: {
+        revision: number;
+        materialId?: string;
+        translationRevisionId?: string;
+        publicationVersion?: number;
+      };
+      sort: [number, string];
+    }[]
   | undefined;
 let mappingReceived = false;
 let rejectPublishedProjectionFor: string | undefined;
@@ -517,7 +526,7 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         MEDIA_PROBE_TOKEN: mediaProbeToken,
         OPERATIONS_BACKUP_REPORT_TOKEN: backupReportToken,
         OPENSEARCH_URL: `http://127.0.0.1:${probeAddress.port}`,
-        OPENSEARCH_INDEX: 'archive-materials-v1',
+        OPENSEARCH_INDEX: 'archive-materials-v3',
         MEDIA_ACCOUNT_QUOTA_BYTES: '1024',
         MEDIA_MAX_UPLOAD_BYTES: '33554432',
         AUTH_JWT_TOKEN_EXPIRES_IN:
@@ -1068,6 +1077,81 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       .findOne({ targetId: id, action: 'TranslationPublished' });
     assert.equal(newApproval?.metadata.reviewedOriginalRevisionNumber, 3);
 
+    const sitemapPath = '/api/v1/archive/sitemap.xml';
+    const canonical = '/materials/' + slug;
+    const searchPath = '/api/v1/archive/search';
+    const slots = db.db().collection<{
+      _id: string;
+      publishedRevisionId: string;
+    }>('materialTranslations');
+    const searchHit = async (locale: string) => {
+      const slot = await slots.findOne({ materialId: id, locale });
+      assert(slot);
+      return {
+        _id: slot._id,
+        _source: {
+          revision: 3,
+          materialId: id,
+          translationRevisionId: slot.publishedRevisionId,
+          publicationVersion: 1,
+        },
+        sort: [1, slot._id] as [number, string],
+      };
+    };
+    const germanHit = await searchHit('de');
+    for (
+      let attempt = 0;
+      attempt < 75 && !indexed.get(germanHit._id);
+      attempt++
+    ) {
+      await delay(150);
+    }
+    const germanDocument = indexed.get(germanHit._id)?.document;
+    assert.equal(
+      germanDocument?.translationRevisionId,
+      germanHit._source.translationRevisionId,
+    );
+    assert.equal(germanDocument?.language, 'de');
+    assert.deepEqual(germanDocument?.texts, {
+      german: {
+        title: translated.body.content.title,
+        summary: translated.body.content.summary,
+        body: 'Ein Textabschnitt.',
+      },
+    });
+    staleHits = [germanHit];
+    try {
+      const search = await api
+        .get(searchPath)
+        .query({ language: 'DE' })
+        .expect(200);
+      assert.deepEqual(
+        search.body.items.map(
+          (item: { canonicalPath: string }) => item.canonicalPath,
+        ),
+        [canonical + '/de'],
+      );
+      await api
+        .get(searchPath)
+        .query({ language: 'bg' })
+        .expect(200, { items: [] });
+      await api.get(searchPath).expect(200, { items: [] });
+    } finally {
+      staleHits = undefined;
+    }
+    const translatedHead = (
+      await api.get(originalPublicUrl + '/de/share-head').expect(200)
+    ).text;
+    assert(translatedHead.includes(canonical + '/de"'));
+    assert.match(translatedHead, /hreflang="de"/);
+    assert.match(translatedHead, /hreflang="bg"/);
+    assert.match(translatedHead, /hreflang="x-default"/);
+    assert(
+      (await api.get(sitemapPath).expect(200)).text.includes(
+        canonical + '/de</loc>',
+      ),
+    );
+
     const next = candidates[approvedIndex];
     await save(
       next.url,
@@ -1125,6 +1209,28 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     await withdrawal(editor.token, 0).expect(422);
     await withdrawal(editor.token, 2).expect(412);
     await withdrawal(editor.token, 1).expect(204);
+    staleHits = [germanHit];
+    try {
+      await api
+        .get(searchPath)
+        .query({ language: 'de' })
+        .expect(200, { items: [] });
+    } finally {
+      staleHits = undefined;
+    }
+    const withdrawnHead = (
+      await api.get(originalPublicUrl + '/de/share-head').expect(200)
+    ).text;
+    assert.match(withdrawnHead, /noindex,follow/);
+    assert(!withdrawnHead.includes(translated.body.content.title as string));
+    const originalHead = (
+      await api.get(originalPublicUrl + '/share-head').expect(200)
+    ).text;
+    assert.match(originalHead, /hreflang="ar"/);
+    assert.doesNotMatch(originalHead, /hreflang="de"/);
+    const sitemap = (await api.get(sitemapPath).expect(200)).text;
+    assert(sitemap.includes(canonical + '/ar</loc>'));
+    assert(!sitemap.includes(canonical + '/de</loc>'));
     await api.get(languages).expect(200, { locales: ['ar'] });
     await api.get(languages + '/de').expect(404);
     await api.get(languages + '/ar').expect(200);
@@ -1140,9 +1246,21 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     );
     const original = await api.get(originalPublicUrl).expect(200);
     assert.equal(original.body.content.title, 'Ново заглавие на оригинала');
+    const arabicHit = await searchHit('ar');
     await transition('Withdraw', 7).expect(200);
+    staleHits = [arabicHit];
+    try {
+      await api
+        .get(searchPath)
+        .query({ language: 'ar' })
+        .expect(200, { items: [] });
+    } finally {
+      staleHits = undefined;
+    }
     await api.get(languages).expect(404);
     await api.get(languages + '/ar').expect(404);
+    const withdrawnSitemap = (await api.get(sitemapPath).expect(200)).text;
+    assert(!withdrawnSitemap.includes(canonical));
   });
 
   void it('should require email confirmation and prevent registration from choosing a role', async () => {
@@ -2377,7 +2495,10 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       await delay(150);
     }
     assert(await outbox.findOne(retriedFilter));
-    assert.equal(indexed.get(initial.id)?.document.title, update.title);
+    const originalTexts = indexed.get(initial.id)?.document.texts as {
+      bulgarian: { title: string };
+    };
+    assert.equal(originalTexts.bulgarian.title, update.title);
 
     await api
       .post(rebuild)

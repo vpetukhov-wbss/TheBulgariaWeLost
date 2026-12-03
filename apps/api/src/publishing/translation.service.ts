@@ -37,7 +37,10 @@ import type {
   WithdrawTranslationDto,
 } from './dto/translation.dto';
 import { Material, MaterialRevision } from './persistence/material.schema';
-import { PublishingAuditEvent } from './persistence/publishing-event.schema';
+import {
+  PublishingAuditEvent,
+  PublishingOutboxEvent,
+} from './persistence/publishing-event.schema';
 import {
   MaterialTranslation,
   TranslationProposal,
@@ -69,6 +72,8 @@ export class TranslationService {
     private readonly revisions: Model<TranslationRevision>,
     @InjectModel(PublishingAuditEvent.name)
     private readonly audit: Model<PublishingAuditEvent>,
+    @InjectModel(PublishingOutboxEvent.name)
+    private readonly outbox: Model<PublishingOutboxEvent>,
     private readonly publishing: PublishingService,
     private readonly accountWrite: AccountWriteService,
   ) {}
@@ -598,12 +603,10 @@ export class TranslationService {
 
   async publicLanguages(slug: string): Promise<StoryLocaleCode[]> {
     const original = await this.publishing.publicBySlug(slug);
-    const languages = await this.translations
-      .find({ materialId: original.id, publishedRevisionId: { $exists: true } })
-      .select('locale')
-      .sort({ locale: 1 })
-      .exec();
-    return languages.map(({ locale }) => locale);
+    if (!original.content.rights.publicDisplayAllowed) return [];
+    return (await this.archiveEditions(original.id)).flatMap(
+      ({ slot, revision }) => (revision ? [slot.locale] : []),
+    );
   }
 
   async publicTranslation(
@@ -611,17 +614,10 @@ export class TranslationService {
     locale: StoryLocaleCode,
   ): Promise<PublicTranslationDto> {
     const original = await this.publishing.publicBySlug(slug);
-    const translation = await this.translations
-      .findOne({ materialId: original.id, locale })
-      .exec();
-    if (!translation?.publishedRevisionId) this.notFound();
-    const revision = await this.revisions
-      .findOne({
-        _id: translation.publishedRevisionId,
-        translationId: translation._id,
-      })
-      .exec();
-    if (!revision) this.notFound();
+    if (!original.content.rights.publicDisplayAllowed) this.notFound();
+    const edition = await this.publishedEdition(original.id, { locale });
+    if (!edition) this.notFound();
+    const { revision } = edition;
     return {
       materialId: original.id,
       slug: original.slug,
@@ -630,6 +626,51 @@ export class TranslationService {
       sourceRevisionNumber: revision.sourceRevisionNumber,
       content: this.content(revision.content),
     };
+  }
+
+  async publishedEdition(
+    materialId: string,
+    identity: { locale: StoryLocaleCode } | { _id: string },
+  ) {
+    const slot = await this.translations
+      .findOne({ materialId, ...identity })
+      .lean()
+      .exec();
+    if (!slot?.publishedRevisionId) return undefined;
+    const revision = await this.revisions
+      .findOne({ _id: slot.publishedRevisionId, translationId: slot._id })
+      .lean()
+      .exec();
+    return revision ? { slot, revision } : undefined;
+  }
+
+  async archiveEditions(materialId: string, session?: ClientSession) {
+    const slots = await this.translations
+      .find({ materialId, publicationVersion: { $gt: 0 } })
+      .session(session ?? null)
+      .sort({ locale: 1 })
+      .lean()
+      .exec();
+    const publishedIds = slots.flatMap(({ publishedRevisionId }) =>
+      publishedRevisionId ? [publishedRevisionId] : [],
+    );
+    const revisions = publishedIds.length
+      ? await this.revisions
+          .find({ _id: { $in: publishedIds } })
+          .session(session ?? null)
+          .lean()
+          .exec()
+      : [];
+    const byId = new Map(revisions.map((revision) => [revision._id, revision]));
+    return slots.map((slot) => {
+      const revision = slot.publishedRevisionId
+        ? byId.get(slot.publishedRevisionId)
+        : undefined;
+      return {
+        slot,
+        revision: revision?.translationId === slot._id ? revision : undefined,
+      };
+    });
   }
 
   private async ensureLanguage(
@@ -884,6 +925,23 @@ export class TranslationService {
       ],
       { session },
     );
+    if (decision.action !== 'TranslationChangesRequested') {
+      await this.outbox.create(
+        [
+          {
+            eventType: decision.action,
+            aggregateId: translation._id,
+            aggregateVersion: translation.publicationVersion,
+            payload: {
+              materialId: translation.materialId,
+              locale: translation.locale,
+            },
+            occurredAt: new Date(),
+          },
+        ],
+        { session },
+      );
+    }
   }
 
   private summary(

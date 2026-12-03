@@ -43,6 +43,21 @@
           </select>
         </label>
         <label>
+          {{ 'Език на историята' | t }}
+          <select name="language">
+            <option value="" [selected]="!filters().language">{{ 'Всички езици' | t }}</option>
+            @for (locale of languages.catalog(); track locale.code) {
+              <option
+                [value]="locale.code"
+                [attr.lang]="locale.code"
+                [selected]="filters().language === locale.code"
+              >
+                {{ locale.nativeName }}
+              </option>
+            }
+          </select>
+        </label>
+        <label>
           {{ 'От година' | t }}
           <input
             nbInput
@@ -110,20 +125,22 @@
 } @else if (results.hasValue()) {
   @let page = results.value();
   <section [attr.aria-label]="'Резултати от архива' | t">
-    @for (item of page.items; track item.id) {
+    @for (item of page.items; track item.canonicalPath ?? item.id) {
       <nb-card>
         <nb-card-body>
           <span>{{ types[item.type] | t }}</span>
-          <h2>
-            <a [routerLink]="['/materials', item.slug]" [info]="preferredStoryLanguage">{{
-              item.title
-            }}</a>
+          <h2 [attr.lang]="item.language" dir="auto">
+            <a
+              [routerLink]="item.canonicalPath ?? ['/materials', item.slug]"
+              [info]="filters().language || filters().q ? undefined : preferredStoryLanguage"
+              >{{ item.title }}</a
+            >
           </h2>
           @if (item.authorAnonymized) {
             <p>{{ 'Без автор' | t }}</p>
           }
           @if (item.summary) {
-            <p>{{ item.summary }}</p>
+            <p [attr.lang]="item.language" dir="auto">{{ item.summary }}</p>
           }
         </nb-card-body>
       </nb-card>

@@ -92,6 +92,6 @@ import { TranslationService } from './translation.service';
     SavedMaterialsService,
     TranslationService,
   ],
-  exports: [PublishingService],
+  exports: [PublishingService, TranslationService],
 })
 export class PublishingModule {}

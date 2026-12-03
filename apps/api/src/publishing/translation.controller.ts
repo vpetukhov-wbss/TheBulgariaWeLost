@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Headers,
   HttpCode,
   NotFoundException,
@@ -295,6 +296,7 @@ export class PublicTranslationsController {
   constructor(private readonly translations: TranslationService) {}
 
   @Get(':slug/translations')
+  @Header('Cache-Control', 'no-store')
   @ApiOkResponse({ type: PublishedTranslationLanguagesDto })
   async languages(
     @Param('slug') slug: string,
@@ -303,6 +305,7 @@ export class PublicTranslationsController {
   }
 
   @Get(':slug/translations/:locale')
+  @Header('Cache-Control', 'no-store')
   @ApiParam({ name: 'locale', enum: STORY_LOCALE_CODES })
   @ApiOkResponse({ type: PublicTranslationDto })
   get(

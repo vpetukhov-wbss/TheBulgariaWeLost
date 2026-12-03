@@ -7,9 +7,9 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { isUUID } from 'class-validator';
-import { Model } from 'mongoose';
+import { Connection, Model } from 'mongoose';
 import {
   createCipheriv,
   createDecipheriv,
@@ -34,7 +34,15 @@ import type {
   RebuildSearchResult,
   SearchMetrics,
 } from './discovery.dto';
-import { SearchIndex, type SearchPosition } from './search-index';
+import { TranslationService } from '../publishing/translation.service';
+import { materialPath } from '../publishing/material-share';
+import type { TranslationContent } from '../publishing/persistence/translation.schema';
+import {
+  languageGroup,
+  SearchIndex,
+  type SearchHit,
+  type SearchPosition,
+} from './search-index';
 
 const materialEvents = { 'payload.materialId': { $exists: true } };
 const pending = { ...materialEvents, searchProjectedAt: { $exists: false } };
@@ -48,12 +56,14 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
   private readonly cursorKey: Buffer;
 
   constructor(
+    @InjectConnection() private readonly connection: Connection,
     @InjectModel(Material.name) private readonly materials: Model<Material>,
     @InjectModel(MaterialRevision.name)
     private readonly revisions: Model<MaterialRevision>,
     @InjectModel(PublishingOutboxEvent.name)
     private readonly events: Model<PublishingOutboxEvent>,
     private readonly publishing: PublishingService,
+    private readonly translations: TranslationService,
     private readonly index: SearchIndex,
     private readonly config: ConfigService<AllConfigType>,
     private readonly catalog: CatalogService,
@@ -89,9 +99,13 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException({ code: 'invalid_year_range' });
     }
     const limit = query.limit ?? 20;
+    const language = query.language?.toLowerCase();
+    const languageField = language?.includes('-')
+      ? 'language'
+      : 'languageGroup';
     const terms = {
       type: query.type,
-      language: query.language,
+      [languageField]: language,
       topicIds: query.topicId,
       categoryIds: query.categoryId,
       placeIds: query.placeId,
@@ -118,10 +132,16 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
     // Cap hydration work on pages containing many obsolete index documents.
     const size = Math.max(20, limit);
     for (let batch = 0; batch < 4; batch++) {
-      const hits = await this.index.search(filters, query.q, size, after);
+      const hits = await this.index.search(
+        filters,
+        query.q,
+        size,
+        after,
+        language,
+      );
       for (const hit of hits) {
         after = hit.sort;
-        const item = await this.hydrate(hit._id, hit._source.revision, query);
+        const item = await this.hydrate(hit, query);
         if (item) items.push(item);
         if (items.length === limit) {
           const hasMore = hit !== hits[hits.length - 1] || hits.length === size;
@@ -145,12 +165,13 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
       .find(after ? { _id: { $gt: after } } : {})
       .sort({ _id: 1 })
       .limit(batchSize + 1)
+      .select('_id')
       .lean()
       .exec();
     const slice = rows.slice(0, batchSize);
     for (let start = 0; start < slice.length; start += 5) {
       await Promise.all(
-        slice.slice(start, start + 5).map((material) => this.project(material)),
+        slice.slice(start, start + 5).map(({ _id }) => this.project(_id)),
       );
     }
     return {
@@ -200,8 +221,14 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
       if (paths.length >= 50_000) break;
       try {
         const material = await this.publishing.publicById(row._id);
-        if (material.content.rights.publicDisplayAllowed)
-          paths.push('/materials/' + encodeURIComponent(material.slug));
+        if (!material.content.rights.publicDisplayAllowed) continue;
+        paths.push(materialPath(material.slug));
+        for (const {
+          slot,
+          revision,
+        } of await this.translations.archiveEditions(material.id)) {
+          if (revision) paths.push(materialPath(material.slug, slot.locale));
+        }
       } catch (error: unknown) {
         if (!(error instanceof NotFoundException)) throw error;
       }
@@ -274,11 +301,8 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
       if (!event) return;
       const claim = { _id: event._id, searchLease: token };
       try {
-        const material = await this.materials
-          .findById(event.aggregateId)
-          .lean()
-          .exec();
-        if (material) await this.project(material);
+        const materialId = event.payload.materialId;
+        if (typeof materialId === 'string') await this.project(materialId);
         await this.events
           .updateOne(claim, {
             $set: { searchProjectedAt: new Date() },
@@ -301,29 +325,96 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async project(material: Material): Promise<void> {
-    const revision =
-      material.status === MaterialStatus.Published &&
-      material.publicVisibility &&
-      material.publishedRevisionNumber
-        ? await this.revisions
-            .findOne({
-              materialId: material._id,
-              revisionNumber: material.publishedRevisionNumber,
-            })
-            .lean()
-            .exec()
-        : null;
-    const content = revision?.content;
-    if (!content?.rights.publicDisplayAllowed) {
-      await this.index.project(material._id, material.version, {
+  private async project(materialId: string): Promise<void> {
+    // Material and edition counters must come from the same snapshot. Their
+    // sum is monotonic for a slot, including withdrawal and republication.
+    const snapshot = await this.connection.transaction(
+      async (session) => {
+        const material = await this.materials
+          .findById(materialId)
+          .session(session)
+          .lean()
+          .exec();
+        if (!material) return undefined;
+        const revision =
+          material.status === MaterialStatus.Published &&
+          material.publicVisibility &&
+          material.publishedRevisionNumber
+            ? await this.revisions
+                .findOne({
+                  materialId,
+                  revisionNumber: material.publishedRevisionNumber,
+                })
+                .session(session)
+                .lean()
+                .exec()
+            : null;
+        const editions = await this.translations.archiveEditions(
+          materialId,
+          session,
+        );
+        return { material, revision, editions };
+      },
+      { readConcern: { level: 'snapshot' } },
+    );
+    if (!snapshot) return;
+
+    const { material, revision, editions } = snapshot;
+    if (!revision?.content.rights.publicDisplayAllowed) {
+      await this.index.project(materialId, material.version, {
         visible: false,
       });
+      for (const { slot } of editions) {
+        await this.index.project(
+          slot._id,
+          material.version + slot.publicationVersion,
+          { visible: false },
+        );
+      }
       return;
     }
-    await this.index.project(material._id, material.version, {
+
+    const { content } = revision;
+    const original = {
       visible: true,
-      revision: material.publishedRevisionNumber,
+      revision: revision.revisionNumber,
+      type: material.type,
+      language: material.language,
+      categoryIds: content.categoryIds,
+      topicIds: content.topicIds,
+      placeIds: content.placeIds ?? [],
+      historicalYear: content.historicalYear ?? null,
+    };
+    await this.index.project(
+      materialId,
+      material.version,
+      original,
+      this.searchText(content),
+    );
+    for (const { slot, revision: translated } of editions) {
+      const version = material.version + slot.publicationVersion;
+      if (!translated) {
+        await this.index.project(slot._id, version, { visible: false });
+        continue;
+      }
+      const edition = {
+        ...original,
+        materialId,
+        language: slot.locale,
+        translationRevisionId: translated._id,
+        publicationVersion: slot.publicationVersion,
+      };
+      await this.index.project(
+        slot._id,
+        version,
+        edition,
+        this.searchText(translated.content),
+      );
+    }
+  }
+
+  private searchText(content: TranslationContent & { subtitle?: string }) {
+    return {
       title: content.title,
       summary: content.summary ?? '',
       body: [
@@ -333,29 +424,23 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
       ]
         .filter(Boolean)
         .join('\n'),
-      type: material.type,
-      language: material.language,
-      categoryIds: content.categoryIds,
-      topicIds: content.topicIds,
-      placeIds: content.placeIds ?? [],
-      historicalYear: content.historicalYear ?? null,
-    });
+    };
   }
 
   private async hydrate(
-    id: string,
-    revision: number,
+    { _id, _source }: SearchHit,
     query: ArchiveSearchQuery,
   ): Promise<ArchiveSearchItem | undefined> {
-    if (!isUUID(id, '7')) return undefined;
+    if (_source.materialId && !query.q && !query.language) return undefined;
+    const id = _source.materialId ?? _id;
+    if (!isUUID(id, '7') || !isUUID(_id, '7')) return undefined;
     try {
       const material = await this.publishing.publicById(id);
       const { content } = material;
       if (
-        material.revisionNumber !== revision ||
+        material.revisionNumber !== _source.revision ||
         !content.rights.publicDisplayAllowed ||
         (query.type && material.type !== query.type) ||
-        (query.language && material.language !== query.language) ||
         (query.topicId && !content.topicIds.includes(query.topicId)) ||
         (query.categoryId && !content.categoryIds.includes(query.categoryId)) ||
         (query.placeId && !content.placeIds?.includes(query.placeId)) ||
@@ -366,14 +451,39 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
           (!content.historicalYear || content.historicalYear > query.toYear))
       )
         return undefined;
+
+      const edition = _source.materialId
+        ? await this.translations.publishedEdition(id, { _id })
+        : undefined;
+      if (
+        _source.materialId &&
+        (!edition ||
+          edition.slot.publicationVersion !== _source.publicationVersion ||
+          edition.revision._id !== _source.translationRevisionId)
+      )
+        return undefined;
+
+      const language = edition?.slot.locale ?? material.language;
+      const requested = query.language?.toLowerCase();
+      if (
+        requested &&
+        requested !==
+          (requested.includes('-')
+            ? language.toLowerCase()
+            : languageGroup(language))
+      ) {
+        return undefined;
+      }
+      const { title, summary } = edition?.revision.content ?? content;
       return {
         id,
         slug: material.slug,
+        canonicalPath: materialPath(material.slug, edition?.slot.locale),
         type: material.type,
-        language: material.language,
+        language,
         ...(material.authorAnonymized ? { authorAnonymized: true } : {}),
-        title: content.title,
-        ...(content.summary ? { summary: content.summary } : {}),
+        title,
+        ...(summary ? { summary } : {}),
       };
     } catch (error: unknown) {
       if (error instanceof NotFoundException) return undefined;

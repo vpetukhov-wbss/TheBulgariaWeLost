@@ -25,6 +25,10 @@ const material = {
   language: 'bg',
   title: original.content.title,
   ...original,
+  content: {
+    ...original.content,
+    rights: { publicDisplayAllowed: true, statement: 'Проверено' },
+  },
 };
 const arabic = { title: 'قصة من الأرشيف', body: 'ذكريات من ستارا زاغورا.' };
 const english = { title: 'A story from the archive', body: 'Memories from Stara Zagora.' };
@@ -77,7 +81,14 @@ async function setup(page: Page, role: 'User' | 'Editor' = 'User') {
         permissions: ['BackOffice.Access', 'Editorial.Manage'],
       });
     }
-    if (pathname === '/api/v1/archive/search') return json(route, { items: [material] });
+    if (pathname === '/api/v1/archive/search') {
+      const language = new URL(route.request().url()).searchParams.get('language');
+      const result =
+        language === 'ar'
+          ? { ...material, language, title: arabic.title, canonicalPath: address + '/ar' }
+          : material;
+      return json(route, { items: [result] });
+    }
     if (pathname === '/api/v1' + address) return json(route, material);
     return json(route, { code: 'not_found' }, 404);
   });
@@ -128,6 +139,14 @@ test('published language links work with keyboard, mobile RTL and independent re
     'href',
     new RegExp(address + '/ar$'),
   );
+  await expect(page.locator('link[hreflang="en"]')).toHaveAttribute(
+    'href',
+    new RegExp(address + '/en$'),
+  );
+  await expect(page.locator('link[hreflang="x-default"]')).toHaveAttribute(
+    'href',
+    new RegExp(address + '$'),
+  );
   await page.getByRole('button', { name: 'Запомни езика за четене' }).click();
   await expect(page.getByText('Предпочитан език за четене', { exact: true })).toBeVisible();
 
@@ -145,6 +164,20 @@ test('published language links work with keyboard, mobile RTL and independent re
   await page.reload();
   await expect(page.getByRole('heading', { name: original.content.title })).toBeVisible();
 
+  await page.goto('/archive');
+  const filter = page.getByRole('combobox', { name: 'Език на историята' });
+  await filter.selectOption('ar');
+  await page.getByRole('button', { name: 'Търси', exact: true }).click();
+  await expect(page).toHaveURL(/language=ar/);
+  const result = page.getByRole('link', { name: arabic.title });
+  await expect(result).toHaveAttribute('href', address + '/ar');
+  await result.click();
+  await expect(page).toHaveURL(new RegExp(address + '/ar$'));
+  await expect(heading).toHaveAttribute('dir', 'rtl');
+  await page.goBack();
+  await expect(page).toHaveURL(/language=ar/);
+  await expect(filter).toHaveValue('ar');
+  await expect(page.locator('link[hreflang="ar"]')).toHaveCount(0);
   await page.goto('/archive');
   await page.getByRole('link', { name: original.content.title }).click();
   await expect(page).toHaveURL(new RegExp(address + '/ar$'));

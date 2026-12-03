@@ -581,7 +581,7 @@ async function publishRestoreStory(
     { author, locale: 'en', title: 'The restore diary' },
     { author: admin, locale: 'de', title: 'Das Tagebuch der Wiederherstellung' },
   ] as const;
-  const translations: PublicTranslation[] = [];
+  const translations: { publication: PublicTranslation; proposalId: string }[] = [];
   for (const variant of variants) {
     const proposal = await variant.author.post(ownPath + '/translation-proposals', {
       locale: variant.locale,
@@ -606,12 +606,13 @@ async function publishRestoreStory(
       ),
       200,
     );
-    translations.push(
-      await json<PublicTranslation>(
+    translations.push({
+      proposalId: createdTranslation.id,
+      publication: await json<PublicTranslation>(
         await api(request).get(publicPath + '/translations/' + variant.locale),
         200,
       ),
-    );
+    });
   }
   return { story: original, publicPath, translations, privateDraftId: privateDraft.id };
 }
@@ -634,6 +635,34 @@ async function verifyRestore(
     200,
   );
   const sample = await publishRestoreStory(source, deleted.token, token, existing);
+  const origin = 'https://localhost';
+  const canonicalPath = '/materials/' + sample.story.slug;
+  const publicGuest = api(source);
+  const originalHtml = await (await check(await publicGuest.get(canonicalPath), 200)).text();
+  const englishHtml = await (await check(await publicGuest.get(canonicalPath + '/en'), 200)).text();
+  expect(originalHtml).toContain(`<link rel="canonical" href="${origin}${canonicalPath}">`);
+  expect(englishHtml).toContain(`<link rel="canonical" href="${origin}${canonicalPath}/en">`);
+  expect(englishHtml).toContain(
+    `<link rel="alternate" hreflang="bg" href="${origin}${canonicalPath}">`,
+  );
+  expect(originalHtml).toContain(
+    `<link rel="alternate" hreflang="en" href="${origin}${canonicalPath}/en">`,
+  );
+  expect(englishHtml).toContain('The restore diary');
+  const sitemap = await (await check(await publicGuest.get('/sitemap.xml'), 200)).text();
+  expect(sitemap).toContain(`<loc>${origin}${canonicalPath}/en</loc>`);
+  expect(sitemap).toContain(`<loc>${origin}${canonicalPath}/de</loc>`);
+  expect(sitemap).not.toContain(`<loc>${origin}${canonicalPath}/ar</loc>`);
+  const englishSearch = '/api/v1/archive/search?language=en&q=diaries';
+  await expect
+    .poll(
+      async () => {
+        const results = await json<ArchiveSearchPage>(await publicGuest.get(englishSearch), 200);
+        return results.items.find(({ id }) => id === sample.story.id)?.canonicalPath;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(canonicalPath + '/en');
   const script = resolve(repository, 'scripts/staging-restore.sh');
   const args = [resolve(repository, configuration), directory];
   await runFile(script, ['snapshot', ...args], { cwd: repository, timeout: 90_000 });
@@ -673,7 +702,7 @@ async function verifyRestore(
     await check(await admin.get(backOffice + '/materials/' + sample.privateDraftId), 404);
     const recovered = await json<PublicMaterial>(await guest.get(sample.publicPath), 200);
     expect(recovered).toEqual({ ...sample.story, authorAnonymized: true });
-    for (const translation of sample.translations) {
+    for (const { publication: translation } of sample.translations) {
       expect(
         await json<PublicTranslation>(
           await guest.get(sample.publicPath + '/translations/' + translation.locale),
@@ -713,6 +742,38 @@ async function verifyRestore(
         { timeout: 30_000 },
       )
       .toBe(true);
+    await expect
+      .poll(
+        async () => {
+          const recoveredEnglish = await json<ArchiveSearchPage>(
+            await guest.get(englishSearch),
+            200,
+          );
+          return recoveredEnglish.items.find(({ id }) => id === sample.story.id);
+        },
+        { timeout: 30_000 },
+      )
+      .toMatchObject({
+        canonicalPath: canonicalPath + '/en',
+        authorAnonymized: true,
+      });
+    const english = sample.translations.find(({ publication }) => publication.locale === 'en');
+    if (!english) throw new Error('The English edition was not published.');
+    await check(
+      await admin.post(`${backOffice}/translation-proposals/${english.proposalId}/withdrawal`, {
+        expectedPublicationVersion: 1,
+        reason: 'Приемателна проверка на свален превод.',
+      }),
+      204,
+    );
+    const withdrawn = await (await check(await guest.get(canonicalPath + '/en'), 200)).text();
+    expect(withdrawn).toContain('noindex,follow');
+    expect(withdrawn).not.toContain('The restore diary');
+    expect((await json<ArchiveSearchPage>(await guest.get(englishSearch), 200)).items).toEqual([]);
+    expect(await (await check(await guest.get('/sitemap.xml'), 200)).text()).not.toContain(
+      canonicalPath + '/en',
+    );
+    await check(await guest.get(sample.publicPath + '/translations/de'), 200);
 
     await check(
       await guest.post(
