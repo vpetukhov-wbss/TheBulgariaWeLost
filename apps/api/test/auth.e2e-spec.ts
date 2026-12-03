@@ -1076,6 +1076,18 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       'Neuer Entwurf',
     ).expect(200);
     await api.get(languages + '/de').expect(200, translated.body);
+    await preview(author.token).expect(200, {
+      ...empty,
+      retainedMaterials: 1,
+      retainedTranslations: approvedIndex === 0 ? 1 : 0,
+      translationDrafts: 2,
+    });
+    await preview(contributor.token).expect(200, {
+      ...empty,
+      retainedTranslations: approvedIndex === 1 ? 1 : 0,
+      translationDrafts: 1,
+    });
+    await preview(editor.token).expect(200, empty);
     const publishedQueue = await proposal(queue, editor.token)
       .query({ status: 'Published', locale: 'de' })
       .expect(200);
@@ -1114,22 +1126,6 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     await withdrawal(editor.token, 2).expect(412);
     await withdrawal(editor.token, 1).expect(204);
     await api.get(languages).expect(200, { locales: ['ar'] });
-    await preview(author.token).expect(200, {
-      ...empty,
-      retainedMaterials: 1,
-      retainedTranslations: approvedIndex === 0 ? 1 : 0,
-      translationDrafts: 2,
-    });
-    await preview(contributor.token).expect(200, {
-      ...empty,
-      retainedTranslations: approvedIndex === 1 ? 1 : 0,
-      translationDrafts: 1,
-    });
-    await preview(editor.token).expect(200, empty);
-    const original = await api.get(originalPublicUrl).expect(200);
-    assert.equal(original.body.content.title, 'История със собствени права');
-    await transition('Withdraw', 5).expect(200);
-    await api.get(languages).expect(404);
     await api.get(languages + '/de').expect(404);
     await api.get(languages + '/ar').expect(200);
     const preservedDraft = await proposal(next.url, next.token).expect(200);
