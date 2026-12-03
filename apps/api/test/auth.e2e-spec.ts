@@ -764,6 +764,19 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         .post(list)
         .auth(token, { type: 'bearer' })
         .send({ locale, sourceRevisionNumber, ...body(title) });
+    const deletionPreview = auth + '/me/account-deletion-preview';
+    const preview = (token: string) => proposal(deletionPreview, token);
+    const empty = {
+      retainedMaterials: 0,
+      materialDrafts: 0,
+      retainedTranslations: 0,
+      translationDrafts: 0,
+    };
+    await api.get(deletionPreview).expect(401);
+    await preview(contributor.token)
+      .expect('Cache-Control', 'private, no-store')
+      .expect(200, empty);
+    await preview(author.token).expect(200, { ...empty, materialDrafts: 1 });
     await api.get(languages).expect(404);
     await proposal(source, contributor.token).expect(404);
     const ownerSource = await proposal(source, author.token).expect(200);
@@ -1063,6 +1076,18 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       'Neuer Entwurf',
     ).expect(200);
     await api.get(languages + '/de').expect(200, translated.body);
+    await preview(author.token).expect(200, {
+      ...empty,
+      retainedMaterials: 1,
+      retainedTranslations: approvedIndex === 0 ? 1 : 0,
+      translationDrafts: 2,
+    });
+    await preview(contributor.token).expect(200, {
+      ...empty,
+      retainedTranslations: approvedIndex === 1 ? 1 : 0,
+      translationDrafts: 1,
+    });
+    await preview(editor.token).expect(200, empty);
     const publishedQueue = await proposal(queue, editor.token)
       .query({ status: 'Published', locale: 'de' })
       .expect(200);

@@ -1281,4 +1281,23 @@ export const english: Messages = {
   'Текущ публикуван оригинал': 'Current published original',
   'Черновата е по ревизия {0}. Показаният оригинал е ревизия {1}.':
     'This draft uses revision {0}. The displayed original is revision {1}.',
+  'Поверителност на профила': 'Account privacy',
+  'Какво се случва при изтриване на профил': 'What happens when you delete your account',
+  'Публикуваните ти истории остават в архива със същите адреси. Като автор ще се вижда „Без автор“.':
+    'Your published stories will stay in the archive at the same URLs. They will be credited as “No author”.',
+  'Публикуваните преводи остават. Името ти ще бъде премахнато от преводите, които си добавил.':
+    'Published translations will stay available. Your name will be removed from translations you contributed.',
+  'Черновите ти и непубликуваните ти предложения ще бъдат изтрити.':
+    'Your drafts and unpublished submissions will be deleted.',
+  'Когато условията за даден материал изискват посочване на автор, редакцията проверява как може да се показва материалът.':
+    'If a material’s terms require attribution, the editorial team will review how it can be displayed.',
+  'Изчислява се обхватът…': 'Calculating what is affected…',
+  'Материали с публикувана версия': 'Materials with a published version',
+  'Работни версии на материали': 'Material drafts',
+  'Текущи публикувани преводи': 'Current published translations',
+  'Непубликувани предложения и редакции на преводи': 'Unpublished translation proposals and edits',
+  'Обхватът временно не може да се зареди.':
+    'The account deletion preview is temporarily unavailable.',
+  'Ако в текст, снимка, видео или документ има твои лични данни, подай отделен сигнал за материала.':
+    'If a story, photo, video or document contains your personal data, submit a separate report for that material.',
 };

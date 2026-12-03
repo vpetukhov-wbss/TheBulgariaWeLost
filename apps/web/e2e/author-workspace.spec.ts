@@ -283,3 +283,44 @@ test('saves from a public page and removes a bookmark on mobile', async ({ page 
   await page.getByRole('button', { name: 'Премахни Спомен от фабриката' }).click();
   await expect(page.getByText('Няма запазени материали.', { exact: false })).toBeVisible();
 });
+
+test('opens the private deletion preview on mobile and retries in the selected interface language', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await mockApi(page);
+  let attempt = 0;
+  await page.route('**/api/v1/auth/me/account-deletion-preview', (route) => {
+    expect(route.request().headers()['authorization']).toMatch(/^Bearer \S+$/);
+    attempt += 1;
+    return respond(
+      route,
+      attempt === 1 ? 503 : 200,
+      attempt === 1
+        ? { code: 'unavailable' }
+        : {
+            retainedMaterials: 3,
+            materialDrafts: 2,
+            retainedTranslations: 5,
+            translationDrafts: 1,
+          },
+    );
+  });
+  await page.goto('/account/privacy');
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Faccount%2Fprivacy$/);
+  expect(attempt).toBe(0);
+  await login(page);
+  const accountPrivacy = page
+    .locator('nav.account-links')
+    .getByRole('link', { name: 'Поверителност' });
+  await accountPrivacy.press('Enter');
+  await expect(page).toHaveURL(/\/account\/privacy$/);
+  await expect(page.getByRole('alert')).toContainText('Обхватът временно не може да се зареди.');
+  await page.getByRole('button', { name: 'Опитай отново' }).press('Enter');
+  await expect(page.locator('dd')).toHaveText(['3', '2', '5', '1']);
+  await expect(page.getByText('Като автор ще се вижда', { exact: false })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Език на сайта' }).selectOption('en');
+  await expect(page.getByRole('heading', { name: 'Account privacy' })).toBeVisible();
+  await expect(page.getByText('Current published translations')).toBeVisible();
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth)).toBeLessThanOrEqual(360);
+});

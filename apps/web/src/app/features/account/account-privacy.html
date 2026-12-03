@@ -1,0 +1,57 @@
+<nb-card>
+  <nb-card-header>
+    <a routerLink="/account">{{ 'Към профила' | t }}</a>
+    <h1>{{ 'Поверителност на профила' | t }}</h1>
+  </nb-card-header>
+  <nb-card-body>
+    <h2>{{ 'Какво се случва при изтриване на профил' | t }}</h2>
+    <p>
+      {{
+        'Публикуваните ти истории остават в архива със същите адреси. Като автор ще се вижда „Без автор“.'
+          | t
+      }}
+    </p>
+    <p>
+      {{
+        'Публикуваните преводи остават. Името ти ще бъде премахнато от преводите, които си добавил.'
+          | t
+      }}
+    </p>
+    <p>{{ 'Черновите ти и непубликуваните ти предложения ще бъдат изтрити.' | t }}</p>
+    <p>
+      {{
+        'Когато условията за даден материал изискват посочване на автор, редакцията проверява как може да се показва материалът.'
+          | t
+      }}
+    </p>
+    @if (preview.isLoading()) {
+      <p role="status">{{ 'Изчислява се обхватът…' | t }}</p>
+    } @else if (preview.hasValue()) {
+      @let counts = preview.value();
+      <dl>
+        <dt>{{ 'Материали с публикувана версия' | t }}</dt>
+        <dd>{{ counts.retainedMaterials | siteNumber }}</dd>
+        <dt>{{ 'Работни версии на материали' | t }}</dt>
+        <dd>{{ counts.materialDrafts | siteNumber }}</dd>
+        <dt>{{ 'Текущи публикувани преводи' | t }}</dt>
+        <dd>{{ counts.retainedTranslations | siteNumber }}</dd>
+        <dt>{{ 'Непубликувани предложения и редакции на преводи' | t }}</dt>
+        <dd>{{ counts.translationDrafts | siteNumber }}</dd>
+      </dl>
+    } @else {
+      <nb-alert status="warning" role="alert">
+        {{ 'Обхватът временно не може да се зареди.' | t }}
+      </nb-alert>
+      <button nbButton outline type="button" (click)="preview.reload()">
+        {{ 'Опитай отново' | t }}
+      </button>
+    }
+    <p>
+      {{
+        'Ако в текст, снимка, видео или документ има твои лични данни, подай отделен сигнал за материала.'
+          | t
+      }}
+    </p>
+    <a routerLink="/report">{{ 'Подай сигнал' | t }}</a>
+  </nb-card-body>
+</nb-card>

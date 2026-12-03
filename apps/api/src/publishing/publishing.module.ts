@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AccountDeletionPreviewController } from './account-deletion-preview.controller';
+import { AccountDeletionPreviewService } from './account-deletion-preview.service';
 import { AuthModule } from '../auth/auth.module';
 import { Account, AccountSchema } from '../auth/persistence/account.schema';
 import { BackOfficeGuard } from '../back-office/back-office.guard';
@@ -70,6 +72,7 @@ import { TranslationService } from './translation.service';
     ]),
   ],
   controllers: [
+    AccountDeletionPreviewController,
     PublishingController,
     PublicPublishingController,
     AuthorController,
@@ -79,6 +82,7 @@ import { TranslationService } from './translation.service';
     PublicTranslationsController,
   ],
   providers: [
+    AccountDeletionPreviewService,
     PublishingService,
     BackOfficeGuard,
     SavedMaterialsService,
