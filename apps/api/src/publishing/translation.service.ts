@@ -6,19 +6,34 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
-import { Connection, Model, mongo, type ClientSession } from 'mongoose';
+import {
+  Connection,
+  Model,
+  mongo,
+  type ClientSession,
+  type PipelineStage,
+} from 'mongoose';
 import { uuidv7 } from 'uuidv7';
+import { Account } from '../auth/persistence/account.schema';
 import type { SignedInAccount } from '../auth/strategies/jwt.strategy';
 import { AuditTargetType } from '../back-office/audit-event.types';
 import type { StoryLocaleCode } from '../locales/locale-registry';
 import type {
+  ContributorTranslationSourceDto,
   CreateTranslationProposalDto,
+  ListTranslationReviewsDto,
   PublicTranslationDto,
   PublishTranslationDto,
   SaveTranslationDraftDto,
+  TranslationComparisonDto,
   TranslationContentDto,
+  TranslationDecisionDto,
   TranslationProposalDetailDto,
   TranslationProposalSummaryDto,
+  TranslationReviewItemDto,
+  TranslationReviewPageDto,
+  TranslationSourceDto,
+  WithdrawTranslationDto,
 } from './dto/translation.dto';
 import { Material, MaterialRevision } from './persistence/material.schema';
 import { PublishingAuditEvent } from './persistence/publishing-event.schema';
@@ -42,6 +57,7 @@ export class TranslationService {
   constructor(
     @InjectConnection() private readonly connection: Connection,
     @InjectModel(Material.name) private readonly materials: Model<Material>,
+    @InjectModel(Account.name) private readonly accounts: Model<Account>,
     @InjectModel(MaterialRevision.name)
     private readonly originals: Model<MaterialRevision>,
     @InjectModel(MaterialTranslation.name)
@@ -54,6 +70,28 @@ export class TranslationService {
     private readonly audit: Model<PublishingAuditEvent>,
     private readonly publishing: PublishingService,
   ) {}
+
+  async contributorSource(
+    materialId: string,
+    contributorId: string,
+  ): Promise<ContributorTranslationSourceDto> {
+    return this.connection.transaction(async (session) => {
+      const material = await this.sourceMaterial(
+        materialId,
+        contributorId,
+        session,
+      );
+      const owned = material.authorId === contributorId;
+      const revisionNumber = owned
+        ? (material.workingRevisionNumber ?? material.publishedRevisionNumber)
+        : material.publishedRevisionNumber;
+      if (!revisionNumber) this.notFound();
+      return {
+        ...(await this.originalSource(material, revisionNumber, session)),
+        owned,
+      };
+    });
+  }
 
   async listMine(
     materialId: string,
@@ -237,6 +275,7 @@ export class TranslationService {
         proposal,
         { status: TranslationProposalStatus.Submitted },
         session,
+        true,
       );
       return this.detail({ ...entry, proposal: updated }, material);
     });
@@ -249,6 +288,243 @@ export class TranslationService {
       .exec();
     if (!material) this.notFound();
     return this.detail(entry, material);
+  }
+
+  async reviewQueue(
+    dto: ListTranslationReviewsDto,
+  ): Promise<TranslationReviewPageDto> {
+    const status = dto.status ?? TranslationProposalStatus.Submitted;
+    const page = dto.page ?? 1;
+    const pageSize = 30;
+    const locale = dto.locale;
+    const pagination: PipelineStage[] = [
+      { $skip: (page - 1) * pageSize },
+      { $limit: pageSize + 1 },
+    ];
+    const sort: PipelineStage = { $sort: { updatedAt: -1, _id: -1 } };
+    const published = status === TranslationProposalStatus.Published;
+    const selection: PipelineStage[] = published
+      ? [
+          {
+            $match: {
+              publishedRevisionId: { $exists: true },
+              ...(locale ? { locale } : {}),
+            },
+          },
+          sort,
+          ...pagination,
+          {
+            $project: {
+              translation: '$$ROOT',
+              revisionId: '$publishedRevisionId',
+            },
+          },
+        ]
+      : [
+          { $match: { status } },
+          sort,
+          {
+            $lookup: {
+              from: 'materialTranslations',
+              localField: 'translationId',
+              foreignField: '_id',
+              as: 'translation',
+            },
+          },
+          { $unwind: '$translation' },
+          ...(locale ? [{ $match: { 'translation.locale': locale } }] : []),
+          ...pagination,
+          { $project: { translation: 1, revisionId: '$latestRevisionId' } },
+        ];
+    const pipeline: PipelineStage[] = [
+      ...selection,
+      {
+        $lookup: {
+          from: 'translationRevisions',
+          localField: 'revisionId',
+          foreignField: '_id',
+          as: 'revision',
+        },
+      },
+      { $unwind: '$revision' },
+      {
+        $lookup: {
+          from: 'materialRevisions',
+          let: {
+            materialId: '$translation.materialId',
+            number: '$revision.sourceRevisionNumber',
+          },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ['$materialId', '$$materialId'] },
+                    { $eq: ['$revisionNumber', '$$number'] },
+                  ],
+                },
+              },
+            },
+            { $project: { _id: 0, title: '$content.title' } },
+          ],
+          as: 'source',
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          id: '$revision.proposalId',
+          locale: '$translation.locale',
+          status: { $literal: status },
+          title: {
+            $ifNull: [
+              { $arrayElemAt: ['$source.title', 0] },
+              '$revision.content.title',
+            ],
+          },
+        },
+      },
+    ];
+    const rows = published
+      ? await this.translations
+          .aggregate<TranslationReviewItemDto>(pipeline)
+          .exec()
+      : await this.proposals
+          .aggregate<TranslationReviewItemDto>(pipeline)
+          .exec();
+    return {
+      items: rows.slice(0, pageSize),
+      ...(rows.length > pageSize ? { nextPage: page + 1 } : {}),
+    };
+  }
+
+  async comparison(
+    id: string,
+    published: boolean,
+  ): Promise<TranslationComparisonDto> {
+    const entry = await this.entry({ _id: id, reviewed: true, published });
+    const material = await this.materials
+      .findById(entry.translation.materialId)
+      .exec();
+    if (!material) this.notFound();
+    const [source, account, original] = await Promise.all([
+      this.originalSource(material, entry.revision.sourceRevisionNumber),
+      this.accounts
+        .findById(entry.revision.contributorId)
+        .select('displayName firstName lastName')
+        .lean()
+        .exec(),
+      this.publishing.publicById(material._id).catch((error: unknown) => {
+        if (!(error instanceof NotFoundException)) throw error;
+        return null;
+      }),
+    ]);
+    const proposal = this.detail(entry, {
+      publicVisibility: original !== null,
+      publishedRevisionNumber: original?.revisionNumber,
+    });
+    if (published) {
+      proposal.status = TranslationProposalStatus.Published;
+      delete proposal.correctionNote;
+    }
+    return {
+      proposal,
+      source,
+      ...(original && source.revisionNumber !== original.revisionNumber
+        ? {
+            currentSource: this.sourceDto(
+              material,
+              original.revisionNumber,
+              original.content,
+            ),
+          }
+        : {}),
+      ...(account
+        ? {
+            contributorName:
+              account.displayName || `${account.firstName} ${account.lastName}`,
+          }
+        : {}),
+    };
+  }
+
+  async requestChanges(
+    id: string,
+    principal: SignedInAccount,
+    version: number,
+    dto: TranslationDecisionDto,
+    correlationId: string,
+  ): Promise<TranslationProposalDetailDto> {
+    return this.connection.transaction(async (session) => {
+      const entry = await this.entry({ _id: id, reviewed: true }, session);
+      this.requireVersion(entry.proposal.version, version);
+      if (entry.proposal.status !== TranslationProposalStatus.Submitted)
+        this.invalidStatus();
+      const updated = await this.change(
+        entry.proposal,
+        {
+          status: TranslationProposalStatus.ChangesRequested,
+          correctionNote: dto.reason,
+        },
+        session,
+      );
+      const original = await this.materials
+        .findById(entry.translation.materialId)
+        .session(session)
+        .exec();
+      if (!original) this.notFound();
+      await this.recordDecision(entry, principal, correlationId, session, {
+        action: 'TranslationChangesRequested',
+        reason: dto.reason,
+      });
+      return this.detail({ ...entry, proposal: updated }, original);
+    });
+  }
+
+  async withdraw(
+    id: string,
+    principal: SignedInAccount,
+    dto: WithdrawTranslationDto,
+    correlationId: string,
+  ): Promise<void> {
+    await this.connection.transaction(async (session) => {
+      const entry = await this.entry({ _id: id, published: true }, session);
+      const { proposal, translation, revision } = entry;
+      const withdrawn = await this.translations
+        .findOneAndUpdate(
+          {
+            _id: translation._id,
+            publicationVersion: dto.expectedPublicationVersion,
+          },
+          {
+            $unset: { publishedRevisionId: 1 },
+            $inc: { publicationVersion: 1 },
+          },
+          { new: true, session },
+        )
+        .exec();
+      if (!withdrawn) this.versionConflict();
+      if (
+        proposal.status === TranslationProposalStatus.Published &&
+        proposal.latestRevisionId === revision._id
+      ) {
+        await this.change(
+          proposal,
+          { status: TranslationProposalStatus.Withdrawn },
+          session,
+        );
+      }
+      await this.recordDecision(
+        { ...entry, translation: withdrawn },
+        principal,
+        correlationId,
+        session,
+        {
+          action: 'TranslationWithdrawn',
+          reason: dto.reason,
+        },
+      );
+    });
   }
 
   async publish(
@@ -295,28 +571,15 @@ export class TranslationService {
         { status: TranslationProposalStatus.Published },
         session,
       );
-      await this.audit.create(
-        [
-          {
-            actorId: principal.profile.id,
-            actorRole: principal.profile.role,
-            targetType: AuditTargetType.Material,
-            action: 'TranslationPublished',
-            targetId: translation.materialId,
-            targetVersion: original.revisionNumber,
-            metadata: {
-              proposalId: id,
-              locale: translation.locale,
-              publicationVersion: published.publicationVersion,
-              translationRevisionNumber: revision.revisionNumber,
-              sourceRevisionNumber: revision.sourceRevisionNumber,
-              reviewedOriginalRevisionNumber: original.revisionNumber,
-            },
-            correlationId,
-            occurredAt: new Date(),
-          },
-        ],
-        { session },
+      await this.recordDecision(
+        { ...entry, translation: published },
+        principal,
+        correlationId,
+        session,
+        {
+          action: 'TranslationPublished',
+          reviewedOriginalRevisionNumber: original.revisionNumber,
+        },
       );
       return this.detail(
         { proposal: updated, translation: published, revision },
@@ -429,19 +692,26 @@ export class TranslationService {
       _id,
       contributorId,
       reviewed,
-    }: { _id: string; contributorId?: string; reviewed?: boolean },
+      published,
+    }: {
+      _id: string;
+      contributorId?: string;
+      reviewed?: boolean;
+      published?: boolean;
+    },
     session?: ClientSession,
   ): Promise<ProposalRevision> {
     const proposal = await this.proposals
       .findOne({
         _id,
         ...(contributorId !== undefined ? { contributorId } : {}),
-        ...(reviewed
+        ...(reviewed && !published
           ? {
               status: {
                 $in: [
                   TranslationProposalStatus.Submitted,
                   TranslationProposalStatus.Published,
+                  TranslationProposalStatus.ChangesRequested,
                 ],
               },
             }
@@ -454,27 +724,41 @@ export class TranslationService {
       .findById(proposal.translationId)
       .session(session ?? null)
       .exec();
+    const revisionId = published
+      ? translation?.publishedRevisionId
+      : proposal.latestRevisionId;
+    if (!translation || !revisionId) this.notFound();
     const revision = await this.revisions
       .findOne({
-        _id: proposal.latestRevisionId,
+        _id: revisionId,
         proposalId: proposal._id,
         translationId: proposal.translationId,
       })
       .session(session ?? null)
       .exec();
-    if (!translation || !revision) this.notFound();
+    if (!revision) this.notFound();
     return { proposal, translation, revision };
   }
 
   private async change(
     proposal: TranslationProposal,
-    fields: Partial<Pick<TranslationProposal, 'status' | 'latestRevisionId'>>,
+    fields: Partial<
+      Pick<
+        TranslationProposal,
+        'status' | 'latestRevisionId' | 'correctionNote'
+      >
+    >,
     session: ClientSession,
+    clearCorrection = false,
   ): Promise<TranslationProposal> {
     const updated = await this.proposals
       .findOneAndUpdate(
         { _id: proposal._id, version: proposal.version },
-        { $set: fields, $inc: { version: 1 } },
+        {
+          $set: fields,
+          $inc: { version: 1 },
+          ...(clearCorrection ? { $unset: { correctionNote: 1 } } : {}),
+        },
         { new: true, session },
       )
       .exec();
@@ -523,6 +807,80 @@ export class TranslationService {
     };
   }
 
+  private async originalSource(
+    material: Material,
+    revisionNumber: number,
+    session?: ClientSession,
+  ): Promise<TranslationSourceDto> {
+    const revision = await this.originals
+      .findOne({ materialId: material._id, revisionNumber })
+      .session(session ?? null)
+      .exec();
+    if (!revision) this.notFound();
+    return this.sourceDto(material, revisionNumber, revision.content);
+  }
+
+  private sourceDto(
+    material: Material,
+    revisionNumber: number,
+    content: TranslationContent,
+  ): TranslationSourceDto {
+    return {
+      materialId: material._id,
+      slug: material.slug,
+      locale: material.language,
+      revisionNumber,
+      content: this.content(content),
+    };
+  }
+
+  private async recordDecision(
+    { proposal, translation, revision }: ProposalRevision,
+    principal: SignedInAccount,
+    correlationId: string,
+    session: ClientSession,
+    decision: {
+      action:
+        | 'TranslationPublished'
+        | 'TranslationChangesRequested'
+        | 'TranslationWithdrawn';
+      reason?: string;
+      reviewedOriginalRevisionNumber?: number;
+    },
+  ): Promise<void> {
+    await this.audit.create(
+      [
+        {
+          actorId: principal.profile.id,
+          actorRole: principal.profile.role,
+          targetType: AuditTargetType.Material,
+          action: decision.action,
+          targetId: translation.materialId,
+          targetVersion:
+            decision.reviewedOriginalRevisionNumber ??
+            revision.sourceRevisionNumber,
+          reason: decision.reason,
+          metadata: {
+            proposalId: proposal._id,
+            locale: translation.locale,
+            publicationVersion: translation.publicationVersion,
+            translationRevisionNumber: revision.revisionNumber,
+            sourceRevisionNumber: revision.sourceRevisionNumber,
+            ...(decision.reviewedOriginalRevisionNumber
+              ? {
+                  reviewedOriginalRevisionNumber:
+                    decision.reviewedOriginalRevisionNumber,
+                }
+              : {}),
+          },
+          correlationId,
+          occurredAt: new Date(),
+        },
+      ],
+      { session },
+    );
+  }
+
   private summary(
     proposal: TranslationProposal,
     locale: StoryLocaleCode,
@@ -547,6 +905,9 @@ export class TranslationService {
       revisionNumber: revision.revisionNumber,
       sourceRevisionNumber: revision.sourceRevisionNumber,
       publicationVersion: translation.publicationVersion,
+      ...(proposal.correctionNote
+        ? { correctionNote: proposal.correctionNote }
+        : {}),
       ...(original.publicVisibility && original.publishedRevisionNumber
         ? { currentOriginalRevisionNumber: original.publishedRevisionNumber }
         : {}),

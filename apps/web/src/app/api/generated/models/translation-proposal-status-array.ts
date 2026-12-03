@@ -9,5 +9,7 @@ import { TranslationProposalStatus } from './translation-proposal-status';
 export const TRANSLATION_PROPOSAL_STATUS: TranslationProposalStatus[] = [
   'Draft',
   'Submitted',
-  'Published'
+  'ChangesRequested',
+  'Published',
+  'Withdrawn'
 ];

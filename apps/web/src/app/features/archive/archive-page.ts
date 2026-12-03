@@ -1,3 +1,4 @@
+import { openPreferredStoryLanguage } from '../translations/story-languages';
 import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 import { AdSlot } from '../advertising/ad-slot';
@@ -48,6 +49,7 @@ function validYear(input: string | null): number | undefined {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ArchivePage {
+  protected readonly preferredStoryLanguage = openPreferredStoryLanguage;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(ArchiveSearchService);

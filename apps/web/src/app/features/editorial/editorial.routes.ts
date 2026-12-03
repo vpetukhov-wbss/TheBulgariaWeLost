@@ -27,6 +27,18 @@ export const editorialRoutes: Routes = [
     loadComponent: () => import('./material-review').then((m) => m.MaterialReview),
   },
   {
+    path: 'translations',
+    data: { requiredPermission: 'Editorial.Manage' },
+    loadComponent: () =>
+      import('../translations/translation-queue').then((m) => m.TranslationQueue),
+  },
+  {
+    path: 'translations/:id',
+    data: { requiredPermission: 'Editorial.Manage' },
+    loadComponent: () =>
+      import('../translations/translation-review').then((m) => m.TranslationReview),
+  },
+  {
     path: 'media',
     data: { requiredPermission: 'Editorial.Manage' },
     loadComponent: () => import('../admin-media/admin-media-list').then((m) => m.AdminMediaList),

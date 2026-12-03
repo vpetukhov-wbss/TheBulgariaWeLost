@@ -14,6 +14,7 @@ export type TranslationProposalDetail = TranslationProposalSummary & {
  * The current public original revision if the material is visible.
  */
 'currentOriginalRevisionNumber'?: number;
+'correctionNote'?: string;
 'content': TranslationContent;
 };
 

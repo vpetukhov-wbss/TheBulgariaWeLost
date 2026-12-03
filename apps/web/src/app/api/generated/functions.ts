@@ -159,6 +159,16 @@ export type { SaveMaterial$Params as SaveMaterial$Params } from './fn/authoring/
 export { saveMaterial as saveMaterial } from './fn/authoring/save-material';
 export type { RemoveSavedMaterial$Params as RemoveSavedMaterial$Params } from './fn/authoring/remove-saved-material';
 export { removeSavedMaterial as removeSavedMaterial } from './fn/authoring/remove-saved-material';
+export type { GetTranslationSource$Params as GetTranslationSource$Params } from './fn/translations/get-translation-source';
+export { getTranslationSource as getTranslationSource } from './fn/translations/get-translation-source';
+export type { ListEditorialTranslationReviews$Params as ListEditorialTranslationReviews$Params } from './fn/translations/list-editorial-translation-reviews';
+export { listEditorialTranslationReviews as listEditorialTranslationReviews } from './fn/translations/list-editorial-translation-reviews';
+export type { CompareEditorialTranslation$Params as CompareEditorialTranslation$Params } from './fn/translations/compare-editorial-translation';
+export { compareEditorialTranslation as compareEditorialTranslation } from './fn/translations/compare-editorial-translation';
+export type { RequestTranslationChanges$Params as RequestTranslationChanges$Params } from './fn/translations/request-translation-changes';
+export { requestTranslationChanges as requestTranslationChanges } from './fn/translations/request-translation-changes';
+export type { WithdrawPublishedTranslation$Params as WithdrawPublishedTranslation$Params } from './fn/translations/withdraw-published-translation';
+export { withdrawPublishedTranslation as withdrawPublishedTranslation } from './fn/translations/withdraw-published-translation';
 export type { ListMyTranslationProposals$Params as ListMyTranslationProposals$Params } from './fn/translations/list-my-translation-proposals';
 export { listMyTranslationProposals as listMyTranslationProposals } from './fn/translations/list-my-translation-proposals';
 export type { CreateTranslationProposal$Params as CreateTranslationProposal$Params } from './fn/translations/create-translation-proposal';

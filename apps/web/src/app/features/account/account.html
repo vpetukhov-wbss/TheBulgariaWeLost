@@ -48,6 +48,18 @@
           <a nbButton outline routerLink="/account/materials">{{ 'Моите материали' | t }}</a>
           <a nbButton outline routerLink="/account/saved">{{ 'Запазени материали' | t }}</a>
         </nav>
+        <app-translation-select
+          [label]="'Предпочитан език за четене' | t"
+          [options]="readingOptions()"
+          [value]="preferences.readingLocale() ?? ''"
+          [disabled]="!preferences.readingReady() || preferences.readingSaving()"
+          (chooseValue)="selectReading($event)"
+        />
+        @if (preferences.readingError()) {
+          <nb-alert status="warning" role="alert">{{
+            'Езикът не можа да се запази.' | t
+          }}</nb-alert>
+        }
         @if (success()) {
           <nb-alert status="success" role="status">{{ success() | t }}</nb-alert>
         }

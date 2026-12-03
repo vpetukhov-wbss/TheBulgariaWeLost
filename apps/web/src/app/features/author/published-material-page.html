@@ -1,0 +1,150 @@
+@if (material(); as current) {
+  @let version = translated();
+  @let selected = version?.locale ?? '';
+  @let language = version?.locale ?? current.language;
+  @let content = version?.content ?? current.content;
+  <article>
+    <a class="archive-link" routerLink="/archive">{{ 'Към архива' | t }}</a>
+    <nb-card class="language-card">
+      <nb-card-body>
+        <nav class="language-links" [attr.aria-label]="'Език на историята' | t">
+          <h2>{{ 'Език на историята' | t }}</h2>
+          <div class="badges">
+            @for (option of desktopOptions(); track option.value) {
+              <a
+                [routerLink]="languageLink(current.slug, option.value)"
+                queryParamsHandling="preserve"
+                [preserveFragment]="true"
+                [attr.aria-current]="selected === option.value ? 'page' : null"
+              >
+                <span [attr.lang]="option.lang" dir="auto">{{ option.label }}</span>
+                @if (!option.value) {
+                  <span class="original-label">{{ 'Оригинал' | t }}</span>
+                }
+              </a>
+            }
+          </div>
+          @if (hiddenOptions().length) {
+            <app-translation-select
+              [label]="'Още езици' | t"
+              [options]="[{ value: '', label: 'Избери език' | t }, ...hiddenOptions()]"
+              (chooseValue)="$event && changeLanguage($event)"
+            />
+          }
+        </nav>
+        <app-translation-select
+          class="language-menu"
+          [label]="'Език на историята' | t"
+          [options]="mobileOptions()"
+          [value]="selected"
+          (chooseValue)="changeLanguage($event)"
+        />
+        <div class="language-actions">
+          <a [routerLink]="['/account/materials', current.id, 'translations']">{{
+            'Предложи превод' | t
+          }}</a>
+          @if (version && preferences.readingReady()) {
+            @if (preferences.readingLocale() === version.locale) {
+              <span role="status">{{ 'Предпочитан език за четене' | t }}</span>
+            } @else {
+              <button
+                nbButton
+                outline
+                size="tiny"
+                type="button"
+                [disabled]="preferences.readingSaving()"
+                (click)="preferences.selectReading(version.locale)"
+              >
+                {{ 'Запомни езика за четене' | t }}
+              </button>
+            }
+          }
+        </div>
+        @if (preferences.readingError()) {
+          <p role="alert">{{ 'Езикът не можа да се запази.' | t }}</p>
+        }
+        @if (temporaryTranslationError()) {
+          <p role="status">
+            {{ 'Преводът временно не може да се зареди. Показваме оригинала.' | t }}
+          </p>
+          <button nbButton outline size="small" type="button" (click)="translation.reload()">
+            {{ 'Опитай отново' | t }}
+          </button>
+        } @else if (unavailableLanguage(); as unavailable) {
+          <p role="status">
+            {{
+              'Няма публикуван превод на {0}. Показваме оригинала.'
+                | t: [languages.name(unavailable)]
+            }}
+          </p>
+        }
+      </nb-card-body>
+    </nb-card>
+    <nb-card>
+      <nb-card-body>
+        @if (translation.isLoading()) {
+          <p role="status">{{ 'Зарежда се преводът…' | t }}</p>
+        } @else {
+          <h1 [attr.lang]="language" [attr.dir]="direction(language)">{{ content.title }}</h1>
+          @if (current.content.historicalYear) {
+            <p>
+              <a
+                routerLink="/archive/periods"
+                [queryParams]="{
+                  fromYear: current.content.historicalYear,
+                  toYear: current.content.historicalYear,
+                }"
+                >{{ '{0} г.' | t: [current.content.historicalYear] }}</a
+              >
+            </p>
+          }
+          @if (!version && current.content.subtitle) {
+            <p class="subtitle" [attr.lang]="language" [attr.dir]="direction(language)">
+              {{ current.content.subtitle }}
+            </p>
+          }
+          <app-translation-text [content]="content" [language]="language" [showTitle]="false" />
+          @if (current.type === 'Episode') {
+            <app-published-episode [material]="current" />
+            <app-ad-slot placement="Episode" [contextId]="current.id" />
+          }
+          <div class="actions">
+            @if (signedIn()) {
+              <button
+                nbButton
+                outline
+                type="button"
+                [disabled]="saving() || saved()"
+                (click)="save(current.id)"
+              >
+                {{ saved() ? ('Запазен материал' | t) : ('Запази материала' | t) }}
+              </button>
+              <a routerLink="/account/saved">{{ 'Запазени материали' | t }}</a>
+            } @else {
+              <a nbButton outline routerLink="/login" [queryParams]="{ returnTo }">
+                {{ 'Влез, за да запазиш материала' | t }}
+              </a>
+            }
+          </div>
+          @if (saved()) {
+            <p role="status">{{ 'Добавен в запазените материали.' | t }}</p>
+          }
+          @if (error()) {
+            <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
+          }
+          <app-material-report-form [slug]="current.slug" />
+        }
+      </nb-card-body>
+    </nb-card>
+  </article>
+} @else if (loadError()) {
+  <nb-alert status="warning" role="alert">{{ loadError() | t }}</nb-alert>
+  @if (!withdrawn()) {
+    <button nbButton outline type="button" (click)="publication.reload()">
+      {{ 'Опитай отново' | t }}
+    </button>
+  }
+  <a nbButton outline routerLink="/archive">{{ 'Към архива' | t }}</a>
+} @else {
+  <p role="status">{{ 'Зарежда се материалът…' | t }}</p>
+}

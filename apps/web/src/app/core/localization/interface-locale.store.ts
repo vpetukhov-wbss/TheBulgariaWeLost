@@ -12,6 +12,8 @@ import {
 import { distinctUntilChanged, firstValueFrom, map, Subject, takeUntil, timeout } from 'rxjs';
 import { INTERFACE_LOCALE_CODE } from '../../api/generated/models/interface-locale-code-array';
 import type { InterfaceLocaleCode } from '../../api/generated/models/interface-locale-code';
+import { STORY_LOCALE_CODE } from '../../api/generated/models/story-locale-code-array';
+import type { StoryLocaleCode } from '../../api/generated/models/story-locale-code';
 import { AuthService } from '../../api/generated/services/auth.service';
 
 export type Messages = Readonly<Record<string, string>>;
@@ -21,9 +23,14 @@ type LocaleState = {
   catalogs: Partial<Record<InterfaceLocaleCode, Messages>>;
   switching: boolean;
   error: LocaleError | null;
+  readingLocale: StoryLocaleCode | null;
+  readingReady: boolean;
+  readingSaving: boolean;
+  readingError: boolean;
 };
 
 const guestKey = 'the_bulgaria_we_lost_interface_locale';
+const readingKey = 'the_bulgaria_we_lost_reading_locale';
 const defaultLocale: InterfaceLocaleCode = 'bg';
 const emptyCatalog: Messages = {};
 
@@ -38,6 +45,10 @@ export const InterfaceLocaleStore = signalStore(
     catalogs: {},
     switching: false,
     error: null,
+    readingLocale: null,
+    readingReady: false,
+    readingSaving: false,
+    readingError: false,
   }),
   withComputed(({ locale, catalogs }) => ({
     messages: computed(() => catalogs()[locale()] ?? emptyCatalog),
@@ -50,6 +61,7 @@ export const InterfaceLocaleStore = signalStore(
     const accountChanged = new Subject<void>();
     let accountId: string | null = null;
     let request = 0;
+    let readingRequest = 0;
     let retryLocale: InterfaceLocaleCode | undefined;
 
     function guestLocale(): InterfaceLocaleCode {
@@ -60,6 +72,15 @@ export const InterfaceLocaleStore = signalStore(
         // The default also works when storage is disabled.
       }
       return defaultLocale;
+    }
+
+    function savedReadingLocale(): StoryLocaleCode | null {
+      try {
+        const stored = document.defaultView?.localStorage.getItem(readingKey);
+        return STORY_LOCALE_CODE.find((code) => code === stored) ?? null;
+      } catch {
+        return null;
+      }
     }
 
     async function activate(locale: InterfaceLocaleCode, operation: number): Promise<boolean> {
@@ -76,9 +97,18 @@ export const InterfaceLocaleStore = signalStore(
     async function restore(account: string | null): Promise<void> {
       accountId = account;
       const operation = ++request;
+      const readOperation = ++readingRequest;
       accountChanged.next();
       retryLocale = undefined;
-      patchState(store, { switching: false, error: null });
+      let readingLocale = savedReadingLocale();
+      patchState(store, {
+        switching: false,
+        error: null,
+        readingLocale,
+        readingReady: !account,
+        readingSaving: false,
+        readingError: false,
+      });
       let locale = guestLocale();
       if (account) {
         try {
@@ -87,12 +117,17 @@ export const InterfaceLocaleStore = signalStore(
               .getLocalePreferences()
               .pipe(timeout(5000), takeUntil(accountChanged), takeUntilDestroyed(destroyRef)),
           );
+          readingLocale =
+            STORY_LOCALE_CODE.find((code) => code === preferences.readingLocale) ?? null;
           locale = isInterfaceLocale(preferences.interfaceLocale)
             ? preferences.interfaceLocale
             : defaultLocale;
         } catch {
           // Keep the guest preference available while the account API is unreachable.
         }
+      }
+      if (readOperation === readingRequest && !destroyRef.destroyed) {
+        patchState(store, { readingLocale, readingReady: true });
       }
       if (operation !== request || destroyRef.destroyed) return;
       try {
@@ -101,6 +136,35 @@ export const InterfaceLocaleStore = signalStore(
         if (operation !== request || destroyRef.destroyed) return;
         retryLocale = locale;
         patchState(store, { locale: defaultLocale, error: 'catalog' });
+      }
+    }
+
+    async function selectReading(readingLocale: StoryLocaleCode | null): Promise<void> {
+      if (!store.readingReady() || store.readingSaving() || readingLocale === store.readingLocale())
+        return;
+      const operation = ++readingRequest;
+      const account = accountId;
+      patchState(store, { readingSaving: true, readingError: false });
+      try {
+        if (account) {
+          await firstValueFrom(
+            api
+              .updateLocalePreferences({ body: { readingLocale } })
+              .pipe(timeout(5000), takeUntil(accountChanged), takeUntilDestroyed(destroyRef)),
+          );
+        } else if (readingLocale) {
+          document.defaultView?.localStorage.setItem(readingKey, readingLocale);
+        } else {
+          document.defaultView?.localStorage.removeItem(readingKey);
+        }
+        if (operation === readingRequest && !destroyRef.destroyed)
+          patchState(store, { readingLocale });
+      } catch {
+        if (operation === readingRequest && !destroyRef.destroyed)
+          patchState(store, { readingError: true });
+      } finally {
+        if (operation === readingRequest && !destroyRef.destroyed)
+          patchState(store, { readingSaving: false });
       }
     }
 
@@ -157,6 +221,7 @@ export const InterfaceLocaleStore = signalStore(
           });
       },
       select,
+      selectReading,
       retry(): void {
         if (retryLocale) void select(retryLocale);
       },

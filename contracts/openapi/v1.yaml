@@ -1979,6 +1979,179 @@ paths:
                 $ref: "#/components/schemas/PublicMaterial"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/author/materials/{materialId}/translation-source:
+    get:
+      tags: [Translations]
+      operationId: getTranslationSource
+      summary: Contributor-visible original for the translation workspace.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: materialId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Contributor-visible original for the translation workspace.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContributorTranslationSource"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/admin/v1/translation-proposals:
+    get:
+      tags: [Translations]
+      operationId: listEditorialTranslationReviews
+      summary: Filter submitted, returned or published translations.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - name: status
+          in: query
+          schema:
+            allOf:
+              - $ref: "#/components/schemas/TranslationReviewStatus"
+            default: Submitted
+        - name: locale
+          in: query
+          schema: { $ref: "#/components/schemas/StoryLocaleCode" }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+      responses:
+        "200":
+          description: Filter submitted, returned or published translations.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationReviewPage"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/admin/v1/translation-proposals/{id}/comparison:
+    get:
+      tags: [Translations]
+      operationId: compareEditorialTranslation
+      summary: Read the submitted or published translation and both original revisions.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialId"
+        - name: view
+          in: query
+          schema: { type: string, enum: [current, published], default: current }
+      responses:
+        "200":
+          description: Read the submitted or published translation and both original revisions.
+          headers:
+            ETag:
+              description: Strong proposal version.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationComparison"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/admin/v1/translation-proposals/{id}/change-requests:
+    post:
+      tags: [Translations]
+      operationId: requestTranslationChanges
+      summary: Return the current proposal to its contributor with an audited reason.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialId"
+        - name: If-Match
+          in: header
+          required: true
+          schema: { type: string }
+          description: The strong ETag returned for this proposal.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranslationDecisionRequest"
+      responses:
+        "200":
+          description: Return the current proposal to its contributor with an audited reason.
+          headers:
+            ETag:
+              description: Strong proposal version.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TranslationProposalDetail"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "428":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/admin/v1/translation-proposals/{id}/withdrawal:
+    post:
+      tags: [Translations]
+      operationId: withdrawPublishedTranslation
+      summary: Withdraw the selected language publication without changing the original.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawTranslationRequest"
+      responses:
+        "204":
+          $ref: "#/components/responses/NoContent"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "412":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/author/materials/{materialId}/translation-proposals:
     get:
       tags: [Translations]
@@ -3340,6 +3513,61 @@ components:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
   schemas:
+    TranslationSource:
+      type: object
+      required: [materialId, slug, locale, revisionNumber, content]
+      properties:
+        materialId: { type: string, format: uuid }
+        slug: { type: string }
+        locale: { type: string }
+        revisionNumber: { type: integer, minimum: 1 }
+        content: { $ref: "#/components/schemas/TranslationContent" }
+    ContributorTranslationSource:
+      allOf:
+        - $ref: "#/components/schemas/TranslationSource"
+        - type: object
+          required: [owned]
+          properties:
+            owned: { type: boolean }
+    TranslationReviewStatus:
+      type: string
+      enum: [Submitted, ChangesRequested, Published]
+    TranslationReviewItem:
+      type: object
+      required: [id, locale, title, status]
+      properties:
+        id: { type: string, format: uuid }
+        locale: { $ref: "#/components/schemas/StoryLocaleCode" }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/TranslationReviewStatus" }
+    TranslationReviewPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/TranslationReviewItem" }
+        nextPage: { type: integer, minimum: 2 }
+    TranslationComparison:
+      type: object
+      required: [proposal, source]
+      properties:
+        proposal: { $ref: "#/components/schemas/TranslationProposalDetail" }
+        source: { $ref: "#/components/schemas/TranslationSource" }
+        currentSource: { $ref: "#/components/schemas/TranslationSource" }
+        contributorName: { type: string }
+    TranslationDecisionRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 500 }
+    WithdrawTranslationRequest:
+      allOf:
+        - $ref: "#/components/schemas/TranslationDecisionRequest"
+        - type: object
+          required: [expectedPublicationVersion]
+          properties:
+            expectedPublicationVersion: { type: integer, minimum: 1 }
     TranslationContent:
       type: object
       additionalProperties: false
@@ -3379,7 +3607,7 @@ components:
         reviewedOriginalRevisionNumber: { type: integer, minimum: 1 }
     TranslationProposalStatus:
       type: string
-      enum: [Draft, Submitted, Published]
+      enum: [Draft, Submitted, ChangesRequested, Published, Withdrawn]
     TranslationProposalSummary:
       type: object
       required: [id, locale, status, version, updatedAtUtc]
@@ -3404,6 +3632,7 @@ components:
               type: integer
               minimum: 1
               description: The current public original revision if the material is visible.
+            correctionNote: { type: string, maxLength: 500 }
             content: { $ref: "#/components/schemas/TranslationContent" }
     TranslationProposalPage:
       type: object

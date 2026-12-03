@@ -1,4 +1,4 @@
-import type { Routes } from '@angular/router';
+import type { Routes, UrlMatcher, UrlSegment } from '@angular/router';
 import { backOfficeGuard, signedInGuard } from './core/auth/auth.guard';
 
 const authPage = () => import('./features/auth/auth-page').then((m) => m.AuthPage);
@@ -10,6 +10,14 @@ const materialComposer = () =>
 const archivePage = () => import('./features/archive/archive-page').then((m) => m.ArchivePage);
 
 const projectPage = () => import('./features/project/project-page').then((m) => m.ProjectPage);
+
+const publishedMaterial: UrlMatcher = (segments) => {
+  const [collection, slug, locale] = segments;
+  if (collection?.path !== 'materials' || !slug || segments.length > 3) return null;
+  const posParams: Record<string, UrlSegment> = { slug };
+  if (locale) posParams['locale'] = locale;
+  return { consumed: segments, posParams };
+};
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./home').then((m) => m.Home) },
@@ -34,6 +42,12 @@ export const routes: Routes = [
   { path: 'confirm-email', data: { action: 'confirm' }, loadComponent: authPage },
   { path: 'confirm-new-email', data: { action: 'confirm-new' }, loadComponent: authPage },
   { path: 'account/materials/new', canActivate: [signedInGuard], loadComponent: materialComposer },
+  {
+    path: 'account/materials/:id/translations',
+    canActivate: [signedInGuard],
+    loadComponent: () =>
+      import('./features/translations/translation-composer').then((m) => m.TranslationComposer),
+  },
   { path: 'account/materials/:id', canActivate: [signedInGuard], loadComponent: materialComposer },
   { path: 'account/materials', canActivate: [signedInGuard], loadComponent: authorWorkspace },
   {
@@ -43,7 +57,7 @@ export const routes: Routes = [
     loadComponent: authorWorkspace,
   },
   {
-    path: 'materials/:slug',
+    matcher: publishedMaterial,
     loadComponent: () =>
       import('./features/author/published-material-page').then((m) => m.PublishedMaterialPage),
   },

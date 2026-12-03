@@ -9,7 +9,9 @@ import type { MaterialBlock } from './material.schema';
 export enum TranslationProposalStatus {
   Draft = 'Draft',
   Submitted = 'Submitted',
+  ChangesRequested = 'ChangesRequested',
   Published = 'Published',
+  Withdrawn = 'Withdrawn',
 }
 
 export interface TranslationContent {
@@ -38,11 +40,17 @@ export class MaterialTranslation {
 
   @Prop()
   publishedRevisionId?: string;
+
+  updatedAt: Date;
 }
 
 export const MaterialTranslationSchema =
   SchemaFactory.createForClass(MaterialTranslation);
 MaterialTranslationSchema.index({ materialId: 1, locale: 1 }, { unique: true });
+MaterialTranslationSchema.index(
+  { updatedAt: -1, _id: -1 },
+  { partialFilterExpression: { publishedRevisionId: { $exists: true } } },
+);
 
 @Schema({ collection: 'translationProposals', timestamps: true })
 export class TranslationProposal {
@@ -72,6 +80,9 @@ export class TranslationProposal {
   @Prop({ required: true })
   latestRevisionId: string;
 
+  @Prop({ maxlength: 500 })
+  correctionNote?: string;
+
   updatedAt: Date;
 }
 
@@ -81,6 +92,7 @@ TranslationProposalSchema.index(
   { translationId: 1, contributorId: 1 },
   { unique: true },
 );
+TranslationProposalSchema.index({ status: 1, updatedAt: -1, _id: -1 });
 
 @Schema({
   collection: 'translationRevisions',

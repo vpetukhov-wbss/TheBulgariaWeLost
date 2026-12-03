@@ -1,5 +1,5 @@
 import { TranslatePipe } from '../../core/localization/translate.pipe';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -15,7 +15,10 @@ import { firstValueFrom } from 'rxjs';
 import type { Profile } from '../../api/generated/models/profile';
 import { AuthService } from '../../api/generated/services/auth.service';
 import { actionError, isSessionExpired } from '../../core/auth/auth-errors';
+import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 import { userRoles } from '../admin-users/admin-users-labels';
+import { StoryLanguages, storyLocale } from '../translations/story-languages';
+import { TranslationSelect } from '../translations/translation-select';
 
 type AccountState = 'loading' | 'ready' | 'expired' | 'unavailable';
 
@@ -29,6 +32,7 @@ type AccountState = 'loading' | 'ready' | 'expired' | 'unavailable';
     NbInputModule,
     NbSpinnerModule,
     TranslatePipe,
+    TranslationSelect,
   ],
   templateUrl: './account.html',
   styleUrl: './account.scss',
@@ -38,7 +42,17 @@ export class Account implements OnInit {
   private readonly tokens = inject(NbTokenService);
   private readonly router = inject(Router);
   private readonly builder = inject(FormBuilder).nonNullable;
+  private readonly storyLanguages = inject(StoryLanguages);
 
+  protected readonly preferences = inject(InterfaceLocaleStore);
+  protected readonly readingOptions = computed(() => [
+    { value: '', label: this.preferences.text('Оригинал') },
+    ...this.storyLanguages.catalog().map(({ code, nativeName }) => ({
+      value: code,
+      label: nativeName,
+      lang: code,
+    })),
+  ]);
   protected readonly state = signal<AccountState>('loading');
   protected readonly roles = userRoles;
   protected readonly profile = signal<Profile | null>(null);
@@ -58,6 +72,10 @@ export class Account implements OnInit {
 
   ngOnInit(): void {
     void this.load();
+  }
+
+  protected selectReading(value: string): void {
+    void this.preferences.selectReading(storyLocale(value) ?? null);
   }
 
   protected async load(): Promise<void> {

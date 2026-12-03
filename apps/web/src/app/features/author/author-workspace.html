@@ -28,7 +28,9 @@
         <nb-card-body class="material-row">
           <div>
             <h2>
-              <a [routerLink]="['/materials', item.slug]">{{ item.title }}</a>
+              <a [routerLink]="['/materials', item.slug]" [info]="preferredStoryLanguage">{{
+                item.title
+              }}</a>
             </h2>
             <time [attr.datetime]="item.savedAtUtc">{{
               'Запазен на {0}' | t: [item.savedAtUtc | siteDate: 'date']
@@ -67,6 +69,11 @@
             <time [attr.datetime]="item.updatedAtUtc">{{
               item.updatedAtUtc | siteDate: 'timestamp'
             }}</time>
+            <p>
+              <a [routerLink]="['/account/materials', item.id, 'translations']">{{
+                'Преводи' | t
+              }}</a>
+            </p>
           </div>
           <span class="status" [class.corrections]="item.workingStatus === 'ChangesRequested'">{{
             status(item) | t

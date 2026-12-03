@@ -1,6 +1,3 @@
-import { TranslatePipe } from '../../core/localization/translate.pipe';
-import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
-import { AdSlot } from '../advertising/ad-slot';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -10,6 +7,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -18,10 +16,22 @@ import { NbAlertModule, NbButtonModule, NbCardModule } from '@nebular/theme';
 import { firstValueFrom } from 'rxjs';
 import { AuthoringService } from '../../api/generated/services/authoring.service';
 import { PublishingService } from '../../api/generated/services/publishing.service';
+import { TranslationsService } from '../../api/generated/services/translations.service';
 import { actionError } from '../../core/auth/auth-errors';
+import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
+import { TranslatePipe } from '../../core/localization/translate.pipe';
+import { AdSlot } from '../advertising/ad-slot';
 import { ArchiveSeo } from '../archive/archive-seo';
-import { PublishedEpisode } from './published-episode';
 import { MaterialReportForm } from '../moderation/material-report-form';
+import {
+  StoryLanguages,
+  openPreferredStoryLanguage,
+  storyDirection,
+  storyLocale,
+} from '../translations/story-languages';
+import { TranslationSelect } from '../translations/translation-select';
+import { TranslationText } from '../translations/translation-text';
+import { PublishedEpisode } from './published-episode';
 
 @Component({
   imports: [
@@ -33,148 +43,126 @@ import { MaterialReportForm } from '../moderation/material-report-form';
     MaterialReportForm,
     PublishedEpisode,
     TranslatePipe,
+    TranslationSelect,
+    TranslationText,
   ],
-  template: `
-    @if (material(); as current) {
-      <article>
-        <nb-card>
-          <nb-card-body>
-            <a routerLink="/archive">{{ 'Към архива' | t }}</a>
-            <h1 [attr.lang]="current.language">{{ current.content.title }}</h1>
-            @if (current.content.historicalYear) {
-              <p>
-                <a
-                  routerLink="/archive/periods"
-                  [queryParams]="{
-                    fromYear: current.content.historicalYear,
-                    toYear: current.content.historicalYear,
-                  }"
-                  >{{ '{0} г.' | t: [current.content.historicalYear] }}</a
-                >
-              </p>
-            }
-            @if (current.content.subtitle) {
-              <p [attr.lang]="current.language">{{ current.content.subtitle }}</p>
-            }
-            @if (current.content.summary) {
-              <p class="summary" [attr.lang]="current.language">{{ current.content.summary }}</p>
-            }
-            @if (current.type === 'Episode') {
-              <app-published-episode [material]="current" />
-              <app-ad-slot placement="Episode" [contextId]="current.id" />
-            }
-            <div class="actions">
-              @if (signedIn()) {
-                <button
-                  nbButton
-                  outline
-                  type="button"
-                  [disabled]="saving() || saved()"
-                  (click)="save(current.id)"
-                >
-                  {{ saved() ? ('Запазен материал' | t) : ('Запази материала' | t) }}
-                </button>
-                <a routerLink="/account/saved">{{ 'Запазени материали' | t }}</a>
-              } @else {
-                <a nbButton outline routerLink="/login" [queryParams]="{ returnTo }">{{
-                  'Влез, за да запазиш материала' | t
-                }}</a>
-              }
-            </div>
-            @if (saved()) {
-              <p role="status">{{ 'Добавен в запазените материали.' | t }}</p>
-            }
-            @if (error()) {
-              <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
-            }
-            @if (current.content.body) {
-              <p class="content" [attr.lang]="current.language">{{ current.content.body }}</p>
-            }
-            @for (block of current.content.blocks ?? []; track block.id) {
-              @switch (block.type) {
-                @case ('Heading') {
-                  <h2 class="content" [attr.lang]="current.language">{{ block.text }}</h2>
-                }
-                @case ('Quote') {
-                  <blockquote class="content" [attr.lang]="current.language">
-                    {{ block.text }}
-                  </blockquote>
-                }
-                @case ('Paragraph') {
-                  <p class="content" [attr.lang]="current.language">{{ block.text }}</p>
-                }
-              }
-            }
-            <app-material-report-form [slug]="current.slug" />
-          </nb-card-body>
-        </nb-card>
-      </article>
-    } @else if (loadError()) {
-      <nb-alert status="warning" role="alert">{{ loadError() | t }}</nb-alert>
-      @if (!withdrawn()) {
-        <button nbButton outline type="button" (click)="publication.reload()">
-          {{ 'Опитай отново' | t }}
-        </button>
-      }
-      <a nbButton outline routerLink="/archive">{{ 'Към архива' | t }}</a>
-    } @else {
-      <p role="status">{{ 'Зарежда се материалът…' | t }}</p>
-    }
-  `,
-  styles: [
-    `
-      :host {
-        display: block;
-        max-width: 48rem;
-        margin-inline: auto;
-      }
-      h1 {
-        font-size: clamp(1.6rem, 5vw, 2.5rem);
-        overflow-wrap: anywhere;
-      }
-      .summary {
-        font-weight: 600;
-      }
-      .content {
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-        line-height: 1.65;
-      }
-      blockquote {
-        margin-inline: 0;
-        border-inline-start: 0.2rem solid var(--color-primary-500);
-        padding-inline-start: 1rem;
-      }
-      .actions {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-block: 1rem;
-      }
-      .actions a[nbButton] {
-        white-space: normal;
-      }
-    `,
-  ],
+  templateUrl: './published-material-page.html',
+  styleUrl: './published-material-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublishedMaterialPage {
   private readonly publishing = inject(PublishingService);
+  private readonly translations = inject(TranslationsService);
   private readonly authoring = inject(AuthoringService);
   private readonly router = inject(Router);
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
-  protected get returnTo(): string {
-    return this.router.url;
-  }
+  private readonly slug = computed(() => this.params().get('slug') ?? '');
+  protected readonly requestedLanguage = computed(() => this.params().get('locale'));
+  protected readonly preferences = inject(InterfaceLocaleStore);
+  protected readonly languages = inject(StoryLanguages);
+  protected readonly direction = storyDirection;
   protected readonly signedIn = toSignal(inject(NbAuthService).isAuthenticated());
   protected readonly publication = rxResource({
-    params: () => ({ slug: this.params().get('slug') ?? '' }),
-    stream: ({ params }) => this.publishing.getPublishedMaterial(params),
+    params: () => this.slug(),
+    stream: ({ params }) => this.publishing.getPublishedMaterial({ slug: params }),
   });
   protected readonly material = computed(() =>
     this.publication.hasValue() ? this.publication.value() : undefined,
   );
+  private readonly approvedLanguages = rxResource({
+    params: () => this.material()?.slug,
+    stream: ({ params: slug }) => this.translations.listPublishedTranslationLanguages({ slug }),
+  });
+  protected readonly translation = rxResource({
+    params: () => {
+      const current = this.material();
+      const locale = storyLocale(this.requestedLanguage());
+      if (current && locale && locale !== storyLocale(current.language)) {
+        return { slug: current.slug, locale };
+      }
+      return undefined;
+    },
+    stream: ({ params }) => this.translations.getPublishedTranslation(params),
+  });
+  protected readonly translated = computed(() =>
+    this.translation.hasValue() &&
+    this.translation.value().locale === storyLocale(this.requestedLanguage())
+      ? this.translation.value()
+      : undefined,
+  );
+  protected readonly options = computed(() => {
+    const current = this.material();
+    if (!current) return [];
+    const selected = this.translated()?.locale;
+    const available = this.approvedLanguages.hasValue()
+      ? this.approvedLanguages.value().locales
+      : [];
+    const translations = new Set(available);
+    if (selected) translations.add(selected);
+    return [
+      {
+        value: '',
+        label: this.languages.name(current.language),
+        lang: current.language,
+      },
+      ...[...translations]
+        .filter((code) => code !== storyLocale(current.language))
+        .map((code) => ({ value: code, label: this.languages.name(code), lang: code })),
+    ];
+  });
+  protected readonly desktopOptions = computed(() => {
+    const options = this.options();
+    const visible = options.slice(0, 5);
+    const selected = options.slice(5).find(({ value }) => value === this.translated()?.locale);
+    return selected ? [...visible.slice(0, 4), selected] : visible;
+  });
+  protected readonly hiddenOptions = computed(() => {
+    const visible = new Set(this.desktopOptions().map(({ value }) => value));
+    return this.options().filter(({ value }) => !visible.has(value));
+  });
+  protected readonly mobileOptions = computed(() =>
+    this.options().map((option) =>
+      option.value
+        ? option
+        : {
+            value: '',
+            label: option.label + ' · ' + this.preferences.text('Оригинал'),
+          },
+    ),
+  );
+  private readonly followingPreference = computed(
+    () => this.router.lastSuccessfulNavigation()?.extras.info === openPreferredStoryLanguage,
+  );
+  protected readonly unavailableLanguage = computed(() => {
+    const material = this.material();
+    if (!material) return null;
+    const requested = this.requestedLanguage();
+    if (requested) {
+      if (
+        requested.toLowerCase() === material.language.toLowerCase() ||
+        this.translation.isLoading() ||
+        this.translated()
+      ) {
+        return null;
+      }
+      return requested;
+    }
+    const preference = this.preferences.readingLocale();
+    if (
+      this.followingPreference() &&
+      preference &&
+      preference !== storyLocale(material.language) &&
+      this.approvedLanguages.hasValue() &&
+      !this.approvedLanguages.value().locales.includes(preference)
+    ) {
+      return preference;
+    }
+    return null;
+  });
+  protected readonly temporaryTranslationError = computed(() => {
+    const error = this.translation.error();
+    return Boolean(error) && (!(error instanceof HttpErrorResponse) || error.status !== 404);
+  });
   protected readonly withdrawn = computed(() => {
     const error = this.publication.error();
     return error instanceof HttpErrorResponse && error.status === 404;
@@ -189,30 +177,78 @@ export class PublishedMaterialPage {
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
 
+  protected get returnTo(): string {
+    return this.router.url;
+  }
+
   constructor() {
     const seo = inject(ArchiveSeo);
-    const locale = inject(InterfaceLocaleStore);
     inject(DestroyRef).onDestroy(() => seo.clear());
+    let checkedNavigation = 0;
     effect(() => {
-      if (this.publication.isLoading()) return;
+      const navigation = this.router.lastSuccessfulNavigation();
+      const original = this.material();
+      if (
+        !navigation ||
+        navigation.id === checkedNavigation ||
+        !this.followingPreference() ||
+        this.requestedLanguage() ||
+        !original ||
+        !this.preferences.readingReady()
+      ) {
+        return;
+      }
+      const preferred = this.preferences.readingLocale();
+      if (!preferred || preferred === storyLocale(original.language)) {
+        checkedNavigation = navigation.id;
+        return;
+      }
+      if (!this.approvedLanguages.hasValue()) return;
+      checkedNavigation = navigation.id;
+      if (this.approvedLanguages.value().locales.includes(preferred)) {
+        untracked(() => this.changeLanguage(preferred, true));
+      }
+    });
+    effect(() => {
+      if (this.publication.isLoading() || this.translation.isLoading()) return;
       const material = this.material();
+      const translated = this.translated();
       const isEpisode = material?.type === 'Episode';
+      const original = material?.content;
+      const description = translated
+        ? translated.content.summary
+        : original?.summary || original?.subtitle;
       seo.set(
-        material?.content.title ?? locale.text('Материал'),
+        translated?.content.title ?? original?.title ?? this.preferences.text('Материал'),
         (
-          material?.content.summary?.trim() ||
-          material?.content.subtitle?.trim() ||
-          locale.text(isEpisode ? 'Епизод от българския архив.' : 'Материал от българския архив.')
+          description?.trim() ||
+          this.preferences.text(
+            isEpisode ? 'Епизод от българския архив.' : 'Материал от българския архив.',
+          )
         ).slice(0, 160),
-        '/materials/' + encodeURIComponent(material?.slug ?? this.params().get('slug') ?? ''),
-        Boolean(material),
+        '/materials/' +
+          encodeURIComponent(material?.slug ?? this.slug()) +
+          (translated ? '/' + translated.locale : ''),
+        Boolean(material) && (!this.requestedLanguage() || Boolean(translated)),
         isEpisode ? '/assets/episode-share.png' : undefined,
       );
     });
     effect(() => {
-      this.params();
+      this.slug();
       this.saved.set(false);
       this.error.set('');
+    });
+  }
+
+  protected languageLink(slug: string, value: string): string[] {
+    return value ? ['/materials', slug, value] : ['/materials', slug];
+  }
+
+  protected changeLanguage(value: string, replaceUrl = false): void {
+    void this.router.navigate(this.languageLink(this.slug(), value), {
+      queryParamsHandling: 'preserve',
+      preserveFragment: true,
+      replaceUrl,
     });
   }
 

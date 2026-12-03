@@ -59,6 +59,9 @@ function hasBackOfficeAccess(
                   'Сигнали за съдържание' | t
                 }}</a>
                 @if (state.principal.permissions.includes('Editorial.Manage')) {
+                  <a nbButton outline routerLink="/admin/translations">{{
+                    'Преводи за преглед' | t
+                  }}</a>
                   <a nbButton outline routerLink="/admin/media">{{ 'Медии' | t }}</a>
                 }
               </nav>

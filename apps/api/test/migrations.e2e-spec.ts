@@ -98,6 +98,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           '015-archive-search',
           '016-advertising',
           '017-material-translations',
+          '018-translation-review',
         ]);
         assert.deepEqual(second.skipped, [
           '001-auth-foundation',
@@ -117,6 +118,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           '015-archive-search',
           '016-advertising',
           '017-material-translations',
+          '018-translation-review',
         ]);
 
         const client = new mongo.MongoClient(url);
@@ -125,7 +127,7 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
           const database = client.db();
           assert.equal(
             await database.collection('_schemaMigrations').countDocuments(),
-            17,
+            18,
           );
           const initialized = await database
             .collection('siteSettings')
@@ -145,6 +147,23 @@ void describe('versioned MongoDB migrations', { timeout: 30_000 }, () => {
               true,
             );
           }
+          const reviewQueue = await database
+            .collection('translationProposals')
+            .indexes();
+          assert(
+            reviewQueue.some(
+              ({ name }) => name === 'status_1_updatedAt_-1__id_-1',
+            ),
+          );
+          const publishedLanguages = await database
+            .collection('materialTranslations')
+            .indexes();
+          assert.deepEqual(
+            publishedLanguages.find(
+              ({ name }) => name === 'updatedAt_-1__id_-1',
+            )?.partialFilterExpression,
+            { publishedRevisionId: { $exists: true } },
+          );
           const adReceipts = await database
             .collection('ad_interaction_receipts')
             .indexes();

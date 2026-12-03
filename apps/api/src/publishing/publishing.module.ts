@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AuthModule } from '../auth/auth.module';
+import { Account, AccountSchema } from '../auth/persistence/account.schema';
 import { BackOfficeGuard } from '../back-office/back-office.guard';
 import { CatalogModule } from '../catalog/catalog.module';
 import {
@@ -53,6 +54,7 @@ import { TranslationService } from './translation.service';
     AuthModule,
     CatalogModule,
     MongooseModule.forFeature([
+      { name: Account.name, schema: AccountSchema },
       { name: Material.name, schema: MaterialSchema },
       { name: MaterialRevision.name, schema: MaterialRevisionSchema },
       { name: MaterialTranslation.name, schema: MaterialTranslationSchema },

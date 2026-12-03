@@ -1,3 +1,4 @@
+import { openPreferredStoryLanguage } from '../translations/story-languages';
 import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
 import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
@@ -18,6 +19,7 @@ import { authorStatus } from './author-status';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthorWorkspace implements OnInit {
+  protected readonly preferredStoryLanguage = openPreferredStoryLanguage;
   private readonly api = inject(AuthoringService);
   protected readonly savedView = inject(ActivatedRoute).snapshot.data['saved'] === true;
   protected readonly materials = signal<MaterialSummary[]>([]);
