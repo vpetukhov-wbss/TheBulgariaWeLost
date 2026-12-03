@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, request as createRequest, test } from '@playwright/test';
-import type { APIRequestContext, APIResponse, Page } from '@playwright/test';
+import type { APIRequestContext, APIResponse, Page, Response } from '@playwright/test';
 import type { AccountDeletionReceipt } from '../src/app/api/generated/models/account-deletion-receipt';
 import type { AdDailyMetric } from '../src/app/api/generated/models/ad-daily-metric';
 import type { AdPlacementResult } from '../src/app/api/generated/models/ad-placement-result';
@@ -45,7 +45,7 @@ function authenticated(token?: string): Record<string, string> {
   return token ? { authorization: `Bearer ${token}` } : {};
 }
 
-async function check(response: APIResponse, status: number): Promise<APIResponse> {
+async function check<T extends APIResponse | Response>(response: T, status: number): Promise<T> {
   const url = new URL(response.url());
   const trace = response.headers()['x-correlation-id'];
   expect(response.status(), `${url.pathname} (correlation ID: ${trace ?? 'unavailable'})`).toBe(
@@ -54,7 +54,7 @@ async function check(response: APIResponse, status: number): Promise<APIResponse
   return response;
 }
 
-async function json<T>(response: APIResponse, status: number): Promise<T> {
+async function json<T>(response: APIResponse | Response, status: number): Promise<T> {
   await check(response, status);
   return (await response.json()) as T;
 }
@@ -67,6 +67,8 @@ function api(client: APIRequestContext, token?: string) {
       client.post(path, { data, headers: { ...headers, ...extra }, maxRedirects: 0 }),
     patch: (path: string, data: object, etag: string) =>
       client.patch(path, { data, headers: { ...headers, 'if-match': etag }, maxRedirects: 0 }),
+    put: (path: string, data: object, etag: string) =>
+      client.put(path, { data, headers: { ...headers, 'if-match': etag }, maxRedirects: 0 }),
   };
 }
 
@@ -182,12 +184,12 @@ test('guest, author, editor and administrator can complete the staging archive f
 
   const guest = api(request);
   const contexts = await Promise.all(
-    Array.from({ length: 3 }, () =>
+    Array.from({ length: 4 }, () =>
       browser.newContext({ baseURL: 'https://localhost', ignoreHTTPSErrors: true }),
     ),
   );
   try {
-    const [authorPage, editorPage, adminPage] = await Promise.all(
+    const [authorPage, editorPage, adminPage, storyOwnerPage] = await Promise.all(
       contexts.map((context) => context.newPage()),
     );
     const authorSession = await test.step('Guest and author boundaries', async () => {
@@ -478,6 +480,20 @@ test('guest, author, editor and administrator can complete the staging archive f
       return mediaAssetId;
     });
 
+    await test.step('Translations from separate author and contributor accounts', async () => {
+      await verifyTranslations({
+        request,
+        guestPage,
+        ownerPage: storyOwnerPage,
+        contributorPage: authorPage,
+        contributorToken: authorSession.token,
+        editorPage,
+        editorToken: editorSession.token,
+        password,
+        episode,
+      });
+    });
+
     await test.step('Sanction revokes the author session and appears in the protected audit', async () => {
       const account = `${backOffice}/users/${authorSession.user.id}`;
       const profile = await json<AdminUserDetail>(await admin.get(account), 200);
@@ -531,30 +547,287 @@ test('guest, author, editor and administrator can complete the staging archive f
   }
 });
 
+async function saveTranslationDraft(
+  page: Page,
+  locale: 'ar' | 'en',
+  content: { title: string; body: string },
+) {
+  await page.getByLabel('Избери език').selectOption(locale);
+  await page.getByRole('button', { name: 'Добави превод' }).click();
+  await page.getByLabel('Заглавие', { exact: true }).fill(content.title);
+  await page.getByLabel('Основен текст').fill(content.body);
+  const saved = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname.endsWith('/translation-proposals') &&
+      response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Запази чернова' }).click();
+  const response = await saved;
+  const proposal = await json<TranslationProposalDetail>(response, 201);
+  await expect(page.getByText('Черновата е запазена.')).toBeVisible();
+  return { proposal, etag: response.headers()['etag'] };
+}
+
+async function submitTranslation(page: Page) {
+  await page.getByRole('button', { name: 'Изпрати за преглед' }).click();
+  await expect(page.getByText('Преводът е изпратен за преглед.')).toBeVisible();
+  await expect(page.getByLabel('Заглавие', { exact: true })).toBeDisabled();
+}
+
+async function verifyTranslations({
+  request,
+  guestPage,
+  ownerPage,
+  contributorPage,
+  contributorToken,
+  editorPage,
+  editorToken,
+  password,
+  episode,
+}: {
+  request: APIRequestContext;
+  guestPage: Page;
+  ownerPage: Page;
+  contributorPage: Page;
+  contributorToken: string;
+  editorPage: Page;
+  editorToken: string;
+  password: string;
+  episode: MaterialDetail;
+}) {
+  const owner = await login(ownerPage, 'story-author@example.test', password);
+  expect(owner.user.role).toBe('User');
+  const guest = api(request);
+  const contributor = api(request, contributorToken);
+  const editor = api(request, editorToken);
+  const { content: catalog } = await json<PublicMaterial>(
+    await guest.get('/api/v1/materials/' + episode.slug),
+    200,
+  );
+  const story = await publishStory(
+    request,
+    owner.token,
+    editorToken,
+    'История от езиковото приемане',
+    {
+      categoryIds: catalog.categoryIds,
+      topicIds: catalog.topicIds,
+      sourceIds: catalog.sourceIds,
+    },
+  );
+  const path = '/materials/' + story.slug;
+  const publicApi = '/api/v1' + path;
+  const composer = '/account/materials/' + story.id + '/translations';
+  const editorial = '/admin/translations/';
+  const english = { title: 'A story across languages', body: 'A synthetic story for acceptance.' };
+  const arabic = { title: 'قصة بلغات متعددة', body: 'نص لاختبار النسخة العربية.' };
+
+  await test.step('The author submits an English translation for editorial approval', async () => {
+    await ownerPage.goto(composer);
+    const { proposal: ownerProposal } = await saveTranslationDraft(ownerPage, 'en', english);
+    await submitTranslation(ownerPage);
+    await editorPage.goto(editorial + ownerProposal.id);
+    await editorPage.getByRole('button', { name: 'Одобри и публикувай' }).click();
+    await expect(
+      editorPage.getByText('Езиковата версия е публикувана.', { exact: true }),
+    ).toBeVisible();
+  });
+
+  const approved =
+    await test.step('The contributor reloads a draft, resolves a conflict and resubmits after correction', async () => {
+      await guestPage.goto(path);
+      await guestPage.getByRole('link', { name: 'Предложи превод' }).click();
+      await expect(guestPage).toHaveURL(/\/login\?returnTo=/);
+      await contributorPage.goto(path);
+      await contributorPage.getByRole('link', { name: 'Предложи превод' }).click();
+      await expect(contributorPage).toHaveURL(new RegExp(composer + '$'));
+      await expect(
+        contributorPage.getByRole('link', { name: 'Оригинал', exact: true }),
+      ).toHaveAttribute('href', path);
+      await check(await contributor.get(backOffice + '/translation-proposals'), 403);
+
+      const initial = { ...arabic, title: 'مسودة القصة' };
+      const { proposal, etag } = await saveTranslationDraft(contributorPage, 'ar', initial);
+      const proposalPath = '/api/v1/author/translation-proposals/' + proposal.id;
+      await check(await api(request, owner.token).get(proposalPath), 404);
+      await check(await guest.get(publicApi + '/translations/ar'), 404);
+      await contributorPage.reload();
+      const title = contributorPage.getByLabel('Заглавие', { exact: true });
+      await expect(title).toHaveValue(initial.title);
+      const concurrentTitle = 'مسودة محفوظة';
+      await check(
+        await contributor.put(
+          proposalPath,
+          { content: { ...initial, title: concurrentTitle } },
+          etag,
+        ),
+        200,
+      );
+      await title.fill('نص محلي غير محفوظ');
+      await contributorPage.getByRole('button', { name: 'Запази чернова' }).click();
+      await expect(contributorPage.getByRole('alert')).toContainText(
+        'Незапазеният текст остава във формата.',
+      );
+      await expect(title).toHaveValue('نص محلي غير محفوظ');
+      await contributorPage
+        .getByRole('button', { name: 'Зареди актуалната версия и замени черновата' })
+        .click();
+      await expect(title).toHaveValue(concurrentTitle);
+      await submitTranslation(contributorPage);
+
+      const note = 'Използвай окончателното заглавие в арабската версия.';
+      await editorPage.goto(editorial + proposal.id);
+      await editorPage.getByRole('button', { name: 'Поискай корекция' }).click();
+      await editorPage.getByLabel('Причина за корекция').fill(note);
+      await editorPage.getByRole('button', { name: 'Върни за корекция' }).click();
+      await expect(
+        editorPage.getByText('Преводът е върнат за корекция.', { exact: true }),
+      ).toBeVisible();
+      await contributorPage.reload();
+      await expect(contributorPage.getByText(note, { exact: true })).toBeVisible();
+      await title.fill(arabic.title);
+      await contributorPage.getByRole('button', { name: 'Запази чернова' }).click();
+      await expect(contributorPage.getByText('Черновата е запазена.')).toBeVisible();
+      await submitTranslation(contributorPage);
+      await editorPage.reload();
+      await expect(editorPage.getByRole('heading', { name: arabic.title })).toBeVisible();
+      await editorPage.getByRole('button', { name: 'Одобри и публикувай' }).click();
+      await expect(
+        editorPage.getByText('Езиковата версия е публикувана.', { exact: true }),
+      ).toBeVisible();
+      const translation = await json<PublicTranslation>(
+        await guest.get(publicApi + '/translations/ar'),
+        200,
+      );
+      expect(translation.content).toMatchObject(arabic);
+      return { proposalId: proposal.id, revisionNumber: translation.revisionNumber };
+    });
+
+  const reportPath =
+    await test.step('Guests switch languages at 360 px and report the published Arabic edition', async () => {
+      await guestPage.setViewportSize({ width: 360, height: 780 });
+      await guestPage.goto(path);
+      const original = guestPage.getByRole('heading', { name: story.content.title, exact: true });
+      const edition = guestPage.getByRole('heading', { name: arabic.title, exact: true });
+      await expect(original).toHaveAttribute('lang', 'bg');
+      const selector = guestPage.getByRole('combobox', { name: 'Език на историята' });
+      await selector.selectOption('en');
+      await expect(guestPage.getByRole('heading', { name: english.title })).toHaveAttribute(
+        'lang',
+        'en',
+      );
+      await guestPage.goBack();
+      await expect(original).toBeVisible();
+      await expect(guestPage).toHaveURL(new RegExp(path + '$'));
+      await guestPage.goto(path + '/ar');
+      await expect(edition).toHaveAttribute('dir', 'rtl');
+      await expect(edition).toHaveAttribute('lang', 'ar');
+      await expect(guestPage.locator('html')).toHaveAttribute('lang', 'bg');
+      expect(
+        await guestPage.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(360);
+      await guestPage.getByLabel('Език на сайта').selectOption('en');
+      await expect(guestPage.locator('html')).toHaveAttribute('lang', 'en');
+      await expect(edition).toHaveAttribute('lang', 'ar');
+      await guestPage.goto(path + '/de');
+      await expect(
+        guestPage.getByText('There is no published translation in Deutsch. Showing the original.'),
+      ).toBeVisible();
+      await expect(original).toBeVisible();
+      await guestPage.getByLabel('Site language').selectOption('bg');
+      await expect(guestPage.locator('html')).toHaveAttribute('lang', 'bg');
+      await guestPage.goto(path + '/ar');
+      await expect(edition).toBeVisible();
+
+      const description = 'Синтетичен сигнал за лични данни в арабския превод.';
+      await guestPage.getByRole('button', { name: 'Подай сигнал' }).click();
+      await expect(
+        guestPage.getByRole('group', { name: 'Сигнал за превода на العربية' }),
+      ).toBeVisible();
+      await guestPage.getByLabel('Причина за сигнала').selectOption('Privacy');
+      await guestPage.getByLabel('Описание (по желание)').fill(description);
+      await guestPage.getByRole('button', { name: 'Изпрати сигнала' }).click();
+      await expect(guestPage.getByText('Сигналът е приет за редакторски преглед.')).toBeVisible();
+      const cases = await json<ModerationCasePage>(
+        await editor.get(backOffice + '/moderation-cases'),
+        200,
+      );
+      const moderationCase = cases.items.find(({ targetId }) => targetId === story.id);
+      expect(moderationCase).toMatchObject({ priority: 'High', reportCount: 1 });
+      if (!moderationCase) throw new Error('The translation report did not reach moderation.');
+      await editorPage.goto('/admin/moderation/' + moderationCase.id);
+      await expect(
+        editorPage.getByText(`Превод на العربية · Ревизия №${approved.revisionNumber}`),
+      ).toBeVisible();
+      await expect(editorPage.getByText(description)).toBeVisible();
+      return backOffice + '/moderation-cases/' + moderationCase.id + '/reports';
+    });
+
+  await test.step('Deleting the author keeps the editions and withdrawing Arabic affects only that edition', async () => {
+    await ownerPage.goto('/account/privacy');
+    await ownerPage.getByRole('button', { name: 'Изтриване на профила' }).click();
+    await ownerPage.getByLabel('Текуща парола').fill(password);
+    await ownerPage.getByRole('button', { name: 'Изтрий профила ми' }).click();
+    await expect(ownerPage.getByText('Профилът ти е изтрит.')).toBeVisible();
+    await check(await api(request, owner.token).get(auth + '/me'), 401);
+    for (const [suffix, title] of [
+      ['', story.content.title],
+      ['/en', english.title],
+      ['/ar', arabic.title],
+    ]) {
+      await guestPage.goto(path + suffix);
+      await expect(guestPage.getByRole('heading', { name: title, exact: true })).toBeVisible();
+      await expect(guestPage.getByText('Без автор', { exact: true })).toBeVisible();
+    }
+
+    await editorPage.goto(editorial + approved.proposalId + '?view=published');
+    await editorPage.getByRole('button', { name: 'Свали езиковата версия' }).click();
+    await editorPage
+      .getByLabel('Причина за сваляне')
+      .fill('Синтетична проверка на сваляне на превод.');
+    await editorPage.getByRole('button', { name: 'Потвърди свалянето' }).click();
+    await expect(
+      editorPage.getByText('Езиковата версия е свалена.', { exact: true }),
+    ).toBeVisible();
+    await check(await guest.get(publicApi + '/translations/ar'), 404);
+    await check(await guest.get(publicApi + '/translations/en'), 200);
+    await guestPage.reload();
+    await expect(
+      guestPage.getByText('Няма публикуван превод на العربية. Показваме оригинала.'),
+    ).toBeVisible();
+    await expect(
+      guestPage.getByRole('heading', { name: story.content.title, exact: true }),
+    ).toBeVisible();
+    const reports = await json<ModerationReportPage>(await editor.get(reportPath), 200);
+    expect(reports.items).toMatchObject([
+      {
+        reasonCode: 'Privacy',
+        translation: { locale: 'ar', revisionNumber: approved.revisionNumber },
+      },
+    ]);
+  });
+}
+
 const restoreStoryTitle = 'Дневник от възстановяването';
 
-async function publishRestoreStory(
+async function publishStory(
   request: APIRequestContext,
   ownerToken: string,
   editorToken: string,
-  episode: PublicMaterial,
+  title: string,
+  catalog: Pick<PublicMaterial['content'], 'categoryIds' | 'topicIds' | 'sourceIds'>,
 ) {
   const author = api(request, ownerToken);
-  const admin = api(request, editorToken);
-  const create = (title: string) =>
-    author.post(contributions, { language: 'bg', title, type: 'Story' });
-  const created = await create(restoreStoryTitle);
+  const editor = api(request, editorToken);
+  const created = await author.post(contributions, { language: 'bg', title, type: 'Story' });
   const story = await json<MaterialDetail>(created, 201);
-  const privateDraft = await json<MaterialDetail>(await create('Чернова преди изтриването'), 201);
   const ownPath = contributions + '/' + story.id;
   const revised = await json<MaterialDetail>(
     await author.patch(
       ownPath,
       {
-        body: 'Синтетичен текст за пробно възстановяване.',
-        categoryIds: episode.content.categoryIds,
-        topicIds: episode.content.topicIds,
-        sourceIds: episode.content.sourceIds,
+        body: 'Синтетичен текст за приемателна проверка.',
+        ...catalog,
         rights,
       },
       created.headers()['etag'],
@@ -567,16 +840,39 @@ async function publishRestoreStory(
   );
   const transitions = backOffice + '/materials/' + story.id + '/transitions';
   const review = await json<MaterialDetail>(
-    await admin.post(transitions, { action: 'StartReview', expectedVersion: submitted.version }),
+    await editor.post(transitions, { action: 'StartReview', expectedVersion: submitted.version }),
     200,
   );
   await check(
-    await admin.post(transitions, { action: 'Publish', expectedVersion: review.version }),
+    await editor.post(transitions, { action: 'Publish', expectedVersion: review.version }),
     200,
   );
+  return json<PublicMaterial>(await api(request).get('/api/v1/materials/' + story.slug), 200);
+}
 
-  const publicPath = '/api/v1/materials/' + story.slug;
-  const original = await json<PublicMaterial>(await api(request).get(publicPath), 200);
+async function publishRestoreStory(
+  request: APIRequestContext,
+  ownerToken: string,
+  editorToken: string,
+  episode: PublicMaterial,
+) {
+  const author = api(request, ownerToken);
+  const admin = api(request, editorToken);
+  const original = await publishStory(request, ownerToken, editorToken, restoreStoryTitle, {
+    categoryIds: episode.content.categoryIds,
+    topicIds: episode.content.topicIds,
+    sourceIds: episode.content.sourceIds,
+  });
+  const privateDraft = await json<MaterialDetail>(
+    await author.post(contributions, {
+      language: 'bg',
+      title: 'Чернова преди изтриването',
+      type: 'Story',
+    }),
+    201,
+  );
+  const ownPath = contributions + '/' + original.id;
+  const publicPath = '/api/v1/materials/' + original.slug;
   const variants = [
     { author, locale: 'en', title: 'The restore diary' },
     { author: admin, locale: 'de', title: 'Das Tagebuch der Wiederherstellung' },

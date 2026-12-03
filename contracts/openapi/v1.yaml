@@ -4028,6 +4028,8 @@ components:
           $ref: "#/components/schemas/ReportReason"
         description: { type: string, maxLength: 1500 }
         evidenceUrl: { type: string, format: uri, maxLength: 1500 }
+        translationLocale:
+          $ref: "#/components/schemas/StoryLocaleCode"
     TakeModerationCaseRequest:
       type: object
       required: [priority]
@@ -4107,6 +4109,13 @@ components:
           $ref: "#/components/schemas/ModerationDecision"
         reason: { type: string }
         decidedAtUtc: { type: string, format: date-time }
+    ReportedTranslation:
+      type: object
+      required: [locale, revisionNumber]
+      properties:
+        locale:
+          $ref: "#/components/schemas/StoryLocaleCode"
+        revisionNumber: { type: integer, minimum: 1 }
     ModerationReport:
       type: object
       required: [id, reasonCode, revisionNumber, createdAtUtc]
@@ -4118,6 +4127,8 @@ components:
         evidenceUrl: { type: string, format: uri }
         revisionNumber: { type: integer, minimum: 1 }
         createdAtUtc: { type: string, format: date-time }
+        translation:
+          $ref: "#/components/schemas/ReportedTranslation"
     ModerationReportPage:
       type: object
       required: [items]

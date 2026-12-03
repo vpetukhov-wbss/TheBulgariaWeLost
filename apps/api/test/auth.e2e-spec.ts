@@ -1077,6 +1077,42 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       .findOne({ targetId: id, action: 'TranslationPublished' });
     assert.equal(newApproval?.metadata.reviewedOriginalRevisionNumber, 3);
 
+    const reportKey = randomUUID();
+    const report = (translationLocale: string, key = reportKey) =>
+      api
+        .post(originalPublicUrl + '/reports')
+        .set('X-Forwarded-For', '192.0.2.42')
+        .set('Idempotency-Key', key)
+        .send({
+          reasonCode: 'Privacy',
+          translationLocale,
+          description: 'Сигнал за немския превод.',
+        });
+    await report('de').expect(202);
+    await report('DE').expect(202);
+    await report('ar').expect(409);
+    await report('ar', randomUUID()).expect(404);
+    await report('xx', randomUUID()).expect(422);
+    const cases = (
+      await api
+        .get('/api/admin/v1/moderation-cases')
+        .auth(editor.token, { type: 'bearer' })
+        .expect(200)
+    ).body.items as { id: string; targetId: string; reportCount: number }[];
+    const moderationCase = cases.find(({ targetId }) => targetId === id);
+    assert(moderationCase);
+    assert.equal(moderationCase.reportCount, 1);
+    const reportsPath = `/api/admin/v1/moderation-cases/${moderationCase.id}/reports`;
+    const reports = () =>
+      api.get(reportsPath).auth(editor.token, { type: 'bearer' }).expect(200);
+    const filed = await reports();
+    assert.deepEqual(filed.body.items[0].translation, {
+      locale: 'de',
+      revisionNumber: approved.body.revisionNumber,
+    });
+    assert.equal(filed.body.items[0].revisionNumber, 3);
+    assert.doesNotMatch(filed.text, /revisionId|requestHash|payloadHash/);
+
     const sitemapPath = '/api/v1/archive/sitemap.xml';
     const canonical = '/materials/' + slug;
     const searchPath = '/api/v1/archive/search';
@@ -1209,6 +1245,9 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     await withdrawal(editor.token, 0).expect(422);
     await withdrawal(editor.token, 2).expect(412);
     await withdrawal(editor.token, 1).expect(204);
+    await report('de', randomUUID()).expect(404);
+    await report('de').expect(202);
+    assert.deepEqual((await reports()).body, filed.body);
     staleHits = [germanHit];
     try {
       await api

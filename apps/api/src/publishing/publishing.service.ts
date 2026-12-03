@@ -472,8 +472,11 @@ export class PublishingService {
     return this.get(principal, id);
   }
 
-  async publicBySlug(slug: string): Promise<PublicMaterialDto> {
-    return this.publicMaterial({ slug });
+  async publicBySlug(
+    slug: string,
+    session?: ClientSession,
+  ): Promise<PublicMaterialDto> {
+    return this.publicMaterial({ slug }, session);
   }
 
   async publicById(

@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -10,6 +12,11 @@ import {
   MinLength,
 } from 'class-validator';
 import { MaterialStatus } from '../publishing/persistence/material.schema';
+import {
+  STORY_LOCALE_CODES,
+  normalizeLocaleCode,
+  type StoryLocaleCode,
+} from '../locales/locale-registry';
 import {
   ModerationDecision,
   ModerationPriority,
@@ -22,6 +29,17 @@ export class CreateModerationReportDto {
   @ApiProperty({ enum: ReportReason })
   @IsEnum(ReportReason)
   reasonCode: ReportReason;
+
+  @ApiPropertyOptional({
+    enum: STORY_LOCALE_CODES,
+    enumName: 'StoryLocaleCode',
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    normalizeLocaleCode(value, STORY_LOCALE_CODES),
+  )
+  @IsIn(STORY_LOCALE_CODES)
+  translationLocale?: StoryLocaleCode;
 
   @ApiPropertyOptional({ maxLength: 1500 })
   @IsOptional()
@@ -151,6 +169,14 @@ export class ModerationCasePageDto {
   items: ModerationCaseSummaryDto[];
 }
 
+export class ReportedTranslationDto {
+  @ApiProperty({ enum: STORY_LOCALE_CODES, enumName: 'StoryLocaleCode' })
+  locale: StoryLocaleCode;
+
+  @ApiProperty({ minimum: 1 })
+  revisionNumber: number;
+}
+
 export class ModerationReportDto {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -166,6 +192,9 @@ export class ModerationReportDto {
 
   @ApiProperty()
   revisionNumber: number;
+
+  @ApiPropertyOptional({ type: ReportedTranslationDto })
+  translation?: ReportedTranslationDto;
 
   @ApiProperty({ format: 'date-time' })
   createdAtUtc: string;

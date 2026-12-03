@@ -1018,6 +1018,8 @@ export const english: Messages = {
   'Сесията изтече. Влез отново, за да запазиш материала.':
     'Your session expired. Sign in again to save the material.',
   'Сигнал за този материал': 'Report this material',
+  'Сигнал за превода на {0}': 'Report the {0} translation',
+  'Превод на {0} · Ревизия №{1}': '{0} translation · Revision #{1}',
   Сигнали: 'Reports',
   'Сигнали за съдържание': 'Content reports',
   'Сигналът вече не допуска избраното решение.':
