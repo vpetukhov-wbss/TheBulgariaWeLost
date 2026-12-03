@@ -125,17 +125,7 @@ export class AccountDeletionService {
             throw new ConflictException({ code: 'last_active_admin' });
         }
 
-        await this.sessions
-          .deleteMany({ accountId: id })
-          .session(session)
-          .exec();
-        await this.bookmarks
-          .deleteMany({ accountId: id })
-          .session(session)
-          .exec();
-        await this.removeMaterialDrafts(id, now, session);
-        await this.removeTranslationDrafts(id, session);
-        const filesPending = await this.detachUploads(id, session);
+        const filesPending = await this.removeAccountData(id, now, session);
         await this.deletions.create(
           [{ _id: id, reference, completedAt: now, filesPending }],
           { session },
@@ -144,6 +134,48 @@ export class AccountDeletionService {
       },
       { readConcern: { level: 'snapshot' } },
     );
+  }
+
+  // Maintenance entry point. The restore process calls this before starting HTTP.
+  async reapply(marker: AccountDeletion): Promise<void> {
+    await this.connection.transaction(
+      async (session) => {
+        await this.accounts
+          .deleteOne({ _id: marker._id })
+          .session(session)
+          .exec();
+        const filesPending = await this.removeAccountData(
+          marker._id,
+          new Date(),
+          session,
+        );
+        await this.deletions
+          .updateOne(
+            { _id: marker._id },
+            {
+              $setOnInsert: {
+                ...marker,
+                filesPending: marker.filesPending || filesPending,
+              },
+            },
+            { upsert: true, session },
+          )
+          .exec();
+      },
+      { readConcern: { level: 'snapshot' } },
+    );
+  }
+
+  private async removeAccountData(
+    id: string,
+    now: Date,
+    session: ClientSession,
+  ): Promise<boolean> {
+    await this.sessions.deleteMany({ accountId: id }).session(session).exec();
+    await this.bookmarks.deleteMany({ accountId: id }).session(session).exec();
+    await this.removeMaterialDrafts(id, now, session);
+    await this.removeTranslationDrafts(id, session);
+    return this.detachUploads(id, session);
   }
 
   private async requireSession(
