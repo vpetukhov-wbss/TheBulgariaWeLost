@@ -114,6 +114,41 @@
                 ></textarea>
               </label>
             }
+            <h2>{{ 'Свързани файлове' | t }}</h2>
+            @if (canEdit()) {
+              <a nbButton outline routerLink="/media/upload" target="_blank" rel="noopener">{{
+                'Качи файл' | t
+              }}</a>
+              <label class="field">
+                {{ 'Идентификатор на качен файл' | t }}
+                <input nbInput #archiveMediaId maxlength="36" />
+              </label>
+              <button
+                nbButton
+                outline
+                type="button"
+                (click)="attachMedia(archiveMediaId)"
+                [disabled]="mediaRefs().length >= 100"
+              >
+                {{ 'Свържи файл' | t }}
+              </button>
+            }
+            @for (reference of mediaRefs(); track $index) {
+              <p>
+                <code>{{ reference.mediaId }}</code>
+                @if (canEdit()) {
+                  <button
+                    nbButton
+                    size="small"
+                    ghost
+                    type="button"
+                    (click)="removeMedia(reference.mediaId)"
+                  >
+                    {{ 'Премахни' | t }}
+                  </button>
+                }
+              </p>
+            }
             @for (block of blocks(); track block.id; let index = $index) {
               <section class="block" [attr.aria-labelledby]="'block-' + block.id">
                 <div class="block-header">

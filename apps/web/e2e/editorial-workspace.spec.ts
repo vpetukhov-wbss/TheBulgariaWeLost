@@ -307,9 +307,25 @@ test('an editor saves episode fields in a revision and publishes it', async ({ p
   const state = fixture();
   state.material.type = 'Episode';
   state.material.workingStatus = 'InReview';
+  const mediaId = '019abcde-0000-7000-8000-000000000070';
+  state.material.draft.mediaRefs = [{ mediaId, role: 'archive', order: 0 }];
   await mockApi(page, 'Editor', state);
+  await page.route('**/api/admin/v1/media-assets/' + mediaId, (route) =>
+    json(route, 200, {
+      id: mediaId,
+      contentType: 'audio/wav',
+      extractedText: 'Автоматичен текст.',
+    }),
+  );
   await page.goto('/admin/materials/' + materialId);
   await page.getByLabel('Адрес в YouTube').fill('https://youtu.be/abcDEF123_0');
+  await page.getByRole('button', { name: 'Извлечен текст' }).click();
+  await expect(page.getByLabel('Автоматично извлечен текст за редакторски преглед')).toHaveValue(
+    'Автоматичен текст.',
+  );
+  expect(state.material.draft.episode?.transcript).toBeUndefined();
+  await page.getByRole('button', { name: 'Добави в работната версия' }).click();
+  await expect(page.getByLabel('Транскрипция', { exact: true })).toHaveValue('Автоматичен текст.');
   await page.getByLabel('Транскрипция').fill('Редакционна транскрипция за архива.');
   await page.getByRole('button', { name: 'Добави времева точка' }).click();
   await page.getByLabel('Секунда от началото').fill('80');

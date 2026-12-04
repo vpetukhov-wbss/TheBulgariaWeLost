@@ -431,6 +431,7 @@ export class AccountDeletionService {
                     alternativeText: 1,
                     rightsEvidence: 1,
                     creditLine: 1,
+                    extractedText: 1,
                   },
                 }),
           },

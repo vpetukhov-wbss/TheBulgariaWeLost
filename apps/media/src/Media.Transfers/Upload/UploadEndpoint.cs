@@ -50,6 +50,8 @@ internal static class UploadEndpoint
                     request.Body, claim.Length, temporary.Content, cancellationToken);
                 if (content is null) return TransferProblems.Create(413, "upload_too_large");
                 if (content.ContentType is null) return TransferProblems.Create(415, "unsupported_media_format");
+                if (MediaContent.IsEpisodeMedia(content.ContentType) && claim.Purpose != "material-original")
+                    return TransferProblems.Create(415, "unsupported_media_format");
                 if (!content.Matches(claim.Length, claim.Sha256))
                     return TransferProblems.Create(422, "upload_integrity_mismatch");
 

@@ -151,6 +151,8 @@ export class UploadClaimDto {
 
   @ApiProperty({ pattern: '^[a-f0-9]{64}$' })
   sha256: string;
+  @ApiPropertyOptional({ enum: UploadPurpose })
+  purpose?: UploadPurpose;
 }
 
 export class MediaAssetDto {
@@ -298,4 +300,11 @@ export class InspectionResultDto {
   @MaxLength(255)
   @Matches(contentTypePattern)
   previewContentType?: string;
+
+  @ApiPropertyOptional({ maxLength: 20_000 })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(20_000)
+  extractedText?: string;
 }

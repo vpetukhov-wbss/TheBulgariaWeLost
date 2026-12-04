@@ -33,13 +33,15 @@
               [accept]="
                 adUpload
                   ? 'image/jpeg,image/png,.jpg,.jpeg,.png'
-                  : 'image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf'
+                  : 'image/jpeg,image/png,application/pdf,video/mp4,video/webm,audio/wav,audio/x-wav,.jpg,.jpeg,.png,.pdf,.mp4,.webm,.wav'
               "
               aria-describedby="media-file-help"
               [disabled]="isBusy()"
               (change)="onFileSelected($event)"
             />
-            <small id="media-file-help">{{ 'JPEG, PNG или PDF · до 32 MB' | t }}</small>
+            <small id="media-file-help">{{
+              'JPEG, PNG, PDF, MP4, WebM или WAV · до 32 MB' | t
+            }}</small>
             @if (file(); as selectedFile) {
               <div class="selected-file" role="status">
                 <nb-icon
@@ -187,17 +189,31 @@
       </nb-card>
 
       @if (preview(); as currentPreview) {
-        @if (adUpload) {
-          <p>
-            {{ 'Идентификатор за кампанията' | t }} <code>{{ currentPreview.asset.id }}</code>
-          </p>
-        }
+        <p>
+          {{ (adUpload ? 'Идентификатор за кампанията' : 'Идентификатор на качен файл') | t }}
+          <code>{{ currentPreview.asset.id }}</code>
+        </p>
 
         <nb-card class="preview-card">
           <nb-card-header>{{ 'Защитен преглед' | t }}</nb-card-header>
           <nb-card-body>
             @if (isImagePreview()) {
               <img [src]="currentPreview.objectUrl" [alt]="form.controls.alternativeText.value" />
+            } @else if (currentPreview.contentType === 'video/mp4') {
+              <video
+                controls
+                playsinline
+                preload="metadata"
+                [src]="currentPreview.objectUrl"
+                [attr.aria-label]="form.controls.alternativeText.value"
+              ></video>
+            } @else if (currentPreview.contentType === 'audio/wav') {
+              <audio
+                controls
+                preload="metadata"
+                [src]="currentPreview.objectUrl"
+                [attr.aria-label]="form.controls.alternativeText.value"
+              ></audio>
             } @else {
               <div
                 class="pdf-preview"

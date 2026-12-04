@@ -19,7 +19,12 @@ public sealed record MediaContent(
     public bool Matches(long length, string sha256) =>
         Length == length && string.Equals(Sha256, sha256, StringComparison.OrdinalIgnoreCase);
 
-    public static bool SupportedType(string? contentType) => contentType is "image/jpeg" or "image/png" or "application/pdf";
+    public static bool SupportedType(string? contentType) =>
+        contentType is "image/jpeg" or "image/png" or "application/pdf" or "audio/wav" || IsVideo(contentType);
+
+    public static bool IsEpisodeMedia(string? contentType) => IsVideo(contentType) || contentType == "audio/wav";
+
+    public static bool IsVideo(string? contentType) => contentType is "video/mp4" or "video/webm";
 
     public static bool ValidSha256(string? sha256) =>
         sha256 is { Length: 64 } && sha256.All(Uri.IsHexDigit);
@@ -92,6 +97,21 @@ public sealed record MediaContent(
         if (prefix.StartsWith(png)) return InspectPng(prefix, tail);
         if (prefix.StartsWith(jpeg)) return InspectJpeg(prefix, tail);
         if (prefix.StartsWith("%PDF-"u8)) return InspectPdf(prefix, tail);
+        if (prefix.Length >= 16 && prefix[4..8].SequenceEqual("ftyp"u8))
+        {
+            var boxSize = BinaryPrimitives.ReadUInt32BigEndian(prefix);
+            if (boxSize >= 16 && boxSize <= prefix.Length && boxSize % 4 == 0
+                && prefix[8..12].IndexOfAnyExceptInRange((byte)32, (byte)126) < 0
+                && !prefix[8..12].SequenceEqual("qt  "u8))
+                return new ContentMetadata("video/mp4", null, null);
+        }
+        ReadOnlySpan<byte> ebml = [0x1A, 0x45, 0xDF, 0xA3];
+        ReadOnlySpan<byte> webmType = [0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6D];
+        // The worker still validates the container and its streams before publishing any preview.
+        if (prefix.Length >= 44 && prefix.StartsWith("RIFF"u8) && prefix[8..12].SequenceEqual("WAVE"u8))
+            return new ContentMetadata("audio/wav", null, null);
+        if (prefix.StartsWith(ebml) && prefix[..Math.Min(prefix.Length, 64)].IndexOf(webmType) >= 0)
+            return new ContentMetadata("video/webm", null, null);
         return default;
     }
 

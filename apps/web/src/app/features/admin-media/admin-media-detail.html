@@ -30,12 +30,28 @@
       <nb-card-header>{{ 'Преглед' | t }}</nb-card-header>
       <nb-card-body>
         @if (preview(); as current) {
-          @if (current.image) {
+          @if (current.type.startsWith('image/')) {
             <img
               class="media-preview"
               [src]="current.url"
               [alt]="file.accessibilityText || ('Преглед на файл' | t)"
             />
+          } @else if (current.type === 'video/mp4') {
+            <video
+              class="media-preview"
+              controls
+              playsinline
+              preload="metadata"
+              [src]="current.url"
+              [attr.aria-label]="file.accessibilityText || ('Видео' | t)"
+            ></video>
+          } @else if (current.type === 'audio/wav') {
+            <audio
+              controls
+              preload="metadata"
+              [src]="current.url"
+              [attr.aria-label]="file.accessibilityText || ('Аудио' | t)"
+            ></audio>
           } @else {
             <a nbButton status="primary" [href]="current.url" download="archive-preview.pdf">{{
               'Изтегли PDF преглед' | t

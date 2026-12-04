@@ -1,6 +1,7 @@
 import { SiteNumberPipe } from '../../core/localization/site-formats.pipe';
 import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
@@ -13,6 +14,7 @@ import type { MaterialBlock } from '../../api/generated/models/material-block';
 import type { MaterialDetail } from '../../api/generated/models/material-detail';
 import type { MaterialDraft } from '../../api/generated/models/material-draft';
 import type { TransitionMaterialRequest } from '../../api/generated/models/transition-material-request';
+import { AdminMediaService } from '../../api/generated/services/admin-media.service';
 import { PublishingService } from '../../api/generated/services/publishing.service';
 import { actionError, problemCode } from '../../core/auth/auth-errors';
 import { CatalogPicker } from '../author/catalog-picker';
@@ -69,6 +71,7 @@ const blockNames = { Heading: 'Заглавие', Paragraph: 'Абзац', Quote
 })
 export class MaterialReview implements OnInit {
   private readonly api = inject(PublishingService);
+  private readonly media = inject(AdminMediaService);
   private readonly access = inject(EditorialAccess);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   private etag: string | null = null;
@@ -84,6 +87,14 @@ export class MaterialReview implements OnInit {
   protected readonly requested = signal<Transition | null>(null);
   protected readonly reason = signal('');
   protected readonly comparing = signal(false);
+  protected readonly extractionId = signal<string | undefined>(undefined);
+  protected readonly extraction = rxResource({
+    params: () => {
+      const id = this.extractionId();
+      return this.draft()?.mediaRefs.some(({ mediaId }) => mediaId === id) ? id : undefined;
+    },
+    stream: ({ params: id }) => this.media.getAdminMedia({ id }),
+  });
   protected readonly actions = computed(() =>
     (this.current()?.allowedActions ?? [])
       .filter((action): action is Transition => isKey(operations, action))
@@ -125,6 +136,48 @@ export class MaterialReview implements OnInit {
 
   protected selectCatalog(field: CatalogField, ids: string[]): void {
     this.edit({ [field]: ids });
+  }
+
+  protected insertExtractedText(): void {
+    const draft = this.draft();
+    const suggestion = this.extraction.hasValue() ? this.extraction.value() : undefined;
+    const text = suggestion?.extractedText;
+    if (
+      !draft ||
+      !text ||
+      !this.editable() ||
+      !draft.mediaRefs.some(({ mediaId }) => mediaId === suggestion.id)
+    )
+      return;
+
+    if (suggestion.contentType !== 'application/pdf') {
+      if (this.current()?.type !== 'Episode') return;
+      const transcript = [draft.episode?.transcript, text].filter(Boolean).join('\n\n');
+      if (transcript.length > 30_000) {
+        this.error.set('Извлеченият текст надхвърля допустимия размер на черновата.');
+        return;
+      }
+      this.edit({ episode: { ...draft.episode, transcript } });
+    } else {
+      const blocks = [...(draft.blocks ?? [])];
+      const paragraphs = text.match(/[\s\S]{1,3000}/gu) ?? [];
+      if (blocks.length + paragraphs.length > 40) {
+        this.error.set('Извлеченият текст надхвърля допустимия размер на черновата.');
+        return;
+      }
+      this.edit({
+        blocks: [
+          ...blocks,
+          ...paragraphs.map((text): MaterialBlock => ({
+            id: crypto.randomUUID(),
+            type: 'Paragraph',
+            text,
+          })),
+        ],
+      });
+    }
+    this.extractionId.set(undefined);
+    this.notice.set('Текстът е добавен в работната версия. Прегледай го и запази промените.');
   }
 
   protected setRights(patch: Partial<MaterialDraft['rights']>): void {

@@ -264,9 +264,44 @@
                     @if (file.credit) {
                       · {{ file.credit }}
                     }
+                    <button
+                      nbButton
+                      size="small"
+                      outline
+                      type="button"
+                      (click)="extractionId.set(file.mediaId)"
+                    >
+                      {{ 'Извлечен текст' | t }}
+                    </button>
                   </li>
                 }
               </ul>
+            }
+            @if (extractionId()) {
+              <section aria-live="polite">
+                @if (extraction.isLoading()) {
+                  <p>{{ 'Зареждане на файла…' | t }}</p>
+                } @else if (
+                  extraction.hasValue() && extraction.value().extractedText;
+                  as extracted
+                ) {
+                  <label>
+                    {{ 'Автоматично извлечен текст за редакторски преглед' | t }}
+                    <textarea nbInput fullWidth rows="6" readonly [value]="extracted"></textarea>
+                  </label>
+                  @if (
+                    editable() &&
+                    (extraction.value().contentType === 'application/pdf' ||
+                      material.type === 'Episode')
+                  ) {
+                    <button nbButton outline type="button" (click)="insertExtractedText()">
+                      {{ 'Добави в работната версия' | t }}
+                    </button>
+                  }
+                } @else {
+                  <p>{{ 'Няма достъпен извлечен текст за този файл.' | t }}</p>
+                }
+              </section>
             }
             <h2>{{ 'Проверка за публикуване' | t }}</h2>
             @if (dirty()) {

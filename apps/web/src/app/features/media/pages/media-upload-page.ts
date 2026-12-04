@@ -32,7 +32,15 @@ import type { MediaPreview, MediaUploadStage, RightsBasis } from '../models/medi
 import { MediaUploadService } from '../services/media-upload.service';
 
 const maxUploadBytes = 32 * 1024 * 1024;
-const supportedTypes = new Set(['image/jpeg', 'image/png', 'application/pdf']);
+const supportedTypes = new Set([
+  'image/jpeg',
+  'image/png',
+  'application/pdf',
+  'video/mp4',
+  'video/webm',
+  'audio/wav',
+  'audio/x-wav',
+]);
 
 @Component({
   selector: 'app-media-upload-page',
@@ -117,14 +125,14 @@ export class MediaUploadPage implements OnDestroy {
     }
     if (
       !supportedTypes.has(selected.type) ||
-      (this.adUpload && selected.type === 'application/pdf')
+      (this.adUpload && !selected.type.startsWith('image/'))
     ) {
       this.file.set(null);
       input.value = '';
       this.fail(
         this.adUpload
           ? 'Избери JPEG или PNG за рекламата.'
-          : 'Поддържат се JPEG, PNG и PDF файлове.',
+          : 'Поддържат се JPEG, PNG, PDF, MP4, WebM и WAV файлове.',
       );
       return;
     }
@@ -253,7 +261,7 @@ export class MediaUploadPage implements OnDestroy {
       const known: Record<string, string> = {
         upload_too_large: 'Файлът надвишава разрешения размер.',
         upload_quota_exceeded: 'Няма достатъчно свободна квота за този файл.',
-        unsupported_media_format: 'Съдържанието не е валидна JPEG, PNG снимка или PDF.',
+        unsupported_media_format: 'Съдържанието не е в поддържан файлов формат.',
         upload_integrity_mismatch: 'Файлът се промени по време на качването. Опитай отново.',
         upload_session_revoked: 'Сесията е прекратена. Влез отново и повтори качването.',
         storage_unavailable: 'Файловото хранилище е временно недостъпно.',

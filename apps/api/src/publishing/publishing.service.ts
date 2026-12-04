@@ -26,6 +26,7 @@ import {
   MediaAccessStatus,
   MediaUpload,
   ProcessingStatus,
+  UploadPurpose,
   UploadStatus,
 } from '../media/persistence/media-upload.schema';
 import {
@@ -266,6 +267,36 @@ export class PublishingService {
         });
       }
       const current = await this.currentRevision(material!, session);
+      if (author && dto.mediaRefs) {
+        const previous = new Set(
+          current.content.mediaRefs.map(({ mediaId }) => mediaId),
+        );
+        const additions = [
+          ...new Set(dto.mediaRefs.map(({ mediaId }) => mediaId)),
+        ].filter((mediaId) => !previous.has(mediaId));
+        if (
+          additions.length &&
+          (await this.mediaUploads
+            .countDocuments({
+              _id: { $in: additions },
+              accountId: principal.profile.id,
+              purpose: {
+                $in: [
+                  UploadPurpose.MaterialOriginal,
+                  UploadPurpose.SourceDocument,
+                ],
+              },
+              status: UploadStatus.Completed,
+              processingStatus: ProcessingStatus.Ready,
+              accessStatus: MediaAccessStatus.Active,
+            })
+            .session(session)) !== additions.length
+        ) {
+          throw new UnprocessableEntityException({
+            code: 'author_media_unavailable',
+          });
+        }
+      }
       const content = this.mergeDraft(current.content, dto);
       if (content.title.length < 3) {
         throw new UnprocessableEntityException({

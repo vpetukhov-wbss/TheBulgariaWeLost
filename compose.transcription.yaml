@@ -1,0 +1,11 @@
+services:
+  media:
+    environment:
+      MediaProcessing__TranscriptionModel: /models/${MEDIA_TRANSCRIPTION_MODEL_NAME:-ggml-base.bin}
+    volumes:
+      - type: bind
+        source: ${MEDIA_TRANSCRIPTION_MODEL_DIRECTORY:?Set the local transcription models directory}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false

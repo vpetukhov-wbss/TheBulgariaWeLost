@@ -5336,6 +5336,7 @@ components:
         contentType: { type: string }
         length: { type: integer, format: int64, minimum: 1 }
         inspectionOutcome: { type: string }
+        extractedText: { type: string, maxLength: 20000 }
         previewAvailable: { type: boolean }
         publicationEligible: { type: boolean }
         version: { type: integer, minimum: 1 }
@@ -6045,6 +6046,9 @@ components:
         sha256:
           type: string
           pattern: "^[a-f0-9]{64}$"
+        purpose:
+          type: string
+          enum: [profile-image, material-original, source-document, advertisement-creative]
     UploadReceipt:
       type: object
       additionalProperties: false
@@ -6122,3 +6126,6 @@ components:
           pattern: "^[a-f0-9]{64}$"
         previewContentType:
           type: string
+        extractedText:
+          type: string
+          maxLength: 20000

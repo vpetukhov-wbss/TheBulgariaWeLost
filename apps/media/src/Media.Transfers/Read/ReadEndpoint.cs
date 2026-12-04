@@ -49,6 +49,9 @@ internal static class ReadEndpoint
             {
                 (_, "application/pdf") => "archive.pdf",
                 ("original", "image/png") => "archive.png",
+                ("original", "video/mp4") => "archive.mp4",
+                ("original", "video/webm") => "archive.webm",
+                ("original", "audio/wav") => "archive.wav",
                 ("original", _) => "archive.jpg",
                 _ => null
             };

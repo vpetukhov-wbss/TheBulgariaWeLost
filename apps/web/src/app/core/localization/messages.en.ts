@@ -741,7 +741,8 @@ export const english: Messages = {
   'Повтори задачата': 'Retry the job',
   'Подай сигнал': 'Report material',
   'Подготвяне на файла': 'Preparing file',
-  'Поддържат се JPEG, PNG и PDF файлове.': 'JPEG, PNG and PDF files are supported.',
+  'Поддържат се JPEG, PNG, PDF, MP4, WebM и WAV файлове.':
+    'JPEG, PNG, PDF, MP4, WebM and WAV files are supported.',
   Подзаглавие: 'Subtitle',
   'Поеми за преглед': 'Take for review',
   'Поеми случая, за да запишеш решение.': 'Take the case before recording a decision.',
@@ -1084,8 +1085,7 @@ export const english: Messages = {
   Събития: 'Events',
   Съдържание: 'Content',
   'Съдържание и права': 'Content and rights',
-  'Съдържанието не е валидна JPEG, PNG снимка или PDF.':
-    'The file is not a valid JPEG, PNG or PDF.',
+  'Съдържанието не е в поддържан файлов формат.': 'The file format is unsupported.',
   'Създава нова работна ревизия. Публичната версия се запазва.':
     'Creates a new working revision. The published version stays available.',
   'Създаване на защитена сесия': 'Starting a secure session',
@@ -1205,7 +1205,7 @@ export const english: Messages = {
   'Черновите и файловете се използват за редакторски преглед. При публикуване стават видими одобрените съдържание, източници и кредити.':
     'Drafts and files are used for editorial review. Approved content, sources and credits become visible when published.',
   'Шестцифрен код': 'Six-digit code',
-  'JPEG, PNG или PDF · до 32 MB': 'JPEG, PNG or PDF · up to 32 MB',
+  'JPEG, PNG, PDF, MP4, WebM или WAV · до 32 MB': 'JPEG, PNG, PDF, MP4, WebM or WAV · up to 32 MB',
   'MFA настройките не могат да бъдат заредени.': 'MFA settings could not be loaded.',
   'MFA управлението е достъпно само за администратори.': 'Only administrators can manage MFA.',
   'MFA услугата е временно недостъпна.': 'The MFA service is temporarily unavailable.',
@@ -1318,4 +1318,20 @@ export const english: Messages = {
   'Изтриването временно не е достъпно. Опитай отново.':
     'Account deletion is temporarily unavailable. Try again.',
   'Почистването на неизползваните файлове продължава.': 'Unused files are still being removed.',
+  'Идентификатор на качен файл': 'Uploaded file ID',
+  'Свържи файл': 'Attach file',
+  'Въведи идентификатора на качения файл.': 'Enter the ID of the uploaded file.',
+  'Свържи свой файл, който е качен и обработен.':
+    'Attach one of your uploaded and processed files.',
+  'Извлечен текст': 'Extracted text',
+  'Автоматично извлечен текст за редакторски преглед':
+    'Automatically extracted text for editorial review',
+  'Добави в работната версия': 'Insert into the working draft',
+  'Няма достъпен извлечен текст за този файл.':
+    'There is no extracted text available for this file.',
+  'Текстът е добавен в работната версия. Прегледай го и запази промените.':
+    'The text was added to the working draft. Review it and save your changes.',
+  'Извлеченият текст надхвърля допустимия размер на черновата.':
+    'The extracted text exceeds the draft size limit.',
+  Аудио: 'Audio',
 };

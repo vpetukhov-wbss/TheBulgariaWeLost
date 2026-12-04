@@ -123,6 +123,9 @@ export class AdminMediaDetailDto extends AdminMediaSummaryDto {
   @ApiPropertyOptional()
   inspectionOutcome?: string;
 
+  @ApiPropertyOptional({ maxLength: 20_000 })
+  extractedText?: string;
+
   @ApiProperty()
   previewAvailable: boolean;
 

@@ -97,13 +97,17 @@ export class AdminMediaDetail {
           });
         }),
         map((blob) => {
-          if (!['image/jpeg', 'image/png', 'application/pdf'].includes(blob.type))
+          if (
+            !['image/jpeg', 'image/png', 'application/pdf', 'video/mp4', 'audio/wav'].includes(
+              blob.type,
+            )
+          )
             throw new Error('Unsupported preview type');
           return blob;
         }),
       ),
   });
-  protected readonly preview = signal<{ url: string; image: boolean } | null>(null);
+  protected readonly preview = signal<{ url: string; type: string } | null>(null);
 
   constructor() {
     this.store.load(this.id);
@@ -112,7 +116,7 @@ export class AdminMediaDetail {
       this.preview.set(null);
       if (!blob) return;
       const url = URL.createObjectURL(blob);
-      this.preview.set({ url, image: blob.type.startsWith('image/') });
+      this.preview.set({ url, type: blob.type });
       cleanup(() => URL.revokeObjectURL(url));
     });
   }

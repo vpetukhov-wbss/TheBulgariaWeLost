@@ -124,7 +124,8 @@ dl div {
   padding: 0.5rem;
 }
 
-.preview-card img {
+.preview-card img,
+.preview-card video {
   width: 100%;
   max-height: 27rem;
   border: 1px solid var(--border-basic-color-3);

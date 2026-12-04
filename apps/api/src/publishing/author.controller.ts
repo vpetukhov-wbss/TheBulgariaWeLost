@@ -14,7 +14,6 @@ import {
   Query,
   Req,
   Res,
-  UnprocessableEntityException,
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -115,11 +114,6 @@ export class AuthorController {
     @Body() dto: UpdateMaterialDraftDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    if (dto.mediaRefs !== undefined) {
-      throw new UnprocessableEntityException({
-        code: 'author_media_references_unsupported',
-      });
-    }
     const version = PublishingService.versionFromEtag(id, ifMatch);
     const material = await this.publishing.updateDraft(
       request.user,

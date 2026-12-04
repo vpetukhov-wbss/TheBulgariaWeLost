@@ -386,6 +386,9 @@ export class AdminMediaService {
         ? { inspectionOutcome: asset.inspectionOutcome }
         : {}),
       length: asset.length,
+      ...(readable && asset.extractedText
+        ? { extractedText: asset.extractedText }
+        : {}),
       previewAvailable: !!(
         readable &&
         asset.contentType &&

@@ -1,7 +1,9 @@
+using System.ComponentModel;
 using System.Net;
 using Media.ControlPlane;
 using Media.Storage;
 using Media.Storage.Content;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -9,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace Media.Processing.Inspection;
 
 internal sealed class InspectionWorker(
-    IServiceScopeFactory scopes, ILogger<InspectionWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, IConfiguration configuration, ILogger<InspectionWorker> logger) : BackgroundService
 {
     private readonly Guid workerId = Guid.NewGuid();
 
@@ -61,9 +63,10 @@ internal sealed class InspectionWorker(
                 || !storage.HasLocation(lease.PreviewObject.StorageLocationId))
                 throw new StorageFailure();
 
-            result = await InspectionProcessor.ProcessAsync(lease, storage, cancellationToken);
+            result = await InspectionProcessor.ProcessAsync(lease, storage, cancellationToken,
+                configuration["MediaProcessing:TranscriptionModel"]);
         }
-        catch (Exception exception) when (exception is StorageFailure or IOException)
+        catch (Exception exception) when (exception is StorageFailure or IOException or Win32Exception)
         {
             result = new InspectionResult(lease.AttemptId, "storage_unavailable");
         }
