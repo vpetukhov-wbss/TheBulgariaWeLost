@@ -32,6 +32,7 @@ export const routes: Routes = [
       import('./features/advertising/advertiser-info').then((m) => m.AdvertiserInfo),
   },
   { path: 'about', data: { page: 'about' }, loadComponent: projectPage },
+  { path: 'support', data: { page: 'support' }, loadComponent: projectPage },
   { path: 'contribute', data: { page: 'contribute' }, loadComponent: projectPage },
   { path: 'privacy', data: { page: 'privacy' }, loadComponent: projectPage },
   { path: 'report', data: { page: 'report' }, loadComponent: projectPage },
