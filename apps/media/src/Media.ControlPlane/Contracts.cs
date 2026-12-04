@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Media.ControlPlane;
 
 public sealed record ObjectReference(string StorageLocationId, string FileKey);
@@ -7,7 +9,8 @@ public sealed record UploadClaim(
     int AttemptVersion,
     ObjectReference Object,
     long Length,
-    string Sha256);
+    string Sha256,
+    string? Purpose = null);
 
 public sealed record UploadReceipt(Guid AttemptId, long Length, string Sha256, string ContentType);
 
@@ -25,12 +28,13 @@ public sealed record InspectionLease(
 public sealed record InspectionResult(
     Guid AttemptId,
     string Outcome,
-    long? Length = null,
-    string? Sha256 = null,
-    string? ContentType = null,
-    ObjectReference? PreviewObject = null,
-    long? PreviewLength = null,
-    string? PreviewSha256 = null,
-    string? PreviewContentType = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? Length = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Sha256 = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ContentType = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ObjectReference? PreviewObject = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? PreviewLength = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PreviewSha256 = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PreviewContentType = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExtractedText = null);
 
 public sealed record MediaErasureLease(Guid AssetId, Guid AttemptId, IReadOnlyList<ObjectReference> Objects);

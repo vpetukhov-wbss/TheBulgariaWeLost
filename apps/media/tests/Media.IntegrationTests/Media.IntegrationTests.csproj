@@ -10,4 +10,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <ProjectReference Include="../../src/Media.Api/Media.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Update="Fixtures/bulgarian-scan.pdf" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

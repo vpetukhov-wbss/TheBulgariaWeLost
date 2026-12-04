@@ -7,6 +7,7 @@ export interface AdminMediaDetail {
   canEdit: boolean;
   contentType?: string;
   creditLine?: string;
+  extractedText?: string;
   id: string;
   inspectionOutcome?: string;
   length: number;

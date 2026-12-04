@@ -40,6 +40,7 @@ import {
   MediaAccessStatus,
   MediaUpload,
   ProcessingStatus,
+  UploadPurpose,
   UploadStatus,
 } from './persistence/media-upload.schema';
 import { MediaWorkerHeartbeat } from './operations/operations.schema';
@@ -254,6 +255,7 @@ export class MediaService {
       },
       length: claimed.length,
       sha256: claimed.sha256,
+      purpose: claimed.purpose,
     };
   }
 
@@ -273,6 +275,14 @@ export class MediaService {
       upload.status !== UploadStatus.Claimed
     ) {
       throw new ConflictException({ code: 'upload_attempt_mismatch' });
+    }
+    if (
+      /^(video|audio)\//.test(receipt.contentType) &&
+      upload.purpose !== UploadPurpose.MaterialOriginal
+    ) {
+      throw new UnprocessableEntityException({
+        code: 'unsupported_media_format',
+      });
     }
     if (upload.length !== receipt.length || upload.sha256 !== receipt.sha256) {
       throw new UnprocessableEntityException({
@@ -482,6 +492,7 @@ export class MediaService {
       .findOneAndUpdate(
         {
           status: UploadStatus.Completed,
+          accessStatus: { $ne: MediaAccessStatus.Removed },
           $or: [
             { processingStatus: ProcessingStatus.Pending },
             {
@@ -656,11 +667,15 @@ export class MediaService {
       set.previewLength = result.previewLength;
       set.previewSha256 = result.previewSha256;
       set.previewContentType = result.previewContentType;
+      if (result.extractedText !== undefined) {
+        set.extractedText = { $literal: result.extractedText };
+      }
     }
     const completed = await this.uploads.updateOne(
       {
         _id: jobId,
         processingStatus: ProcessingStatus.Claimed,
+        accessStatus: { $ne: MediaAccessStatus.Removed },
         inspectionAttemptId: result.attemptId,
         inspectionLeaseExpiresAt: { $gt: completedAt },
       },
@@ -874,7 +889,8 @@ export class MediaService {
         result.previewObject !== undefined ||
         result.previewLength !== undefined ||
         result.previewSha256 !== undefined ||
-        result.previewContentType !== undefined
+        result.previewContentType !== undefined ||
+        result.extractedText !== undefined
       ) {
         throw new UnprocessableEntityException({
           code: 'inspection_result_invalid',
@@ -887,6 +903,15 @@ export class MediaService {
       result.length !== asset.length ||
       result.sha256 !== asset.sha256 ||
       result.contentType !== asset.contentType ||
+      (result.extractedText !== undefined &&
+        (typeof result.extractedText !== 'string' ||
+          !result.extractedText.trim() ||
+          !/^(application\/pdf$|video\/|audio\/)/.test(
+            asset.contentType ?? '',
+          ))) ||
+      (asset.contentType?.startsWith('video/') &&
+        (result.previewContentType !== 'video/mp4' ||
+          (result.previewLength ?? 0) > 8 * 1024 * 1024)) ||
       result.previewObject?.storageLocationId !== asset.storageLocationId ||
       result.previewObject?.fileKey !== asset.inspectionPreviewFileKey ||
       !result.previewLength ||
@@ -918,7 +943,8 @@ export class MediaService {
         result.previewObject === undefined &&
         result.previewLength === undefined &&
         result.previewSha256 === undefined &&
-        result.previewContentType === undefined
+        result.previewContentType === undefined &&
+        result.extractedText === undefined
       );
     }
     return (
@@ -931,7 +957,8 @@ export class MediaService {
       asset.previewFileKey === result.previewObject?.fileKey &&
       asset.previewLength === result.previewLength &&
       asset.previewSha256 === result.previewSha256 &&
-      asset.previewContentType === result.previewContentType
+      asset.previewContentType === result.previewContentType &&
+      asset.extractedText === result.extractedText
     );
   }
 

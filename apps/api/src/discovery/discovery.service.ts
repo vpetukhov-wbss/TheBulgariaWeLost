@@ -21,6 +21,7 @@ import type { AllConfigType } from '../config/config.type';
 import {
   Material,
   MaterialRevision,
+  type MaterialDraft,
   MaterialStatus,
 } from '../publishing/persistence/material.schema';
 import { PublishingOutboxEvent } from '../publishing/persistence/publishing-event.schema';
@@ -413,7 +414,9 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private searchText(content: TranslationContent & { subtitle?: string }) {
+  private searchText(
+    content: TranslationContent & Pick<MaterialDraft, 'subtitle' | 'episode'>,
+  ) {
     return {
       title: content.title,
       summary: content.summary ?? '',
@@ -421,6 +424,7 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
         content.subtitle,
         content.body,
         ...(content.blocks ?? []).map(({ text }) => text),
+        content.episode?.transcript,
       ]
         .filter(Boolean)
         .join('\n'),

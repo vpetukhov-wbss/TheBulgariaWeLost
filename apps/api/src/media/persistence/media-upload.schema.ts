@@ -156,6 +156,9 @@ export class MediaUpload {
   @Prop()
   previewContentType?: string;
 
+  @Prop({ maxlength: 20_000 })
+  extractedText?: string;
+
   @Prop({
     type: String,
     enum: MediaAccessStatus,

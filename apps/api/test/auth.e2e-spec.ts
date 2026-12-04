@@ -1651,13 +1651,12 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
   });
 
   void it('should lease inspection idempotently and revoke prior read grants immediately', async () => {
-    const email = `${randomUUID()}@example.test`;
-    await register(email);
-    await confirm(email);
-    const signedIn = await login(email);
+    const signedIn = await createEditor();
     const upload = await createUpload(signedIn.token, 384);
     const uploadClaim = await claimUpload(upload).expect(200);
-    await completeUpload(upload, uploadClaim.body.attemptId).expect(204);
+    await completeUpload(upload, uploadClaim.body.attemptId, {
+      contentType: 'video/webm',
+    }).expect(204);
 
     const uploads = db.db().collection<UploadRecord>('mediaUploads');
     await uploads.updateMany(
@@ -1691,11 +1690,12 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       outcome: 'inspected',
       length: upload.length,
       sha256: upload.sha256,
-      contentType: 'image/png',
+      contentType: 'video/webm',
       previewObject: secondLease.body.previewObject as Record<string, string>,
       previewLength: upload.length,
       previewSha256: upload.sha256,
-      previewContentType: 'image/png',
+      previewContentType: 'video/mp4',
+      extractedText: '$Архивен разказ, който чака редактор.',
     };
     await completeInspection(upload.uploadId, {
       ...acceptedResult,
@@ -1722,6 +1722,40 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       .expect(200);
     assert.equal(asset.body.processingStatus, 'Ready');
     assert.deepEqual(asset.body.variants, ['original', 'preview']);
+    assert.equal(asset.body.extractedText, undefined);
+    const galleryItem = '/api/admin/v1/media-assets/' + upload.uploadId;
+    const ownerView = await api
+      .get(galleryItem)
+      .auth(signedIn.token, { type: 'bearer' })
+      .expect(200);
+    assert.equal(ownerView.body.extractedText, acceptedResult.extractedText);
+    const anotherEditor = await createEditor();
+    await api
+      .get(galleryItem)
+      .auth(anotherEditor.token, { type: 'bearer' })
+      .expect(404);
+    for (const [editor, expectedStatus] of [
+      [signedIn, 200],
+      [anotherEditor, 422],
+    ] as const) {
+      const path = '/api/v1/author/materials';
+      const created = await api
+        .post(path)
+        .auth(editor.token, { type: 'bearer' })
+        .send({ type: 'Episode', title: 'Архивен епизод', language: 'bg' })
+        .expect(201);
+      const response = await api
+        .patch(path + '/' + created.body.id)
+        .auth(editor.token, { type: 'bearer' })
+        .set('If-Match', created.headers.etag as string)
+        .send({
+          mediaRefs: [{ mediaId: upload.uploadId, role: 'archive', order: 0 }],
+        })
+        .expect(expectedStatus);
+      if (expectedStatus === 200)
+        assert.equal(response.body.draft.mediaRefs[0].mediaId, upload.uploadId);
+      else assert.equal(response.body.code, 'author_media_unavailable');
+    }
 
     const previewGrant = await createReadGrant(
       signedIn.token,
@@ -1759,6 +1793,11 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       previewGrant.grant,
     ).expect(403);
     assert.equal(hidden.body.code, 'media_access_revoked');
+    const hiddenItem = await api
+      .get(galleryItem)
+      .auth(signedIn.token, { type: 'bearer' })
+      .expect(200);
+    assert.equal(hiddenItem.body.extractedText, undefined);
     await uploads.updateOne(
       { _id: upload.uploadId },
       { $set: { accessStatus: 'Active' } },

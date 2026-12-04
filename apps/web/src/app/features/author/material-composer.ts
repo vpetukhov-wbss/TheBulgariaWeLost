@@ -9,6 +9,7 @@ import { NbAlertModule, NbButtonModule, NbCardModule, NbInputModule } from '@neb
 import { firstValueFrom } from 'rxjs';
 import type { CreateMaterialRequest } from '../../api/generated/models/create-material-request';
 import type { MaterialBlock } from '../../api/generated/models/material-block';
+import type { MaterialMediaReference } from '../../api/generated/models/material-media-reference';
 import type { MaterialDetail } from '../../api/generated/models/material-detail';
 import type { UpdateMaterialDraftRequest } from '../../api/generated/models/update-material-draft-request';
 import { AuthoringService } from '../../api/generated/services/authoring.service';
@@ -68,6 +69,7 @@ export class MaterialComposer implements OnInit {
   protected readonly id = this.route.snapshot.paramMap.get('id');
   protected readonly material = signal<MaterialDetail | null>(null);
   protected readonly blocks = signal<MaterialBlock[]>([]);
+  protected readonly mediaRefs = signal<MaterialMediaReference[]>([]);
   protected readonly busy = signal(false);
   protected readonly loading = signal(!!this.id);
   protected readonly error = signal('');
@@ -179,6 +181,26 @@ export class MaterialComposer implements OnInit {
     );
   }
 
+  protected attachMedia(input: HTMLInputElement): void {
+    const mediaId = input.value.trim().toLowerCase();
+    const references = this.mediaRefs();
+    if (!this.canEdit() || references.length >= 100) return;
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(mediaId)) {
+      this.error.set('Въведи идентификатора на качения файл.');
+      return;
+    }
+    if (references.some((reference) => reference.mediaId === mediaId)) return;
+    this.error.set('');
+    this.mediaRefs.set([...references, { mediaId, role: 'archive', order: references.length }]);
+    input.value = '';
+  }
+
+  protected removeMedia(mediaId: string): void {
+    this.mediaRefs.update((references) =>
+      references.filter((reference) => reference.mediaId !== mediaId),
+    );
+  }
+
   protected async save(submit = false): Promise<void> {
     if (!this.id || !this.canEdit() || this.busy() || this.loading() || this.conflict()) return;
     const value = this.form.getRawValue();
@@ -198,6 +220,9 @@ export class MaterialComposer implements OnInit {
       ...draft,
       ...(this.material()?.draft.body !== undefined ? { body: draft.body } : { body: undefined }),
       blocks: this.blocks(),
+      ...(this.mediaRefs() !== this.material()?.draft.mediaRefs
+        ? { mediaRefs: this.mediaRefs() }
+        : {}),
       rights: { publicDisplayAllowed, statement: rightsStatement.trim() || 'Не са потвърдени.' },
     };
     if (submit && publicDisplayAllowed && rightsStatement.trim().length < 3) {
@@ -257,6 +282,7 @@ export class MaterialComposer implements OnInit {
     this.etag = etag;
     this.material.set(material);
     this.blocks.set(draft.blocks ?? []);
+    this.mediaRefs.set(draft.mediaRefs);
     this.blockers.set(material.publicationBlockers);
     this.form.reset({
       title: draft.title,
