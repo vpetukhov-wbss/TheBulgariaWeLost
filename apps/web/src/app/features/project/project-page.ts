@@ -11,6 +11,10 @@ const pages = {
     title: 'За проекта',
     description: 'Дигитален архив за историята на България, личните спомени и източниците зад тях.',
   },
+  support: {
+    title: 'Подкрепи архива',
+    description: 'Доброволно дарение за сървърите, съхранението и резервните копия на архива.',
+  },
   contribute: {
     title: 'Правила за принос',
     description: 'Как да подготвиш материал за архива, да посочиш източници и да уредиш правата.',
@@ -35,6 +39,8 @@ export class ProjectPage {
   protected readonly page = inject(ActivatedRoute).snapshot.data['page'] as keyof typeof pages;
   protected readonly title = pages[this.page].title;
   protected readonly site = inject(SitePresentationResource).settings;
+  // The same public payment destination is used on yarp-dev.
+  protected readonly revolutDonationUrl = 'https://revolut.me/vladim993n';
 
   constructor() {
     const seo = inject(ArchiveSeo);

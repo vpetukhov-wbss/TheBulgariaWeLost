@@ -78,3 +78,37 @@ test('shows project policies to guests and leads them to report a published mate
   await expect(page.getByText('Сигналът е приет за редакторски преглед.')).toBeVisible();
   expect(reports).toBe(1);
 });
+
+test('offers the archive donation options in Bulgarian and English on a mobile viewport', async ({
+  page,
+}) => {
+  await page.route('**/api/**', (route) => route.fulfill({ status: 404 }));
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto('/');
+
+  await page.getByRole('link', { name: 'Подкрепи архива' }).press('Enter');
+  await expect(page).toHaveURL(/\/support$/);
+  await expect(page.getByRole('heading', { name: 'Подкрепи архива' })).toBeVisible();
+  await expect(page.getByText('резервни копия', { exact: false })).toBeVisible();
+
+  const first = page.getByRole('link', { name: 'Дари 5 € чрез Revolut' });
+  const second = page.getByRole('link', { name: 'Дари 10 € чрез Revolut' });
+  const recipient = new URL((await first.getAttribute('href')) ?? '');
+  const secondRecipient = new URL((await second.getAttribute('href')) ?? '');
+  expect(recipient.origin).toBe('https://revolut.me');
+  expect(recipient.pathname).toMatch(/^\/[a-z0-9._-]+$/i);
+  expect(recipient.search).toBe('?amount=500');
+  expect(secondRecipient.origin + secondRecipient.pathname).toBe(
+    recipient.origin + recipient.pathname,
+  );
+  expect(secondRecipient.search).toBe('?amount=1000');
+  await expect(first).toHaveAttribute('target', '_blank');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  await page.getByLabel('Език на сайта').selectOption('en');
+  await expect(page.getByRole('heading', { name: 'Support the archive' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Donate €5 via Revolut' })).toHaveAttribute(
+    'href',
+    recipient.href,
+  );
+});

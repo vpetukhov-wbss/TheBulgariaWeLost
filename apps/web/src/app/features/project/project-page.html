@@ -22,8 +22,48 @@
             <a nbButton outline routerLink="/contribute">{{ 'Виж правилата за принос' | t }}</a>
           </div>
         }
+        @case ('support') {
+          <p>
+            {{
+              'Архивът съхранява снимки, документи, аудио и видео. С всяка нова колекция растат разходите за сървъри, дисково пространство и резервни копия.'
+                | t
+            }}
+          </p>
+          <p>
+            {{
+              'Всяко дарение помага да покриваме тези разходи и да запазим архива достъпен за всички.'
+                | t
+            }}
+          </p>
+          <div class="actions">
+            <a
+              nbButton
+              status="primary"
+              [href]="revolutDonationUrl + '?amount=500'"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ 'Дари 5 € чрез Revolut' | t }}</a
+            >
+            <a
+              nbButton
+              outline
+              status="primary"
+              [href]="revolutDonationUrl + '?amount=1000'"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ 'Дари 10 € чрез Revolut' | t }}</a
+            >
+          </div>
+          <p>{{ 'Сумата се потвърждава в Revolut.' | t }}</p>
+        }
         @case ('contribute') {
           <p>{{ 'Можеш да предложиш снимка, документ, лична история или епизод.' | t }}</p>
+          <p>
+            {{
+              'Файловете, качени през сайта, се пазят в хранилището на архива. Свържи готовия файл с черновата, за да бъде достъпен за редакторски преглед.'
+                | t
+            }}
+          </p>
           <ol>
             <li>
               {{

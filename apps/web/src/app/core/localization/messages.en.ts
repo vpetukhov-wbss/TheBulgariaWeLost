@@ -1334,4 +1334,16 @@ export const english: Messages = {
   'Извлеченият текст надхвърля допустимия размер на черновата.':
     'The extracted text exceeds the draft size limit.',
   Аудио: 'Audio',
+  'Подкрепи архива': 'Support the archive',
+  'Доброволно дарение за сървърите, съхранението и резервните копия на архива.':
+    'Make a voluntary donation towards the archive’s servers, storage and backups.',
+  'Архивът съхранява снимки, документи, аудио и видео. С всяка нова колекция растат разходите за сървъри, дисково пространство и резервни копия.':
+    'The archive preserves photographs, documents, audio and video. Each new collection adds to the cost of servers, storage and backups.',
+  'Всяко дарение помага да покриваме тези разходи и да запазим архива достъпен за всички.':
+    'Every donation helps cover these costs and keep the archive accessible to everyone.',
+  'Дари 5 € чрез Revolut': 'Donate €5 via Revolut',
+  'Дари 10 € чрез Revolut': 'Donate €10 via Revolut',
+  'Сумата се потвърждава в Revolut.': 'You confirm the amount in Revolut.',
+  'Файловете, качени през сайта, се пазят в хранилището на архива. Свържи готовия файл с черновата, за да бъде достъпен за редакторски преглед.':
+    'Files uploaded through the site are stored in the archive. Attach the processed file to your draft to make it available for editorial review.',
 };

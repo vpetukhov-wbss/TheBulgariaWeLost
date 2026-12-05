@@ -9,6 +9,9 @@
       </a>
       <div class="header-actions">
         <a nbButton ghost routerLink="/archive">{{ 'Архив' | t }}</a>
+        @if (!inBackOffice()) {
+          <a nbButton outline status="primary" routerLink="/support">{{ 'Подкрепи архива' | t }}</a>
+        }
         <a
           *nbIsGranted="['view', 'back-office']"
           nbButton
