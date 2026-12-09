@@ -488,6 +488,10 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
         ...(material.authorAnonymized ? { authorAnonymized: true } : {}),
         title,
         ...(summary ? { summary } : {}),
+        ...(material.images?.[0] ? { coverImage: material.images[0] } : {}),
+        ...(content.historicalYear
+          ? { historicalYear: content.historicalYear }
+          : {}),
       };
     } catch (error: unknown) {
       if (error instanceof NotFoundException) return undefined;

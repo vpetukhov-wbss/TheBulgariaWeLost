@@ -12,11 +12,12 @@ const advertising = () =>
   import('../advertising/admin-advertising').then((m) => m.AdminAdvertising);
 const advertisingPermission = 'Advertising.Manage';
 
-export const editorialRoutes: Routes = [
+const workspaceRoutes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    loadComponent: () => import('../back-office/back-office').then((m) => m.BackOffice),
+    loadComponent: () =>
+      import('../back-office/dashboard-overview').then((m) => m.DashboardOverview),
   },
   {
     path: 'materials',
@@ -163,5 +164,13 @@ export const editorialRoutes: Routes = [
           import('../moderation/moderation-detail').then((m) => m.ModerationDetail),
       },
     ],
+  },
+];
+
+export const editorialRoutes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('../back-office/back-office').then((m) => m.BackOffice),
+    children: workspaceRoutes,
   },
 ];

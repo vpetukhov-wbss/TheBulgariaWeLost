@@ -1,0 +1,76 @@
+<section class="hero" aria-labelledby="archive-home-title">
+  <div class="intro">
+    <h1 id="archive-home-title">{{ siteName() }}</h1>
+    <p>{{ 'Дигитален архив на снимки, документи и лични истории от България.' | t }}</p>
+    <form class="archive-query" role="search" (submit)="search($event, heroQuery.value)">
+      <label class="query-box">
+        <input
+          #heroQuery
+          nbInput
+          fullWidth
+          type="search"
+          maxlength="150"
+          [attr.aria-label]="'Търси в архива' | t"
+          [placeholder]="'Тема, място или година' | t"
+        />
+        <nb-icon pack="archive" icon="search-outline" aria-hidden="true" />
+      </label>
+      <button class="archive-button" nbButton status="primary" type="submit">
+        {{ 'Търси' | t }}
+      </button>
+    </form>
+    <nav class="quick-links" [attr.aria-label]="'Избрани теми' | t">
+      <a routerLink="/archive" [queryParams]="{ q: 'железници' }">{{
+        'Българските железници' | t
+      }}</a>
+      <a routerLink="/archive/categories">{{ 'Категории в архива' | t }}</a>
+    </nav>
+  </div>
+  <figure>
+    <img
+      src="/assets/archive/train.jpg"
+      [alt]="'Парен локомотив на Българските държавни железници' | t"
+      width="740"
+      height="554"
+      fetchpriority="high"
+    />
+    <figcaption>
+      <a href="https://commons.wikimedia.org/wiki/File:BASA-3K-15-409-2-Train_of_Bulgaria.jpg">
+        {{ 'Държавна агенция „Архиви“ · ф. 3К, оп. 15, а.е. 409, л. 2' | t }}
+      </a>
+    </figcaption>
+  </figure>
+  <a
+    class="archive-button mobile-contribute"
+    nbButton
+    status="primary"
+    routerLink="/account/materials/new"
+  >
+    {{ 'Добави материал' | t }}
+  </a>
+</section>
+<app-ad-slot placement="Home" />
+<section class="featured" aria-labelledby="archive-featured-title">
+  <div class="heading-row">
+    <h2 id="archive-featured-title">{{ 'Избрано от архива' | t }}</h2>
+    <a routerLink="/archive">{{ 'Всички материали' | t }} <span aria-hidden="true">→</span></a>
+  </div>
+  @if (presentation().featuredMaterials.length) {
+    <div class="material-grid">
+      @for (material of presentation().featuredMaterials; track material.id) {
+        <app-archive-result-card [material]="material" />
+      }
+    </div>
+  } @else {
+    <p class="archive-empty">{{ 'Все още няма избрани материали.' | t }}</p>
+  }
+</section>
+<section class="contribute">
+  <div>
+    <h2>{{ 'Имаш снимка, документ или спомен?' | t }}</h2>
+    <p>{{ 'Добави към архива свой материал с източник и информация за правата.' | t }}</p>
+  </div>
+  <a class="archive-button" nbButton status="primary" routerLink="/account/materials/new">
+    {{ 'Добави материал' | t }}
+  </a>
+</section>

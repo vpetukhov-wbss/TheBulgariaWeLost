@@ -95,7 +95,7 @@ async function openPanel(page: Page, role: 'Administrator' | 'Editor') {
   await page.getByRole('button', { name: 'Влез' }).click();
   await expect(page).toHaveURL(/\/account$/);
   await page.goto('/admin');
-  await expect(page.getByRole('heading', { name: 'Работен панел' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Обзор на архива' })).toBeVisible();
   return calls;
 }
 
@@ -133,7 +133,7 @@ test('shows administrative counts and preserves audit filters through detail and
   await expect(page.getByText(event.traceId, { exact: true })).toBeVisible();
   await expect(page.getByText(event.reason!, { exact: true })).toBeVisible();
   await expect(page.getByText('Нова роля', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Одитен журнал' }).click();
+  await page.locator('.workspace-content').getByRole('link', { name: 'Одитен журнал' }).click();
   await expect(page.getByLabel('Резултат')).toHaveValue('Succeeded');
   await expect(page.getByLabel('Оператор (ID)')).toHaveValue(actorId);
   expect(requests.some((url) => url.searchParams.get('actorId') === actorId)).toBe(true);

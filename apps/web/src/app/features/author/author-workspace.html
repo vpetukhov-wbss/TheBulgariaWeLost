@@ -1,18 +1,12 @@
+<app-author-navigation />
 <header class="page-header">
   <h1>{{ savedView ? ('Запазени материали' | t) : ('Моите материали' | t) }}</h1>
   @if (!savedView) {
-    <a nbButton status="primary" routerLink="/account/materials/new">{{ 'Нов материал' | t }}</a>
+    <a class="archive-button" nbButton status="primary" routerLink="/account/materials/new">{{
+      'Нов материал' | t
+    }}</a>
   }
 </header>
-<nav class="workspace-nav" [attr.aria-label]="'Авторско пространство' | t">
-  <a routerLink="/account">{{ 'Профил' | t }}</a>
-  <a routerLink="/account/materials" [attr.aria-current]="savedView ? null : 'page'">{{
-    'Моите материали' | t
-  }}</a>
-  <a routerLink="/account/saved" [attr.aria-current]="savedView ? 'page' : null">{{
-    'Запазени' | t
-  }}</a>
-</nav>
 @if (actionError()) {
   <nb-alert status="danger" role="alert">{{ actionError() | t }}</nb-alert>
 }

@@ -445,7 +445,24 @@ export class PublicEpisodeDto {
   sources: EpisodeSourceDto[];
 }
 
+export class ArchiveImageDto {
+  @ApiProperty({ format: 'uuid' })
+  assetId: string;
+
+  @ApiProperty()
+  alternativeText: string;
+
+  @ApiPropertyOptional()
+  creditLine?: string;
+}
+
 export class PublicMaterialDto {
+  @ApiPropertyOptional({ type: [ArchiveImageDto] })
+  images?: ArchiveImageDto[];
+
+  @ApiPropertyOptional({ type: [EpisodeSourceDto] })
+  sources?: EpisodeSourceDto[];
+
   @ApiPropertyOptional()
   authorAnonymized?: boolean;
 

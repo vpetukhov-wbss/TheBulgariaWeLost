@@ -11,6 +11,7 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, type ClientSession } from 'mongoose';
 import { uuidv7 } from 'uuidv7';
 import { youtubeVideoId } from './youtube-video-id';
+import { isArchivePreview } from '../media/archive-image-preview';
 import { AuditTargetType } from '../back-office/audit-event.types';
 import {
   AccountWriteService,
@@ -30,6 +31,7 @@ import {
   UploadStatus,
 } from '../media/persistence/media-upload.schema';
 import {
+  ArchiveImageDto,
   MaterialDetailDto,
   MaterialPageDto,
   MaterialRevisionDetailDto,
@@ -652,21 +654,29 @@ export class PublishingService {
       })
       .session(session ?? null)
       .exec();
-    if (
-      !revision ||
-      (await this.mediaBlockers(revision.content, session)).length
-    ) {
+    if (!revision) this.publicNotFound();
+    const media = await this.revisionMedia(revision.content, session);
+    if (revision.content.mediaRefs.some(({ mediaId }) => !media.has(mediaId))) {
       this.publicNotFound();
     }
-    const { episode, ...content } = revision!.content;
+    const { episode, ...content } = revision.content;
+    const images = content.rights.publicDisplayAllowed
+      ? this.publicImages(content, media)
+      : [];
     const isEpisode = material!.type === MaterialType.Episode;
     const videoId = isEpisode ? youtubeVideoId(episode?.youtubeUrl) : undefined;
+    const sources = await this.catalog.publicSources(
+      content.sourceIds,
+      session,
+    );
     return {
       id: material!._id,
       slug: material!.slug,
       type: material!.type,
       language: material!.language,
       revisionNumber: material!.publishedRevisionNumber!,
+      ...(images.length ? { images } : {}),
+      ...(!isEpisode && sources.length ? { sources } : {}),
       ...(material!.authorId === anonymousAccountId
         ? { authorAnonymized: true }
         : {}),
@@ -689,10 +699,7 @@ export class PublishingService {
         ? {
             episode: {
               youtubeVideoId: videoId,
-              sources: await this.catalog.verifiedEpisodeSources(
-                content.sourceIds,
-                session,
-              ),
+              sources,
             },
           }
         : {}),
@@ -975,7 +982,7 @@ export class PublishingService {
       ) {
         blockers.push('episode_rights_statement_required');
       }
-      const citations = await this.catalog.verifiedEpisodeSources(
+      const citations = await this.catalog.publicSources(
         draft.sourceIds,
         session,
       );
@@ -1036,27 +1043,52 @@ export class PublishingService {
     draft: MaterialDraft,
     session?: ClientSession,
   ): Promise<string[]> {
-    const ids = [
-      ...new Set(draft.mediaRefs.map((reference) => reference.mediaId)),
-    ];
-    if (!ids.length) return [];
-    const query = this.mediaUploads.find({ _id: { $in: ids } });
+    const media = await this.revisionMedia(draft, session);
+    return [...new Set(draft.mediaRefs.map(({ mediaId }) => mediaId))]
+      .filter((id) => !media.has(id))
+      .map((id) => `media_rights_missing:${id}`);
+  }
+
+  private async revisionMedia(
+    draft: MaterialDraft,
+    session?: ClientSession,
+  ): Promise<Map<string, MediaUpload>> {
+    const ids = [...new Set(draft.mediaRefs.map(({ mediaId }) => mediaId))];
+    if (!ids.length) return new Map();
+    const query = this.mediaUploads.find({
+      _id: { $in: ids },
+      status: UploadStatus.Completed,
+      processingStatus: ProcessingStatus.Ready,
+      accessStatus: MediaAccessStatus.Active,
+    });
     if (session) query.session(session);
     const media = await query.exec();
-    const valid = new Set(
+    return new Map(
       media
-        .filter(
-          (asset) =>
-            asset.status === UploadStatus.Completed &&
-            asset.processingStatus === ProcessingStatus.Ready &&
-            asset.accessStatus === MediaAccessStatus.Active &&
-            Boolean(asset.rightsEvidence?.trim()),
-        )
-        .map((asset) => asset._id),
+        .filter((asset) => Boolean(asset.rightsEvidence?.trim()))
+        .map((asset) => [asset._id, asset]),
     );
-    return ids
-      .filter((id) => !valid.has(id))
-      .map((id) => `media_rights_missing:${id}`);
+  }
+
+  private publicImages(
+    draft: MaterialDraft,
+    media: Map<string, MediaUpload>,
+  ): ArchiveImageDto[] {
+    const images = new Map<string, ArchiveImageDto>();
+    const references = [...draft.mediaRefs].sort(
+      (left, right) => left.order - right.order,
+    );
+    for (const reference of references) {
+      const asset = media.get(reference.mediaId);
+      if (!asset || images.has(asset._id) || !isArchivePreview(asset)) continue;
+      const creditLine = reference.credit || asset.creditLine;
+      images.set(asset._id, {
+        assetId: asset._id,
+        alternativeText: asset.alternativeText || draft.title,
+        ...(creditLine ? { creditLine } : {}),
+      });
+    }
+    return [...images.values()];
   }
 
   private allowedActions(material: Material): string[] {

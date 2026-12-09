@@ -21,6 +21,7 @@ import { actionError } from '../../core/auth/auth-errors';
 import { InterfaceLocaleStore } from '../../core/localization/interface-locale.store';
 import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { AdSlot } from '../advertising/ad-slot';
+import { ArchiveImagePreview } from '../archive/archive-image-preview';
 import { ArchiveSeo } from '../archive/archive-seo';
 import { MaterialReportForm } from '../moderation/material-report-form';
 import {
@@ -36,6 +37,7 @@ import { PublishedEpisode } from './published-episode';
 @Component({
   imports: [
     AdSlot,
+    ArchiveImagePreview,
     RouterLink,
     NbAlertModule,
     NbButtonModule,
@@ -68,6 +70,11 @@ export class PublishedMaterialPage {
   });
   protected readonly material = computed(() =>
     this.publication.hasValue() ? this.publication.value() : undefined,
+  );
+  protected readonly publicationRights = computed(() => this.material()?.content.rights);
+  protected readonly hasTopics = computed(() => Boolean(this.material()?.content.topicIds?.length));
+  protected readonly hasCategories = computed(() =>
+    Boolean(this.material()?.content.categoryIds?.length),
   );
   private readonly approvedLanguages = rxResource({
     params: () => this.material()?.slug,

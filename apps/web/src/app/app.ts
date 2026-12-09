@@ -1,12 +1,9 @@
 import { TranslatePipe } from './core/localization/translate.pipe';
-import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { NbAuthService, NbTokenService } from '@nebular/auth';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NbSecurityModule } from '@nebular/security';
-import { NbButtonModule, NbLayoutModule, NbToastrService } from '@nebular/theme';
-import { firstValueFrom } from 'rxjs';
-import { AUTH_STRATEGY } from './core/auth/auth.config';
-import { InterfaceLocaleStore } from './core/localization/interface-locale.store';
+import { NbButtonModule, NbLayoutModule } from '@nebular/theme';
+import { SessionSignOut } from './core/auth/session-sign-out';
 import { SiteLocalePicker } from './core/localization/site-locale-picker';
 import { SiteFooter, SiteNotices } from './core/site-presentation/site-presentation';
 import { SitePresentationResource } from './core/site-presentation/site-presentation.resource';
@@ -15,6 +12,7 @@ import { SitePresentationResource } from './core/site-presentation/site-presenta
   selector: 'app-root',
   imports: [
     RouterLink,
+    RouterLinkActive,
     RouterOutlet,
     NbLayoutModule,
     NbButtonModule,
@@ -28,45 +26,36 @@ import { SitePresentationResource } from './core/site-presentation/site-presenta
   styleUrl: './app.scss',
 })
 export class App {
-  private readonly auth = inject(NbAuthService);
-  private readonly tokens = inject(NbTokenService);
   private readonly router = inject(Router);
-  private readonly toastr = inject(NbToastrService);
-  private readonly locale = inject(InterfaceLocaleStore);
   private readonly site = inject(SitePresentationResource);
 
+  protected readonly signOut = inject(SessionSignOut);
   protected readonly presentation = this.site.settings;
   protected readonly siteName = this.site.displayName;
-  protected readonly inBackOffice = computed(
+  private readonly routeSection = computed(
     () =>
-      this.router.lastSuccessfulNavigation()?.finalUrl?.root.children['primary']?.segments[0]
-        ?.path === 'admin',
+      this.router.lastSuccessfulNavigation()?.finalUrl?.root.children['primary']?.segments[0]?.path,
   );
+  protected readonly inBackOffice = computed(() => this.routeSection() === 'admin');
+  protected readonly inArchive = computed(() =>
+    ['archive', 'materials'].includes(this.routeSection() ?? ''),
+  );
+  protected readonly menuOpen = signal(false);
   protected readonly hasFooter = computed(() => {
     const site = this.presentation();
     return !!(site.footerLinks.length || site.socialLinks.length || site.supportContact);
   });
-  protected readonly signingOut = signal(false);
 
   protected skipToContent(event: MouseEvent, content: HTMLElement): void {
     event.preventDefault();
     content.focus();
   }
 
-  protected async logout(): Promise<void> {
-    if (this.signingOut()) return;
-    this.signingOut.set(true);
-    try {
-      const result = await firstValueFrom(this.auth.logout(AUTH_STRATEGY));
-      if (!result.isSuccess()) {
-        this.toastr.warning(
-          this.locale.text('Локалната сесия е прекратена. Сървърът не потвърди изхода.'),
-        );
-      }
-    } finally {
-      await firstValueFrom(this.tokens.clear());
-      this.signingOut.set(false);
-      await this.router.navigate(['/login']);
-    }
+  private readonly menuButton = viewChild('menuButton', { read: ElementRef<HTMLButtonElement> });
+
+  protected closeMenu(): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    this.menuButton()?.nativeElement.focus();
   }
 }

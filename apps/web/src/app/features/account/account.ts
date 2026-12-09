@@ -1,3 +1,4 @@
+import { AuthorNavigation } from '../author/author-navigation';
 import { TranslatePipe } from '../../core/localization/translate.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
@@ -24,6 +25,7 @@ type AccountState = 'loading' | 'ready' | 'expired' | 'unavailable';
 
 @Component({
   imports: [
+    AuthorNavigation,
     ReactiveFormsModule,
     RouterLink,
     NbAlertModule,

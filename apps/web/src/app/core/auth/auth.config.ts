@@ -41,6 +41,7 @@ export function skipBearer(request: HttpRequest<unknown>): boolean {
     pathname === '/api/v1/archive/search' ||
     pathname.startsWith('/api/v1/catalog/') ||
     /^\/api\/v1\/materials\/[^/]+$/.test(pathname) ||
+    /^\/api\/v1\/materials\/[^/]+\/images\/[^/]+\/preview-grant$/.test(pathname) ||
     /^\/api\/v1\/materials\/[^/]+\/(?:reports|translations(?:\/[^/]+)?)$/.test(pathname)
   );
 }

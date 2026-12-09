@@ -1,6 +1,85 @@
 import type { Messages } from './interface-locale.store';
 
 export const english: Messages = {
+  'Настройки на профила': 'Account settings',
+  'Текуща страница': 'Current page',
+  'За материала': 'About this item',
+  'Информация за материала': 'Material information',
+  'Източник и права': 'Source and rights',
+  'Право за използване': 'Usage rights',
+  'Още от архива': 'More from the archive',
+  'Дигитален архив': 'Digital archive',
+  Табло: 'Dashboard',
+  Система: 'System',
+  'Защитена сесия': 'Protected session',
+  'Редакторска сесия': 'Editorial session',
+  'Обзор на архива': 'Archive overview',
+  'Материали, сигнали и състояние на системата на едно място.':
+    'Materials, reports and system status in one place.',
+  'Преглед на работата по архива': 'Archive activity',
+  'Вижте кое чака преглед и къде е нужно редакторско действие.':
+    'See what is waiting for review and where editorial action is needed.',
+  'Към материалите': 'View materials',
+  'Управлявай името и краткото си представяне.': 'Manage your name and short biography.',
+  'Публичен профил': 'Public profile',
+  'Общностен дигитален архив за историята на България през снимки, документи и лични свидетелства.':
+    'A community archive of Bulgarian history through photographs, documents and personal accounts.',
+  'Какво събираме': 'What we collect',
+  'Подготви снимка, документ или история.': 'Prepare a photograph, document or story.',
+  'Посочи откъде е материалът и какви права имаш.':
+    'Identify the source and your rights to use the material.',
+  'Изпрати го за редакторски преглед.': 'Submit it for editorial review.',
+  'Избери „Подай сигнал“ на страницата на материала и посочи причината.':
+    'Choose “Report” on the material page and select the reason.',
+  Б: 'B',
+  Меню: 'Menu',
+  'Основна навигация': 'Main navigation',
+  Епизоди: 'Episodes',
+  'Как да допринесеш': 'How to contribute',
+  'Дигитален архив на снимки, документи и лични истории от България.':
+    'A digital archive of photographs, documents and personal stories from Bulgaria.',
+  'Търси по тема, място или година': 'Search by topic, place or year',
+  'Тема, място или година': 'Topic, place or year',
+  'Избрани теми': 'Featured topics',
+  'Българските железници': 'Bulgarian Railways',
+  'Категории в архива': 'Archive categories',
+  'Парен локомотив на Българските държавни железници':
+    'Steam locomotive of the Bulgarian State Railways',
+  'Държавна агенция „Архиви“ · ф. 3К, оп. 15, а.е. 409, л. 2':
+    'Bulgarian State Archives · fonds 3K, inventory 15, file 409, folio 2',
+  'Все още няма избрани материали.': 'No featured materials yet.',
+  'Имаш снимка, документ или спомен?': 'Do you have a photograph, document or memory?',
+  'Добави към архива свой материал с източник и информация за правата.':
+    'Contribute to the archive and include a source and rights information.',
+  'Кратки документални истории с архивни материали и източници.':
+    'Short documentaries with archival material and sources.',
+  'Търси по ключова дума, място, период или вид материал.':
+    'Search by keyword, place, period or material type.',
+  'Лични истории': 'Personal stories',
+  Снимки: 'Photographs',
+  Филтри: 'Filters',
+  'Вид материал': 'Material type',
+  Период: 'Period',
+  'Преди 1945 г.': 'Before 1945',
+  '1945–1989 г.': '1945–1989',
+  'След 1989 г.': 'After 1989',
+  'Цяла България': 'All of Bulgaria',
+  Приложи: 'Apply',
+  'Резултати за „{0}“': 'Results for “{0}”',
+  'Все още няма публикувани епизоди.': 'No published episodes yet.',
+  'Добави своята история към архива': 'Add your story to the archive',
+  'Пази черновите си, добавяй източници и получавай обратна връзка от редакторите.':
+    'Save your drafts, add sources and receive feedback from editors.',
+  'Влез в профила си с имейл и парола.': 'Sign in with your email and password.',
+  'След регистрация ще получиш имейл за потвърждение.':
+    'You’ll receive a confirmation email after registering.',
+  'име@example.com': 'name@example.com',
+  'Въведи парола': 'Enter your password',
+  'Създай парола': 'Create a password',
+  'Забравена парола?': 'Forgot your password?',
+  'Скрий въведените символи': 'Hide entered characters',
+  'Покажи въведените символи': 'Show entered characters',
+  'Вече имам профил': 'I already have an account',
   '· 24 ч.': '· 24 h',
   '· България, която изгубихме': '· The Bulgaria We Lost',
   '· Публична ревизия №{0}': '· Published revision #{0}',

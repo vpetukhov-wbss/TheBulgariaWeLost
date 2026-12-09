@@ -14,6 +14,8 @@ import { createMediaReadGrant } from '../fn/media/create-media-read-grant';
 import { CreateMediaReadGrant$Params } from '../fn/media/create-media-read-grant';
 import { createUploadSession } from '../fn/media/create-upload-session';
 import { CreateUploadSession$Params } from '../fn/media/create-upload-session';
+import { getArchiveImagePreviewGrant } from '../fn/media/get-archive-image-preview-grant';
+import { GetArchiveImagePreviewGrant$Params } from '../fn/media/get-archive-image-preview-grant';
 import { getMediaAsset } from '../fn/media/get-media-asset';
 import { GetMediaAsset$Params } from '../fn/media/get-media-asset';
 import { inspectMedia } from '../fn/media/inspect-media';
@@ -30,6 +32,33 @@ import { UploadSession } from '../models/upload-session';
 export class MediaService extends BaseService {
   constructor(config: ArchiveApiConfiguration, http: HttpClient) {
     super(config, http);
+  }
+
+  /** Path part for operation `getArchiveImagePreviewGrant()` */
+  static readonly GetArchiveImagePreviewGrantPath = '/api/v1/materials/{slug}/images/{assetId}/preview-grant';
+
+  /**
+   * This method provides access to the full `HttpResponse`, allowing access to response headers.
+   * To access only the response body, use `getArchiveImagePreviewGrant()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getArchiveImagePreviewGrant$Response(params: GetArchiveImagePreviewGrant$Params, context?: HttpContext): Observable<StrictHttpResponse<MediaReadGrant>> {
+    const obs = getArchiveImagePreviewGrant(this.http, this.rootUrl, params, context);
+    return obs;
+  }
+
+  /**
+   * This method provides access only to the response body.
+   * To access the full response (for headers, for example), `getArchiveImagePreviewGrant$Response()` instead.
+   *
+   * This method doesn't expect any request body.
+   */
+  getArchiveImagePreviewGrant(params: GetArchiveImagePreviewGrant$Params, context?: HttpContext): Observable<MediaReadGrant> {
+    const resp = this.getArchiveImagePreviewGrant$Response(params, context);
+    return resp.pipe(
+      map((r: StrictHttpResponse<MediaReadGrant>): MediaReadGrant => r.body)
+    );
   }
 
   /** Path part for operation `createUploadSession()` */

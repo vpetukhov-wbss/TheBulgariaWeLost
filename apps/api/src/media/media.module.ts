@@ -17,6 +17,7 @@ import {
   PublishingAuditEvent,
   PublishingAuditEventSchema,
 } from '../publishing/persistence/publishing-event.schema';
+import { PublishingModule } from '../publishing/publishing.module';
 import { AdminMediaController } from './admin/admin-media.controller';
 import { AdminMediaService } from './admin/admin-media.service';
 import {
@@ -25,6 +26,7 @@ import {
 } from './admin/media-access-command.schema';
 import { MediaLibraryScope } from './admin/media-library-scope.service';
 import {
+  ArchiveImageController,
   InternalMediaAssetController,
   InternalMediaInspectionController,
   InternalMediaUploadController,
@@ -69,6 +71,7 @@ import {
   imports: [
     AuthModule,
     AdvertisingModule,
+    PublishingModule,
     JwtModule.register({}),
     MongooseModule.forFeature([
       { name: MediaUpload.name, schema: MediaUploadSchema },
@@ -95,6 +98,7 @@ import {
     StorageAdminController,
     MediaUploadController,
     MediaAssetController,
+    ArchiveImageController,
     InternalMediaUploadController,
     InternalMediaAssetController,
     InternalMediaInspectionController,

@@ -1,161 +1,267 @@
-<nb-card>
-  <nb-card-body>
-    <h1>{{ heading() }}</h1>
-    <nav class="archive-nav" [attr.aria-label]="'Раздели на архива' | t">
-      <a routerLink="/archive">{{ 'Всички материали' | t }}</a>
-      @for (group of groupKinds; track group) {
-        <a [routerLink]="['/archive', group]">{{ groups[group] | t }}</a>
-      }
-      <a routerLink="/archive/periods">{{ 'Периоди' | t }}</a>
-    </nav>
-    @if (description()) {
-      <p>{{ description() }}</p>
+<header class="section-header">
+  @if (kind() || periods) {
+    <a class="back-link" routerLink="/archive"
+      ><span aria-hidden="true">←</span> {{ 'Към архива' | t }}</a
+    >
+  }
+  <h1>{{ heading() }}</h1>
+  @if (description()) {
+    <p>{{ description() }}</p>
+  }
+</header>
+@if (!episodes) {
+  <nav class="archive-nav" [attr.aria-label]="'Раздели на архива' | t">
+    <a routerLink="/archive">{{ 'Всички материали' | t }}</a>
+    @for (group of groupKinds; track group) {
+      <a [routerLink]="['/archive', group]">{{ groups[group] | t }}</a>
     }
-    @if (entry.hasValue()) {
-      @let section = entry.value();
-      @if (section.kind === 'topics' || section.kind === 'categories') {
-        <app-ad-slot
-          [placement]="section.kind === 'topics' ? 'Topic' : 'Category'"
-          [contextId]="section.id"
-        />
+    <a routerLink="/archive/periods">{{ 'Периоди' | t }}</a>
+  </nav>
+}
+@if (entry.hasValue()) {
+  @let section = entry.value();
+  @if (section.kind === 'topics' || section.kind === 'categories') {
+    <app-ad-slot
+      [placement]="section.kind === 'topics' ? 'Topic' : 'Category'"
+      [contextId]="section.id"
+    />
+  }
+}
+@if (!directory() && !unavailable() && (!slug() || entry.hasValue()) && !episodes) {
+  @let current = filters();
+  <form
+    #filterForm
+    id="archive-search"
+    class="archive-query"
+    role="search"
+    (submit)="submit($event, filterForm)"
+  >
+    <label class="query-box">
+      <input
+        #searchInput
+        nbInput
+        fullWidth
+        type="search"
+        name="q"
+        maxlength="150"
+        [attr.aria-label]="'Търси в архива' | t"
+        [placeholder]="'Търси по тема, място или година' | t"
+        [value]="searchText()"
+        (input)="searchText.set(searchInput.value)"
+      />
+      <nb-icon pack="archive" icon="search-outline" aria-hidden="true" />
+    </label>
+    <button class="archive-button" nbButton status="primary" type="submit">
+      {{ 'Търси' | t }}
+    </button>
+  </form>
+  <div class="filter-toggle">
+    <button
+      #filterButton
+      class="archive-button"
+      nbButton
+      outline
+      type="button"
+      aria-controls="archive-filters"
+      [attr.aria-expanded]="filtersOpen()"
+      (click)="filtersOpen.set(!filtersOpen())"
+    >
+      {{ 'Филтри' | t }}
+      @if (filterCount()) {
+        · {{ filterCount() }}
       }
-    }
-    @if (!directory() && !unavailable() && (!slug() || entry.hasValue())) {
-      <form #filterForm class="filters" (submit)="submit($event, filterForm)">
+    </button>
+  </div>
+  <div class="search-layout">
+    <aside
+      id="archive-filters"
+      class="filters"
+      [class.is-open]="filtersOpen()"
+      aria-labelledby="archive-filter-heading"
+      (keydown.escape)="closeFilters()"
+    >
+      <h2 id="archive-filter-heading">{{ 'Филтри' | t }}</h2>
+      <fieldset>
+        <legend>{{ 'Вид материал' | t }}</legend>
         <label>
-          {{ 'Търси в архива' | t }}
           <input
-            nbInput
-            fullWidth
-            type="search"
-            name="q"
-            maxlength="150"
-            [value]="filters().q ?? ''"
+            type="radio"
+            name="type"
+            form="archive-search"
+            value=""
+            [checked]="!current.type"
           />
+          {{ 'Всички' | t }}
         </label>
-        <label>
-          {{ 'Вид' | t }}
-          <select name="type" [value]="filters().type ?? ''">
-            <option value="">{{ 'Всички' | t }}</option>
-            @for (type of materialTypes; track type) {
-              <option [value]="type">{{ types[type] | t }}</option>
-            }
-          </select>
-        </label>
-        <label>
-          {{ 'Език на историята' | t }}
-          <select name="language">
-            <option value="" [selected]="!filters().language">{{ 'Всички езици' | t }}</option>
-            @for (locale of languages.catalog(); track locale.code) {
-              <option
-                [value]="locale.code"
-                [attr.lang]="locale.code"
-                [selected]="filters().language === locale.code"
-              >
-                {{ locale.nativeName }}
+        @for (type of materialTypes; track type) {
+          <label>
+            <input
+              type="radio"
+              name="type"
+              form="archive-search"
+              [value]="type"
+              [checked]="current.type === type"
+            />
+            {{ filterLabels[type] | t }}
+          </label>
+        }
+      </fieldset>
+      <fieldset>
+        <legend>{{ 'Период' | t }}</legend>
+        <div class="period-options">
+          @for (period of periodOptions; track period.label) {
+            <button type="button" (click)="fromYear.value = period.from; toYear.value = period.to">
+              {{ period.label | t }}
+            </button>
+          }
+        </div>
+        <div class="year-fields">
+          <label>
+            {{ 'От година' | t }}
+            <input
+              #fromYear
+              name="fromYear"
+              form="archive-search"
+              type="number"
+              min="1"
+              max="9999"
+              [value]="current.fromYear ?? ''"
+            />
+          </label>
+          <label>
+            {{ 'До година' | t }}
+            <input
+              #toYear
+              name="toYear"
+              form="archive-search"
+              type="number"
+              min="1"
+              max="9999"
+              [value]="current.toYear ?? ''"
+            />
+          </label>
+        </div>
+      </fieldset>
+      @if (places.hasValue() && (places.value().items.length || current.placeId)) {
+        <label class="select-filter">
+          {{ 'Място' | t }}
+          <select name="placeId" form="archive-search">
+            <option value="" [selected]="!current.placeId">{{ 'Цяла България' | t }}</option>
+            @for (place of places.value().items; track place.id) {
+              <option [value]="place.id" [selected]="current.placeId === place.id">
+                {{ place.name }}
               </option>
             }
           </select>
         </label>
-        <label>
-          {{ 'От година' | t }}
-          <input
-            nbInput
-            fullWidth
-            name="fromYear"
-            type="number"
-            min="1"
-            max="9999"
-            [value]="filters().fromYear ?? ''"
-          />
-        </label>
-        <label>
-          {{ 'До година' | t }}
-          <input
-            nbInput
-            fullWidth
-            name="toYear"
-            type="number"
-            min="1"
-            max="9999"
-            [value]="filters().toYear ?? ''"
-          />
-        </label>
-        <button nbButton status="primary" type="submit">{{ 'Търси' | t }}</button>
-        <a [routerLink]="[]">{{ 'Изчисти филтрите' | t }}</a>
-      </form>
-    }
-  </nb-card-body>
-</nb-card>
-@if (loading()) {
-  <p role="status">{{ 'Зарежда се архивът…' | t }}</p>
-} @else if (unavailable()) {
-  <nb-alert status="warning">{{ 'Този раздел вече е недостъпен.' | t }}</nb-alert>
-} @else if (error()) {
-  <nb-alert status="danger" role="alert">
-    @if (filters().fromYear && filters().toYear && filters().fromYear! > filters().toYear!) {
-      {{ 'Началната година трябва да е преди или равна на крайната.' | t }}
-    } @else {
-      {{ 'Архивът временно не може да се зареди.' | t }}
-      <button nbButton outline size="small" type="button" (click)="retry()">
-        {{ 'Опитай отново' | t }}
-      </button>
-    }
-  </nb-alert>
-} @else if (directory()) {
-  @if (entries.hasValue()) {
-    @let page = entries.value();
-    @if (page.items.length) {
-      <ul class="directory">
-        @for (item of page.items; track item.id) {
-          <li>
-            <a [routerLink]="['/archive', item.kind, item.slug]">{{ item.name }}</a>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p>{{ 'Няма публикувани записи в този раздел.' | t }}</p>
-    }
-    @if (page.nextAfter) {
-      <a nbButton outline [routerLink]="[]" [queryParams]="{ after: page.nextAfter }">{{
-        'Следваща страница' | t
-      }}</a>
-    }
-  }
-} @else if (results.hasValue()) {
-  @let page = results.value();
-  <section [attr.aria-label]="'Резултати от архива' | t">
-    @for (item of page.items; track item.canonicalPath ?? item.id) {
-      <nb-card>
-        <nb-card-body>
-          <span>{{ types[item.type] | t }}</span>
-          <h2 [attr.lang]="item.language" dir="auto">
-            <a
-              [routerLink]="item.canonicalPath ?? ['/materials', item.slug]"
-              [info]="filters().language || filters().q ? undefined : preferredStoryLanguage"
-              >{{ item.title }}</a
+      }
+      <label class="select-filter">
+        {{ 'Език на историята' | t }}
+        <select name="language" form="archive-search">
+          <option value="" [selected]="!current.language">{{ 'Всички езици' | t }}</option>
+          @for (locale of languages.catalog(); track locale.code) {
+            <option
+              [value]="locale.code"
+              [attr.lang]="locale.code"
+              [selected]="current.language === locale.code"
             >
-          </h2>
-          @if (item.authorAnonymized) {
-            <p>{{ 'Без автор' | t }}</p>
+              {{ locale.nativeName }}
+            </option>
           }
-          @if (item.summary) {
-            <p [attr.lang]="item.language" dir="auto">{{ item.summary }}</p>
-          }
-        </nb-card-body>
-      </nb-card>
-    } @empty {
-      <p role="status">{{ 'Няма материали по тези филтри.' | t }}</p>
+        </select>
+      </label>
+      <div class="filter-actions">
+        <button class="archive-button" nbButton outline type="submit" form="archive-search">
+          {{ 'Приложи' | t }}
+        </button>
+        <a [routerLink]="[]" (click)="filtersOpen.set(false)">{{ 'Изчисти филтрите' | t }}</a>
+      </div>
+    </aside>
+    <ng-container *ngTemplateOutlet="searchResults" />
+  </div>
+} @else {
+  <ng-container *ngTemplateOutlet="searchResults" />
+}
+
+<ng-template #searchResults>
+  <section class="search-results" [attr.aria-label]="'Резултати от архива' | t">
+    @if (!directory() && !episodes && !unavailable()) {
+      <h2>
+        {{ filters().q ? ('Резултати за „{0}“' | t: [filters().q!]) : ('Всички материали' | t) }}
+      </h2>
     }
-    @if (page.nextCursor) {
-      <a
-        nbButton
-        outline
-        [routerLink]="[]"
-        queryParamsHandling="merge"
-        [queryParams]="{ cursor: page.nextCursor }"
-        >{{ 'Следваща страница' | t }}</a
-      >
+    @if (loading()) {
+      <p role="status">{{ 'Зарежда се архивът…' | t }}</p>
+    } @else if (unavailable()) {
+      <nb-alert status="warning">{{ 'Този раздел вече е недостъпен.' | t }}</nb-alert>
+    } @else if (error()) {
+      <nb-alert status="danger" role="alert">
+        @if (filters().fromYear && filters().toYear && filters().fromYear! > filters().toYear!) {
+          {{ 'Началната година трябва да е преди или равна на крайната.' | t }}
+        } @else {
+          {{ 'Архивът временно не може да се зареди.' | t }}
+          <button class="archive-button" nbButton outline type="button" (click)="retry()">
+            {{ 'Опитай отново' | t }}
+          </button>
+        }
+      </nb-alert>
+    } @else if (directory()) {
+      @if (entries.hasValue()) {
+        @let page = entries.value();
+        @if (page.items.length) {
+          <ul class="directory">
+            @for (item of page.items; track item.id) {
+              <li>
+                <a [routerLink]="['/archive', item.kind, item.slug]"
+                  >{{ item.name }} <span aria-hidden="true">→</span></a
+                >
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty" role="status">{{ 'Няма публикувани записи в този раздел.' | t }}</p>
+        }
+        @if (page.nextAfter) {
+          <a
+            class="archive-button next"
+            nbButton
+            outline
+            [routerLink]="[]"
+            [queryParams]="{ after: page.nextAfter }"
+          >
+            {{ 'Следваща страница' | t }}
+          </a>
+        }
+      }
+    } @else if (results.hasValue()) {
+      @let page = results.value();
+      <div class="result-list" [class.episodes]="episodes">
+        @for (item of page.items; track item.canonicalPath ?? item.id) {
+          <app-archive-result-card
+            [material]="item"
+            [headingLevel]="episodes ? 2 : 3"
+            [preferReadingLanguage]="!filters().language && !filters().q"
+          />
+        } @empty {
+          <p class="empty" role="status">
+            {{
+              (episodes ? 'Все още няма публикувани епизоди.' : 'Няма материали по тези филтри.')
+                | t
+            }}
+          </p>
+        }
+      </div>
+      @if (page.nextCursor) {
+        <a
+          class="archive-button next"
+          nbButton
+          outline
+          [routerLink]="[]"
+          queryParamsHandling="merge"
+          [queryParams]="{ cursor: page.nextCursor }"
+          >{{ 'Следваща страница' | t }}</a
+        >
+      }
     }
   </section>
-}
+</ng-template>

@@ -157,7 +157,10 @@ test('filters the gallery and manages metadata, usages and protected previews', 
   await page.getByLabel('Причина за промяната').fill('Проверка на правата.');
   await page.getByRole('button', { name: 'Потвърди' }).click();
   await expect(page.getByText('Ограничението е отменено.')).toBeVisible();
-  await page.getByRole('link', { name: 'Медии', exact: true }).click();
+  await page
+    .locator('.workspace-content')
+    .getByRole('link', { name: 'Медии', exact: true })
+    .click();
   await expect(page.getByRole('combobox', { name: 'Тип', exact: true })).toHaveValue('Image');
 });
 

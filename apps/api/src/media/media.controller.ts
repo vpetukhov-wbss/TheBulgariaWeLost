@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -93,6 +94,22 @@ export class MediaAssetController {
       assetId,
       dto,
     );
+  }
+}
+
+@ApiTags('Media')
+@Controller({ path: 'materials', version: '1' })
+export class ArchiveImageController {
+  constructor(private readonly media: MediaService) {}
+
+  @Get(':slug/images/:assetId/preview-grant')
+  @Header('Cache-Control', 'no-store')
+  @ApiOkResponse({ type: ReadGrantDto })
+  getArchiveImagePreviewGrant(
+    @Param('slug') slug: string,
+    @Param('assetId', new ParseUUIDPipe({ version: '7' })) assetId: string,
+  ): Promise<ReadGrantDto> {
+    return this.media.createArchivePreviewGrant(slug, assetId);
   }
 }
 

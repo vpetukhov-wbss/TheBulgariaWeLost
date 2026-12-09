@@ -4,8 +4,155 @@
   @let language = version?.locale ?? current.language;
   @let content = version?.content ?? current.content;
   <article>
-    <a class="archive-link" routerLink="/archive">{{ 'Към архива' | t }}</a>
-    <nb-card class="language-card">
+    <nav class="crumbs" [attr.aria-label]="'Текуща страница' | t">
+      <a routerLink="/">{{ 'Начало' | t }}</a>
+      <span aria-hidden="true">›</span>
+      @if (current.type === 'Episode') {
+        <a routerLink="/episodes">{{ 'Епизоди' | t }}</a>
+      } @else {
+        <a routerLink="/archive">{{ 'Архив' | t }}</a>
+      }
+    </nav>
+    <header class="material-header">
+      <div>
+        <h1 [attr.lang]="language" [attr.dir]="direction(language)">{{ content.title }}</h1>
+        @if (
+          current.authorAnonymized ||
+          current.content.historicalYear ||
+          (!version && current.content.subtitle)
+        ) {
+          <p class="material-meta">
+            @if (current.authorAnonymized) {
+              <span>{{ 'Без автор' | t }}</span>
+            }
+            @if (current.content.historicalYear; as year) {
+              <a routerLink="/archive/periods" [queryParams]="{ fromYear: year, toYear: year }">{{
+                '{0} г.' | t: [year]
+              }}</a>
+            }
+            @if (!version && current.content.subtitle) {
+              <span [attr.lang]="language" [attr.dir]="direction(language)">{{
+                current.content.subtitle
+              }}</span>
+            }
+          </p>
+        }
+      </div>
+      <div class="actions">
+        @if (signedIn()) {
+          <button
+            class="archive-button"
+            nbButton
+            outline
+            type="button"
+            [disabled]="saving() || saved()"
+            (click)="save(current.id)"
+          >
+            {{ saved() ? ('Запазен материал' | t) : ('Запази материала' | t) }}
+          </button>
+          <a routerLink="/account/saved">{{ 'Запазени материали' | t }}</a>
+        } @else {
+          <a
+            class="archive-button"
+            nbButton
+            outline
+            routerLink="/login"
+            [queryParams]="{ returnTo }"
+          >
+            {{ 'Влез, за да запазиш материала' | t }}
+          </a>
+        }
+      </div>
+    </header>
+    @if (saved()) {
+      <p role="status">{{ 'Добавен в запазените материали.' | t }}</p>
+    }
+    @if (error()) {
+      <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
+    }
+    <div class="material-layout">
+      <div class="material-body">
+        @if (translation.isLoading()) {
+          <p role="status">{{ 'Зарежда се преводът…' | t }}</p>
+        }
+        @if (current.type === 'Episode') {
+          <app-published-episode [material]="current" />
+          <app-ad-slot placement="Episode" [contextId]="current.id" />
+        }
+        @for (image of current.images ?? []; track image.assetId; let first = $first) {
+          <figure class="image-panel">
+            <app-archive-image-preview [slug]="current.slug" [image]="image" [priority]="first" />
+            @if (image.creditLine) {
+              <figcaption>{{ image.creditLine }}</figcaption>
+            }
+          </figure>
+        }
+        @if (
+          !translation.isLoading() && (content.summary || content.body || content.blocks?.length)
+        ) {
+          <nb-card class="material-panel">
+            <nb-card-body>
+              <h2>{{ 'За материала' | t }}</h2>
+              <app-translation-text [content]="content" [language]="language" [showTitle]="false" />
+            </nb-card-body>
+          </nb-card>
+        }
+      </div>
+      <aside class="material-sidebar" [attr.aria-label]="'Информация за материала' | t">
+        @if (
+          publicationRights()?.statement || current.sources?.length || current.content.provenance
+        ) {
+          <nb-card class="material-panel">
+            <nb-card-body>
+              <h2>{{ 'Източник и права' | t }}</h2>
+              @if (current.sources?.length || current.content.provenance) {
+                <h3>{{ 'Източник' | t }}</h3>
+                @if (current.content.provenance) {
+                  <p>{{ current.content.provenance }}</p>
+                }
+                @for (source of current.sources ?? []; track source.id) {
+                  <p>
+                    @if (source.url) {
+                      <a [href]="source.url" rel="noopener noreferrer">{{ source.title }}</a>
+                    } @else {
+                      {{ source.title }}
+                    }
+                    @if (source.reference) {
+                      <br />{{ source.reference }}
+                    }
+                  </p>
+                }
+              }
+              @if (publicationRights()?.statement; as statement) {
+                <h3>{{ 'Право за използване' | t }}</h3>
+                <p class="rights">{{ statement }}</p>
+              }
+            </nb-card-body>
+          </nb-card>
+        }
+        @if (hasTopics() || hasCategories()) {
+          <nb-card class="material-panel">
+            <nb-card-body>
+              <h2>{{ 'Още от архива' | t }}</h2>
+              <nav class="related-links" [attr.aria-label]="'Още от архива' | t">
+                @if (hasTopics()) {
+                  <a routerLink="/archive/topics"
+                    >{{ 'Теми' | t }} <span aria-hidden="true">→</span></a
+                  >
+                }
+                @if (hasCategories()) {
+                  <a routerLink="/archive/categories"
+                    >{{ 'Категории' | t }} <span aria-hidden="true">→</span></a
+                  >
+                }
+              </nav>
+            </nb-card-body>
+          </nb-card>
+        }
+        <app-material-report-form [slug]="current.slug" [translationLocale]="version?.locale" />
+      </aside>
+    </div>
+    <nb-card class="language-card material-panel">
       <nb-card-body>
         <nav class="language-links" [attr.aria-label]="'Език на историята' | t">
           <h2>{{ 'Език на историята' | t }}</h2>
@@ -80,65 +227,6 @@
         }
       </nb-card-body>
     </nb-card>
-    <nb-card>
-      <nb-card-body>
-        @if (translation.isLoading()) {
-          <p role="status">{{ 'Зарежда се преводът…' | t }}</p>
-        } @else {
-          <h1 [attr.lang]="language" [attr.dir]="direction(language)">{{ content.title }}</h1>
-          @if (current.authorAnonymized) {
-            <p>{{ 'Без автор' | t }}</p>
-          }
-          @if (current.content.historicalYear) {
-            <p>
-              <a
-                routerLink="/archive/periods"
-                [queryParams]="{
-                  fromYear: current.content.historicalYear,
-                  toYear: current.content.historicalYear,
-                }"
-                >{{ '{0} г.' | t: [current.content.historicalYear] }}</a
-              >
-            </p>
-          }
-          @if (!version && current.content.subtitle) {
-            <p class="subtitle" [attr.lang]="language" [attr.dir]="direction(language)">
-              {{ current.content.subtitle }}
-            </p>
-          }
-          <app-translation-text [content]="content" [language]="language" [showTitle]="false" />
-          @if (current.type === 'Episode') {
-            <app-published-episode [material]="current" />
-            <app-ad-slot placement="Episode" [contextId]="current.id" />
-          }
-          <div class="actions">
-            @if (signedIn()) {
-              <button
-                nbButton
-                outline
-                type="button"
-                [disabled]="saving() || saved()"
-                (click)="save(current.id)"
-              >
-                {{ saved() ? ('Запазен материал' | t) : ('Запази материала' | t) }}
-              </button>
-              <a routerLink="/account/saved">{{ 'Запазени материали' | t }}</a>
-            } @else {
-              <a nbButton outline routerLink="/login" [queryParams]="{ returnTo }">
-                {{ 'Влез, за да запазиш материала' | t }}
-              </a>
-            }
-          </div>
-          @if (saved()) {
-            <p role="status">{{ 'Добавен в запазените материали.' | t }}</p>
-          }
-          @if (error()) {
-            <nb-alert status="danger" role="alert">{{ error() | t }}</nb-alert>
-          }
-          <app-material-report-form [slug]="current.slug" [translationLocale]="version?.locale" />
-        }
-      </nb-card-body>
-    </nb-card>
   </article>
 } @else if (loadError()) {
   <nb-alert status="warning" role="alert">{{ loadError() | t }}</nb-alert>
@@ -147,7 +235,7 @@
       {{ 'Опитай отново' | t }}
     </button>
   }
-  <a nbButton outline routerLink="/archive">{{ 'Към архива' | t }}</a>
+  <a class="archive-button" nbButton outline routerLink="/archive">{{ 'Към архива' | t }}</a>
 } @else {
   <p role="status">{{ 'Зарежда се материалът…' | t }}</p>
 }

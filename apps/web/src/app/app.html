@@ -1,61 +1,156 @@
 <nb-layout>
-  <nb-layout-header>
-    <div class="header">
-      <a class="skip-link" href="#main-content" (click)="skipToContent($event, mainContent)">
-        {{ 'Към основното съдържание' | t }}
-      </a>
-      <a class="brand" routerLink="/">
-        <span>{{ siteName() }}</span>
-      </a>
-      <div class="header-actions">
-        <a nbButton ghost routerLink="/archive">{{ 'Архив' | t }}</a>
-        @if (!inBackOffice()) {
-          <a nbButton outline status="primary" routerLink="/support">{{ 'Подкрепи архива' | t }}</a>
-        }
-        <a
-          *nbIsGranted="['view', 'back-office']"
-          nbButton
-          ghost
-          status="primary"
-          routerLink="/admin"
-        >
-          {{ 'Работен панел' | t }}
+  @if (!inBackOffice()) {
+    <nb-layout-header class="portal-header">
+      <div class="header">
+        <a class="skip-link" href="#main-content" (click)="skipToContent($event, mainContent)">
+          {{ 'Към основното съдържание' | t }}
         </a>
-        <ng-template [nbIsGranted]="['view', 'account']">
-          <a nbButton ghost status="primary" routerLink="/media/upload">{{ 'Качи файл' | t }}</a>
-          <a nbButton ghost status="primary" routerLink="/account">{{ 'Профил' | t }}</a>
-          <button nbButton ghost [disabled]="signingOut()" (click)="logout()">
-            {{ 'Изход' | t }}
-          </button>
-        </ng-template>
-        <a *nbIsGranted="['sign-in', 'session']" nbButton status="primary" routerLink="/login">{{
-          'Вход' | t
-        }}</a>
-        <app-site-locale-picker />
+        <a class="brand" routerLink="/" (click)="menuOpen.set(false)">
+          <span class="monogram" aria-hidden="true">{{ 'Б' | t }}</span>
+          <span>{{ siteName() }}</span>
+        </a>
+        <button
+          #menuButton
+          class="menu-button archive-button"
+          nbButton
+          outline
+          type="button"
+          aria-controls="portal-navigation"
+          [attr.aria-expanded]="menuOpen()"
+          (click)="menuOpen.set(!menuOpen())"
+        >
+          {{ 'Меню' | t }}
+        </button>
+        <div
+          id="portal-navigation"
+          class="header-navigation"
+          [class.is-open]="menuOpen()"
+          (keydown.escape)="closeMenu()"
+        >
+          <nav class="main-links" [attr.aria-label]="'Основна навигация' | t">
+            <a
+              routerLink="/"
+              routerLinkActive="current"
+              [routerLinkActiveOptions]="{ exact: true }"
+              ariaCurrentWhenActive="page"
+              (click)="menuOpen.set(false)"
+              >{{ 'Начало' | t }}</a
+            >
+            <a
+              routerLink="/archive"
+              [class.current]="inArchive()"
+              [attr.aria-current]="inArchive() ? 'location' : null"
+              (click)="menuOpen.set(false)"
+              >{{ 'Архив' | t }}</a
+            >
+            <a
+              routerLink="/episodes"
+              routerLinkActive="current"
+              ariaCurrentWhenActive="page"
+              (click)="menuOpen.set(false)"
+              >{{ 'Епизоди' | t }}</a
+            >
+            <a
+              routerLink="/about"
+              routerLinkActive="current"
+              ariaCurrentWhenActive="page"
+              (click)="menuOpen.set(false)"
+              >{{ 'За проекта' | t }}</a
+            >
+          </nav>
+          <div class="header-actions">
+            <a
+              *nbIsGranted="['view', 'back-office']"
+              class="archive-button"
+              nbButton
+              outline
+              routerLink="/admin"
+              (click)="menuOpen.set(false)"
+              >{{ 'Работен панел' | t }}</a
+            >
+            <ng-template [nbIsGranted]="['view', 'account']">
+              <a
+                class="archive-button"
+                nbButton
+                outline
+                routerLink="/account"
+                (click)="menuOpen.set(false)"
+                >{{ 'Профил' | t }}</a
+              >
+              <a
+                class="archive-button"
+                nbButton
+                outline
+                routerLink="/media/upload"
+                (click)="menuOpen.set(false)"
+                >{{ 'Качи файл' | t }}</a
+              >
+              <button
+                class="archive-button"
+                nbButton
+                ghost
+                type="button"
+                [disabled]="signOut.busy()"
+                (click)="menuOpen.set(false); signOut.run()"
+              >
+                {{ 'Изход' | t }}
+              </button>
+            </ng-template>
+            <a
+              *nbIsGranted="['sign-in', 'session']"
+              class="archive-button"
+              nbButton
+              outline
+              routerLink="/login"
+              (click)="menuOpen.set(false)"
+              >{{ 'Вход' | t }}</a
+            >
+            <a
+              class="archive-button"
+              nbButton
+              status="primary"
+              routerLink="/account/materials/new"
+              (click)="menuOpen.set(false)"
+              >{{ 'Добави материал' | t }}</a
+            >
+          </div>
+        </div>
       </div>
-    </div>
-  </nb-layout-header>
+    </nb-layout-header>
+  }
 
-  <nb-layout-column>
-    <main #mainContent id="main-content" tabindex="-1">
+  <nb-layout-column class="portal-column">
+    <main #mainContent id="main-content" tabindex="-1" [class.in-back-office]="inBackOffice()">
       @if (!inBackOffice() && presentation().banners.length) {
         <app-site-notices [banners]="presentation().banners" />
       }
       <router-outlet />
     </main>
+    @if (!inBackOffice()) {
+      <footer class="footer">
+        <div class="footer-main">
+          <span>{{ siteName() }}</span>
+          <nav [attr.aria-label]="'Връзки за проекта' | t">
+            <div class="footer-links">
+              <a routerLink="/about">{{ 'За проекта' | t }}</a>
+              <a routerLink="/contribute">{{ 'Как да допринесеш' | t }}</a>
+              <a routerLink="/episodes">{{ 'Епизоди' | t }}</a>
+            </div>
+            <div class="footer-links">
+              <a routerLink="/privacy">{{ 'Поверителност' | t }}</a>
+              <a routerLink="/report">{{ 'Подай сигнал' | t }}</a>
+              <a routerLink="/advertisers">{{ 'За рекламодатели' | t }}</a>
+              <a routerLink="/support">{{ 'Подкрепи архива' | t }}</a>
+            </div>
+          </nav>
+        </div>
+        <div class="footer-settings">
+          @if (hasFooter()) {
+            <app-site-footer [settings]="presentation()" />
+          }
+          <app-site-locale-picker />
+        </div>
+      </footer>
+    }
   </nb-layout-column>
-  @if (!inBackOffice()) {
-    <nb-layout-footer>
-      <nav class="project-links" [attr.aria-label]="'Връзки за проекта' | t">
-        <a routerLink="/about">{{ 'За проекта' | t }}</a>
-        <a routerLink="/contribute">{{ 'Правила за принос' | t }}</a>
-        <a routerLink="/privacy">{{ 'Поверителност' | t }}</a>
-        <a routerLink="/report">{{ 'Подай сигнал' | t }}</a>
-        <a routerLink="/advertisers">{{ 'За рекламодатели' | t }}</a>
-      </nav>
-      @if (hasFooter()) {
-        <app-site-footer [settings]="presentation()" />
-      }
-    </nb-layout-footer>
-  }
 </nb-layout>

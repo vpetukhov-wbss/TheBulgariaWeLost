@@ -9,6 +9,11 @@ const material = {
   language: 'bg',
   summary: 'Архивна история от Стара Загора.',
 };
+const image = {
+  assetId: '019a9451-2b60-7000-8000-000000000977',
+  alternativeText: 'Архивна снимка на локомотив',
+  creditLine: 'Държавна агенция „Архиви“',
+};
 const place = {
   id: '019a9451-2b60-7000-8000-000000000976',
   kind: 'places',
@@ -31,15 +36,28 @@ const publishedMaterial = {
 };
 
 async function fixtures(page: Page) {
+  await page.route('**/media/v1/assets/**', (route) => {
+    return route.fulfill({ path: 'src/mock-assets/train.jpg', contentType: 'image/jpeg' });
+  });
   await page.route('**/api/**', (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === '/api/v1/archive/search') {
       const q = url.searchParams.get('q');
       if (q === 'грешка') return route.fulfill({ status: 503, json: {} });
-      return route.fulfill({ json: { items: q === 'липсва' ? [] : [material] } });
+      return route.fulfill({
+        json: { items: q === 'липсва' ? [] : [{ ...material, coverImage: image }] },
+      });
     }
     if (url.pathname === '/api/v1/materials/' + material.slug) {
-      return route.fulfill({ json: publishedMaterial });
+      return route.fulfill({ json: { ...publishedMaterial, images: [image] } });
+    }
+    if (
+      url.pathname ===
+      '/api/v1/materials/' + material.slug + '/images/' + image.assetId + '/preview-grant'
+    ) {
+      return route.fulfill({
+        json: { assetId: image.assetId, variant: 'preview', grant: 'test-preview' },
+      });
     }
     if (url.pathname === '/api/v1/catalog/places') {
       return route.fulfill({ json: { items: [place] } });
@@ -52,7 +70,7 @@ async function fixtures(page: Page) {
         json: {
           siteName: 'България, която изгубихме',
           banners: [],
-          featuredMaterials: [],
+          featuredMaterials: [{ ...material, coverImage: image }],
           footerLinks: [],
           socialLinks: [],
         },
@@ -67,7 +85,7 @@ test('the archive retains shareable filters after keyboard navigation and back',
 }) => {
   await fixtures(page);
   await page.goto('/');
-  await page.getByRole('link', { name: 'Разгледай архива' }).click();
+  await page.getByRole('link', { name: 'Всички материали' }).click();
   const search = page.getByRole('searchbox', { name: 'Търси в архива' });
   await search.fill('Спомен');
   await page.getByLabel('От година').fill('1964');
@@ -111,4 +129,37 @@ test('mobile archive opens places and renders empty, unavailable and retry state
   await page.goto('/materials/withdrawn');
   await expect(page.getByText('Материалът е свален или вече е недостъпен.')).toBeVisible();
   await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex,follow');
+});
+
+test('mobile production routes use the archive layout and load published image previews', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 960 });
+  await fixtures(page);
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Основна навигация' });
+  const menu = page.getByRole('button', { name: 'Меню', exact: true });
+  await expect(nav).toBeHidden();
+  await menu.click();
+  await expect(nav.getByRole('link', { name: 'Епизоди', exact: true })).toBeVisible();
+  await nav.getByRole('link', { name: 'Архив', exact: true }).focus();
+  await page.keyboard.press('Escape');
+  await expect(nav).toBeHidden();
+  await expect(menu).toBeFocused();
+  await expect(page.locator('.hero img')).toHaveJSProperty('complete', true);
+  await expect(page.locator('.hero img')).not.toHaveJSProperty('naturalWidth', 0);
+  await expect(page.locator('.featured app-archive-result-card img')).toBeVisible();
+
+  const query = page.getByRole('searchbox', { name: 'Търси в архива' });
+  await query.fill('Спомен');
+  await query.press('Enter');
+  await expect(page).toHaveURL(/archive\?q=/);
+  await expect(page.getByRole('heading', { name: 'Резултати за „Спомен“' })).toBeVisible();
+  await expect(page.getByLabel('От година')).toBeHidden();
+  await page.getByRole('button', { name: 'Филтри' }).click();
+  await expect(page.getByLabel('От година')).toBeVisible();
+  await page.getByRole('link', { name: material.title }).click();
+  await expect(page.getByRole('img', { name: image.alternativeText })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Източник и права' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

@@ -33,7 +33,10 @@
               "@nebular/theme/styles/prebuilt/default.css",
               "src/styles.scss"
             ],
-            "assets": [{ "glob": "episode-share.png", "input": "src/assets", "output": "assets" }],
+            "assets": [
+              { "glob": "episode-share.png", "input": "src/assets", "output": "assets" },
+              { "glob": "train.jpg", "input": "src/mock-assets", "output": "assets/archive" }
+            ],
             "polyfills": ["zone.js"],
             "allowedCommonJsDependencies": ["eva-icons"]
           },
@@ -108,7 +111,7 @@
               "buildTarget": "bulgaria-web:build:mock"
             }
           },
-          "defaultConfiguration": "mock",
+          "defaultConfiguration": "development",
           "options": {
             "proxyConfig": "proxy.conf.json"
           }

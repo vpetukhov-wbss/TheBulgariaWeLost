@@ -1,3 +1,4 @@
+import { AuthorNavigation } from './author-navigation';
 import { openPreferredStoryLanguage } from '../translations/story-languages';
 import { SiteDatePipe } from '../../core/localization/site-formats.pipe';
 import { TranslatePipe } from '../../core/localization/translate.pipe';
@@ -13,7 +14,15 @@ import { actionError } from '../../core/auth/auth-errors';
 import { authorStatus } from './author-status';
 
 @Component({
-  imports: [RouterLink, NbAlertModule, NbButtonModule, NbCardModule, TranslatePipe, SiteDatePipe],
+  imports: [
+    AuthorNavigation,
+    RouterLink,
+    NbAlertModule,
+    NbButtonModule,
+    NbCardModule,
+    TranslatePipe,
+    SiteDatePipe,
+  ],
   templateUrl: './author-workspace.html',
   styleUrl: './author-workspace.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

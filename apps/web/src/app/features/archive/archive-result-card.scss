@@ -1,0 +1,70 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.result-card {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--archive-border);
+  border-radius: var(--archive-radius);
+  background: var(--archive-paper);
+}
+
+.result-card:focus-within,
+.result-card:hover {
+  border-color: var(--archive-blue);
+}
+
+.result-card:focus-within {
+  outline: 2px solid var(--archive-blue);
+  outline-offset: 3px;
+}
+
+app-archive-image-preview {
+  --archive-preview-height: var(--card-image-height, 212px);
+}
+
+.card-copy {
+  padding: 14px 15px;
+  overflow-wrap: anywhere;
+}
+
+.card-type {
+  color: var(--archive-blue);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+h2,
+h3 {
+  margin: 4px 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+h2 a,
+h3 a {
+  color: var(--archive-ink);
+}
+
+a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+p {
+  margin: 4px 0 0;
+  color: var(--archive-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
