@@ -1,0 +1,32 @@
+@let item = material();
+<article class="result-card">
+  @if (item.coverImage; as image) {
+    <app-archive-image-preview [slug]="item.slug" [image]="image" [decorative]="true" />
+  }
+  <div class="card-copy">
+    @if (item.type; as type) {
+      <span class="card-type">{{ types[type] | t }}</span>
+    }
+    <ng-template #title>
+      <a
+        [routerLink]="item.canonicalPath ?? ['/materials', item.slug]"
+        [info]="preferReadingLanguage() ? preferredLanguage : undefined"
+        >{{ item.title }}</a
+      >
+    </ng-template>
+    @if (headingLevel() === 2) {
+      <h2 [attr.lang]="item.language" dir="auto"><ng-container *ngTemplateOutlet="title" /></h2>
+    } @else {
+      <h3 [attr.lang]="item.language" dir="auto"><ng-container *ngTemplateOutlet="title" /></h3>
+    }
+    @if (item.authorAnonymized) {
+      <p>{{ 'Без автор' | t }}</p>
+    }
+    @if (item.historicalYear) {
+      <p>{{ '{0} г.' | t: [item.historicalYear] }}</p>
+    }
+    @if (item.summary) {
+      <p class="summary" [attr.lang]="item.language" dir="auto">{{ item.summary }}</p>
+    }
+  </div>
+</article>

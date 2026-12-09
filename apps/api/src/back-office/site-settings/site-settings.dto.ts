@@ -16,6 +16,8 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { ArchiveImageDto } from '../../publishing/dto/material.dto';
+import { MaterialType } from '../../publishing/persistence/material.schema';
 
 const trim = Transform(({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value,
@@ -145,6 +147,18 @@ export class UpdateSiteSettingsDto extends SiteSettingsInputDto {
 }
 
 export class FeaturedMaterialDto {
+  @ApiPropertyOptional({ type: ArchiveImageDto })
+  coverImage?: ArchiveImageDto;
+
+  @ApiPropertyOptional()
+  historicalYear?: number;
+
+  @ApiPropertyOptional({ enum: MaterialType })
+  type?: MaterialType;
+
+  @ApiPropertyOptional()
+  language?: string;
+
   @ApiPropertyOptional()
   authorAnonymized?: boolean;
 

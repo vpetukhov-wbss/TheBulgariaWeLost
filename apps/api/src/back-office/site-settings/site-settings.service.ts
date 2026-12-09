@@ -234,10 +234,17 @@ export class SiteSettingsService {
   ): Promise<FeaturedMaterialDto | null> {
     try {
       const material = await this.publishing.publicById(id, session);
+      const coverImage = material.images?.[0];
       return {
         id: material.id,
         ...(material.authorAnonymized ? { authorAnonymized: true } : {}),
         title: material.content.title,
+        ...(coverImage
+          ? { coverImage, type: material.type, language: material.language }
+          : {}),
+        ...(material.content.historicalYear
+          ? { historicalYear: material.content.historicalYear }
+          : {}),
         slug: material.slug,
       };
     } catch (error) {

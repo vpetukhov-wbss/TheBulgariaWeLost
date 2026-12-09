@@ -2,14 +2,6 @@ body {
   margin: 0;
 }
 
-@media (max-width: 42rem) {
-  .nb-theme-default nb-layout .layout nb-layout-header > nav {
-    height: auto;
-    min-height: 4.75rem;
-    padding-block: 0.75rem;
-  }
-}
-
 // Nebular's muted basic buttons are too light against the default card background.
 .nb-theme-default
   [nbButton]:is(.appearance-outline, .appearance-ghost).status-basic:not(:disabled):not(
@@ -21,4 +13,138 @@ body {
 .nb-theme-default
   [nbButton].appearance-outline.status-basic:not(:disabled):not([aria-disabled='true']) {
   border-color: #65728e;
+}
+
+app-root {
+  --archive-page-width: 1200px;
+  --archive-gutter: 20px;
+  --archive-ink: #222b45;
+  --archive-muted: #52637f;
+  --archive-blue: #274bdb;
+  --archive-action: #36f;
+  --archive-paper: #fff;
+  --archive-border: #dfe6f2;
+  --archive-canvas: #f5f7fa;
+  --archive-tint: #f2f6ff;
+  --archive-image: #edf1f7;
+  --archive-radius: 8px;
+
+  .nb-theme-default & nb-layout .layout {
+    color: var(--archive-ink);
+    background: var(--archive-canvas);
+    font-family: 'Open Sans', sans-serif;
+    min-width: 0;
+  }
+
+  nb-layout .layout .layout-container .content .columns .portal-column {
+    padding: 0;
+  }
+
+  .nb-theme-default & nb-layout .layout .portal-header > nav {
+    height: auto;
+    padding: 0;
+    background: var(--archive-paper);
+    border-block-end: 1px solid var(--archive-border);
+    box-shadow: none;
+  }
+
+  .nb-theme-default & nb-layout .layout .portal-header .main-links {
+    height: auto;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .nb-theme-default & a {
+    color: var(--archive-blue);
+    text-decoration: none;
+  }
+
+  .nb-theme-default & a:hover {
+    text-decoration: underline;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--archive-blue);
+    outline-offset: 3px;
+  }
+
+  .nb-theme-default
+    &
+    .archive-button[nbButton]:is(.appearance-filled, .appearance-outline, .appearance-ghost) {
+    min-height: 38px;
+    padding: 8px 13px;
+    border-radius: 5px;
+    font:
+      600 13px / 1.4 'Open Sans',
+      sans-serif;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: normal;
+
+    &.appearance-filled.status-primary {
+      background: var(--archive-action);
+      border-color: var(--archive-action);
+      color: white;
+    }
+
+    &.appearance-outline.status-basic {
+      background: var(--archive-paper);
+      border-color: var(--archive-border);
+      color: var(--archive-ink);
+    }
+
+    &:hover:not(:disabled) {
+      filter: brightness(0.95);
+      text-decoration: none;
+    }
+  }
+
+  .nb-theme-default & .archive-query {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .query-box {
+      position: relative;
+      display: block;
+      flex: 1;
+      min-width: 0;
+    }
+
+    nb-icon {
+      position: absolute;
+      inset-inline-end: 12px;
+      inset-block-start: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--archive-muted);
+      font-size: 17px;
+
+      svg {
+        fill: currentColor;
+      }
+    }
+
+    input[nbInput] {
+      padding-inline: 12px 38px;
+      min-height: 44px;
+      background: var(--archive-paper);
+      border-color: var(--archive-border);
+      font:
+        400 13px / 1.4 'Open Sans',
+        sans-serif;
+    }
+
+    input[nbInput]::placeholder {
+      color: var(--archive-muted);
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 39rem) {
+  .nb-theme-default app-root .archive-query input[nbInput] {
+    min-height: 42px;
+  }
 }

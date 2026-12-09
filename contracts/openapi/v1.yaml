@@ -2023,6 +2023,26 @@ paths:
                 $ref: "#/components/schemas/PublicMaterial"
         default:
           $ref: "#/components/responses/Problem"
+  /api/v1/materials/{slug}/images/{assetId}/preview-grant:
+    get:
+      tags: [Media]
+      operationId: getArchiveImagePreviewGrant
+      parameters:
+        - $ref: "#/components/parameters/CorrelationId"
+        - $ref: "#/components/parameters/MaterialSlug"
+        - name: assetId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Short-lived preview grant for an image in a currently public revision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaReadGrant"
+        default:
+          $ref: "#/components/responses/Problem"
   /api/v1/author/materials/{materialId}/translation-source:
     get:
       tags: [Translations]
@@ -3945,6 +3965,12 @@ components:
         - language
         - title
       properties:
+        coverImage:
+          $ref: "#/components/schemas/ArchiveImage"
+        historicalYear:
+          type: integer
+          minimum: 1
+          maximum: 9999
         authorAnonymized:
           type: boolean
         id: &a2
@@ -4936,11 +4962,27 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SavedMaterial"
+    ArchiveImage:
+      type: object
+      additionalProperties: false
+      required: [assetId, alternativeText]
+      properties:
+        assetId: { type: string, format: uuid }
+        alternativeText: { type: string }
+        creditLine: { type: string }
     PublicMaterial:
       type: object
       additionalProperties: false
       required: [id, slug, type, language, revisionNumber, content]
       properties:
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArchiveImage"
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/EpisodeSource"
         authorAnonymized:
           type: boolean
         episode:
@@ -5215,6 +5257,16 @@ components:
       additionalProperties: false
       required: [id, title, slug]
       properties:
+        coverImage:
+          $ref: "#/components/schemas/ArchiveImage"
+        historicalYear:
+          type: integer
+          minimum: 1
+          maximum: 9999
+        type:
+          type: string
+          enum: [Story, Document, PhotoEssay, Episode]
+        language: { type: string }
         authorAnonymized:
           type: boolean
         id: { type: string, format: uuid }

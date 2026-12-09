@@ -184,6 +184,6 @@ test('manages a profile while keeping email searches out of the browser address'
   await confirm.click();
   await expect(page.getByText('Линкът е изпратен.', { exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Потребители' }).click();
+  await page.locator('.workspace-content').getByRole('link', { name: 'Потребители' }).click();
   await expect(page.getByLabel('Роля')).toHaveValue('Editor');
 });

@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-Angular показва архива с мок данни на `http://localhost:4200`. За работа със сесиите и NestJS използвай `npm run start:api`. Локалният proxy насочва `/api/**` към NestJS на `http://localhost:3000`. За мейлите на Brocoders задай `FRONTEND_DOMAIN=http://localhost:4200`. При публикуване обслужвай Angular и API от един origin, насочи `/api/` към NestJS и настрой SPA fallback към `index.html` за браузърните маршрути.
+Angular показва приложението с API на `http://localhost:4200`. За отделния преглед на макетите използвай `npm run start:mock`. Локалният proxy насочва `/api/**` към NestJS на `http://localhost:3000`. За мейлите на Brocoders задай `FRONTEND_DOMAIN=http://localhost:4200`. При публикуване обслужвай Angular и API от един origin, насочи `/api/` към NestJS и настрой SPA fallback към `index.html` за браузърните маршрути.
 
 ```sh
 npm run format:check

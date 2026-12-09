@@ -173,7 +173,7 @@ test('keeps site settings out of the editor navigation and rejects direct access
   page,
 }) => {
   const { protectedReads } = await signIn(page, 'Editor', false);
-  await expect(page.getByRole('heading', { name: 'Работен панел' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Обзор на архива' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Настройки на сайта' })).toHaveCount(0);
   await page.goto('/admin/settings');
   await expect(page).toHaveURL(/\/forbidden$/);

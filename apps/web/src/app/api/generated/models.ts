@@ -20,6 +20,7 @@ export type { AdPlacementResult } from './models/ad-placement-result';
 export type { Advertiser } from './models/advertiser';
 export type { AdvertiserInput } from './models/advertiser-input';
 export type { AdvertiserUpdate } from './models/advertiser-update';
+export type { ArchiveImage } from './models/archive-image';
 export type { ArchiveSearchItem } from './models/archive-search-item';
 export type { ArchiveSearchPage } from './models/archive-search-page';
 export type { AuditChange } from './models/audit-change';

@@ -8,6 +8,7 @@ import {
   NbAlertModule,
   NbButtonModule,
   NbCardModule,
+  NbIconModule,
   NbInputModule,
   NbSpinnerModule,
 } from '@nebular/theme';
@@ -16,10 +17,19 @@ import { AuthService } from '../../api/generated/services/auth.service';
 import { actionError } from '../../core/auth/auth-errors';
 import { AUTH_STRATEGY } from '../../core/auth/auth.config';
 import { safeReturnTo } from '../../core/auth/auth-navigation';
+import { SitePresentationResource } from '../../core/site-presentation/site-presentation.resource';
 
 const pages = {
-  login: { title: 'Вход', submit: 'Влез' },
-  register: { title: 'Създай профил', submit: 'Регистрирай се' },
+  login: {
+    title: 'Вход',
+    description: 'Влез в профила си с имейл и парола.',
+    submit: 'Влез',
+  },
+  register: {
+    title: 'Създай профил',
+    description: 'След регистрация ще получиш имейл за потвърждение.',
+    submit: 'Създай профил',
+  },
   forgot: { title: 'Забравена парола', submit: 'Изпрати линк' },
   reset: { title: 'Задай нова парола', submit: 'Запази паролата' },
   confirm: { title: 'Потвърди имейла си', submit: 'Потвърди имейла' },
@@ -39,6 +49,7 @@ function isAuthAction(value: unknown): value is AuthAction {
     NbAlertModule,
     NbButtonModule,
     NbCardModule,
+    NbIconModule,
     NbInputModule,
     NbSpinnerModule,
     TranslatePipe,
@@ -55,6 +66,9 @@ export class AuthPage {
 
   protected readonly action = this.readAction();
   protected readonly page = pages[this.action];
+  protected readonly siteName = inject(SitePresentationResource).displayName;
+  protected readonly passwordVisible = signal(false);
+  protected readonly returnTo = safeReturnTo(this.route.snapshot.queryParamMap.get('returnTo'));
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly success = signal('');
@@ -117,9 +131,7 @@ export class AuthPage {
             );
             return;
           }
-          await this.router.navigateByUrl(
-            safeReturnTo(this.route.snapshot.queryParamMap.get('returnTo')),
-          );
+          await this.router.navigateByUrl(this.returnTo);
           break;
         }
         case 'register': {

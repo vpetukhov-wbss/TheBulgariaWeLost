@@ -1,0 +1,141 @@
+@if (access$ | async; as state) {
+  @if (state.kind === 'allowed') {
+    @let principal = state.principal;
+    <div class="workspace">
+      <aside class="sidebar" id="workspace-navigation" [class.is-open]="navigationOpen()">
+        <a class="workspace-brand" routerLink="/" (click)="navigationOpen.set(false)">
+          <span class="monogram" aria-hidden="true">{{ 'Б' | t }}</span>
+          <strong>{{ siteName() }}</strong>
+        </a>
+        <p>{{ 'Дигитален архив' | t }}</p>
+        <nav [attr.aria-label]="'Работен панел' | t">
+          <a
+            routerLink="/admin"
+            routerLinkActive="current"
+            ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: true }"
+            (click)="navigationOpen.set(false)"
+          >
+            <nb-icon pack="archive" icon="grid-outline" aria-hidden="true" />{{ 'Табло' | t }}
+          </a>
+          @for (group of groups; track group.label) {
+            <div class="nav-group">
+              <span>{{ group.label | t }}</span>
+              @for (link of group.links; track link.path) {
+                @if (!link.permission || principal.permissions.includes(link.permission)) {
+                  <a
+                    [routerLink]="link.path"
+                    [queryParams]="link.query"
+                    routerLinkActive="current"
+                    [routerLinkActiveOptions]="{
+                      paths: 'subset',
+                      queryParams: 'ignored',
+                      fragment: 'ignored',
+                      matrixParams: 'ignored',
+                    }"
+                    ariaCurrentWhenActive="location"
+                    (click)="navigationOpen.set(false)"
+                  >
+                    <nb-icon pack="archive" [icon]="link.icon" aria-hidden="true" />{{
+                      link.label | t
+                    }}
+                  </a>
+                }
+              }
+            </div>
+          }
+        </nav>
+        <div class="workspace-session">
+          <span class="avatar" aria-hidden="true">{{ principal.displayName.slice(0, 1) }}</span>
+          <div>
+            <a routerLink="/account">{{ principal.displayName }}</a>
+            <small>{{ roles[principal.role] | t }}</small>
+          </div>
+          <button
+            type="button"
+            class="sign-out"
+            [disabled]="signOut.busy()"
+            (click)="signOut.run()"
+          >
+            {{ 'Изход' | t }}
+          </button>
+        </div>
+      </aside>
+      <header class="workspace-header">
+        <div class="workspace-path">
+          <button
+            class="archive-button workspace-menu"
+            nbButton
+            outline
+            type="button"
+            [attr.aria-expanded]="navigationOpen()"
+            aria-controls="workspace-navigation"
+            (click)="navigationOpen.set(!navigationOpen())"
+          >
+            {{ 'Меню' | t }}
+          </button>
+          <a routerLink="/archive">{{ 'Архив' | t }}</a>
+          <span aria-hidden="true">›</span>
+          <a routerLink="/admin">{{ 'Табло' | t }}</a>
+        </div>
+        <div class="workspace-preferences">
+          <span class="security"
+            ><nb-icon pack="archive" icon="shield-outline" aria-hidden="true" />
+            {{ (principal.role === 'Administrator' ? 'Защитена сесия' : 'Редакторска сесия') | t }}
+          </span>
+          <app-site-locale-picker />
+        </div>
+      </header>
+      <div class="workspace-content"><router-outlet /></div>
+    </div>
+  } @else {
+    <section class="workspace-state">
+      <h1>{{ 'Работен панел' | t }}</h1>
+      @switch (state.kind) {
+        @case ('signed-out') {
+          <nb-alert status="warning" role="alert">{{
+            'Сесията е изтекла. Влез отново.' | t
+          }}</nb-alert>
+          <a
+            class="archive-button"
+            nbButton
+            status="primary"
+            routerLink="/login"
+            [queryParams]="{ returnTo: '/admin' }"
+          >
+            {{ 'Към входа' | t }}
+          </a>
+        }
+        @case ('forbidden') {
+          <nb-alert status="warning" role="alert">{{
+            'Тази сесия няма достъп до работния панел.' | t
+          }}</nb-alert>
+          <a class="archive-button" nbButton outline routerLink="/">{{
+            'Към началната страница' | t
+          }}</a>
+        }
+        @case ('mfa-required') {
+          <nb-alert status="warning" role="alert">{{
+            'За администраторския панел е нужно актуално MFA потвърждение.' | t
+          }}</nb-alert>
+          <a
+            class="archive-button"
+            nbButton
+            status="primary"
+            routerLink="/mfa"
+            [queryParams]="{ returnTo: '/admin' }"
+          >
+            {{ 'Потвърди MFA' | t }}
+          </a>
+        }
+        @default {
+          <nb-alert status="danger" role="alert">{{
+            'Работният панел е временно недостъпен.' | t
+          }}</nb-alert>
+        }
+      }
+    </section>
+  }
+} @else {
+  <p class="workspace-state" role="status" [nbSpinner]="true">{{ 'Проверява се достъпът…' | t }}</p>
+}

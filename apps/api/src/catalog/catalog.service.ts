@@ -208,7 +208,7 @@ export class CatalogService {
     return count === unique.length;
   }
 
-  async verifiedEpisodeSources(ids: string[], session?: ClientSession) {
+  async publicSources(ids: string[], session?: ClientSession) {
     if (!ids.length) return [];
     const entries = await this.sources
       .find({

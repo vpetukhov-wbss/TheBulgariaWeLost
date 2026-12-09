@@ -165,6 +165,8 @@ test('published language links work with keyboard, mobile RTL and independent re
   await expect(page.getByRole('heading', { name: original.content.title })).toBeVisible();
 
   await page.goto('/archive');
+  const filterButton = page.getByRole('button', { name: /Филтри/ });
+  await filterButton.click();
   const filter = page.getByRole('combobox', { name: 'Език на историята' });
   await filter.selectOption('ar');
   await page.getByRole('button', { name: 'Търси', exact: true }).click();
@@ -176,6 +178,7 @@ test('published language links work with keyboard, mobile RTL and independent re
   await expect(heading).toHaveAttribute('dir', 'rtl');
   await page.goBack();
   await expect(page).toHaveURL(/language=ar/);
+  await filterButton.click();
   await expect(filter).toHaveValue('ar');
   await expect(page.locator('link[hreflang="ar"]')).toHaveCount(0);
   await page.goto('/archive');

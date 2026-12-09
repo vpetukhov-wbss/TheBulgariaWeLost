@@ -1,5 +1,8 @@
 :host {
   display: block;
+}
+
+.project-article {
   max-width: 48rem;
   margin-inline: auto;
 }
@@ -31,4 +34,36 @@ li + li {
 a[nbButton] {
   max-width: 100%;
   white-space: normal;
+}
+
+.about-header p {
+  color: var(--archive-muted);
+}
+
+.about-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-block-start: 20px;
+}
+
+.about-grid nb-card {
+  margin: 0;
+  border-color: var(--archive-border);
+  border-radius: var(--archive-radius);
+}
+
+.about-grid h2 {
+  margin-block-start: 0;
+}
+
+.about-grid ol {
+  padding-inline-start: 22px;
+}
+
+@media (max-width: 43rem) {
+  .about-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

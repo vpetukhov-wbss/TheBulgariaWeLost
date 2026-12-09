@@ -27,6 +27,7 @@ import { brocodersRefreshInterceptor } from './core/auth/auth-refresh.intercepto
 import { ArchiveAuthService } from './core/auth/auth.service';
 import { SessionTokenStorage } from './core/auth/auth-token.storage';
 import { ArchiveRoleProvider } from './core/auth/role.provider';
+import { provideArchiveIcons } from './core/site-presentation/archive-icons';
 import { correlationIdInterceptor } from './core/http/correlation-id.interceptor';
 
 export const appConfig: ApplicationConfig = {
@@ -34,6 +35,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection(),
     provideRouter(routes),
+    provideArchiveIcons(),
     provideArchiveApiConfiguration(''),
     provideHttpClient(
       withInterceptors([correlationIdInterceptor, brocodersRefreshInterceptor]),

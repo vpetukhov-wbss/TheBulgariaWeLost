@@ -22,6 +22,7 @@ const publishedMaterial: UrlMatcher = (segments) => {
 export const routes: Routes = [
   { path: '', pathMatch: 'full', loadComponent: () => import('./home').then((m) => m.Home) },
   { path: 'archive', pathMatch: 'full', loadComponent: archivePage },
+  { path: 'episodes', data: { episodes: true }, loadComponent: archivePage },
   { path: 'archive/periods', data: { periods: true }, loadComponent: archivePage },
   { path: 'archive/:kind/:slug', loadComponent: archivePage },
   { path: 'archive/:kind', loadComponent: archivePage },

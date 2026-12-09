@@ -11,6 +11,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { ArchiveImageDto } from '../publishing/dto/material.dto';
 import { MaterialType } from '../publishing/persistence/material.schema';
 
 export class ArchiveSearchQuery {
@@ -81,6 +82,12 @@ export class ArchiveSearchQuery {
 }
 
 export class ArchiveSearchItem {
+  @ApiPropertyOptional({ type: ArchiveImageDto })
+  coverImage?: ArchiveImageDto;
+
+  @ApiPropertyOptional()
+  historicalYear?: number;
+
   @ApiPropertyOptional()
   authorAnonymized?: boolean;
 

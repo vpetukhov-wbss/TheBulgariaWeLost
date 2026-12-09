@@ -1,9 +1,29 @@
-<section aria-labelledby="editorial-overview">
-  <div class="section-heading">
-    <h2 id="editorial-overview">{{ 'Обзор на редакцията' | t }}</h2>
-    <button nbButton size="small" [disabled]="summary.isLoading()" (click)="summary.reload()">
-      {{ 'Обнови' | t }}
-    </button>
+<header class="overview-heading">
+  <div>
+    <h1 [attr.aria-label]="('Обзор на архива' | t) + ' · ' + ('Работен панел' | t)">
+      {{ 'Обзор на архива' | t }}
+    </h1>
+    <p>{{ 'Материали, сигнали и състояние на системата на едно място.' | t }}</p>
+  </div>
+  <a class="archive-button" nbButton status="primary" routerLink="/account/materials/new">
+    {{ 'Нов материал' | t }}
+  </a>
+</header>
+<section class="overview-current" aria-labelledby="editorial-overview">
+  <div class="overview-summary">
+    <div>
+      <h2 id="editorial-overview">{{ 'Преглед на работата по архива' | t }}</h2>
+      <p>{{ 'Вижте кое чака преглед и къде е нужно редакторско действие.' | t }}</p>
+    </div>
+    <a
+      class="archive-button"
+      nbButton
+      outline
+      routerLink="/admin/materials"
+      [queryParams]="{ stage: 'Submitted' }"
+    >
+      {{ 'Към материалите' | t }}
+    </a>
   </div>
   @if (summary.isLoading()) {
     <p role="status">{{ 'Зареждане на показателите…' | t }}</p>
@@ -11,6 +31,9 @@
     <nb-alert status="warning" role="alert">{{
       'Показателите са временно недостъпни.' | t
     }}</nb-alert>
+    <button class="archive-button" nbButton outline type="button" (click)="summary.reload()">
+      {{ 'Опитай отново' | t }}
+    </button>
   } @else if (summary.hasValue()) {
     @let data = summary.value();
     <dl class="metrics">
@@ -74,6 +97,18 @@
         </div>
       </dl>
     }
-    <p class="updated">{{ 'Към {0}' | t: [data.asOfUtc | siteDate: 'seconds'] }}</p>
+    <div class="overview-meta">
+      <p class="updated">{{ 'Към {0}' | t: [data.asOfUtc | siteDate: 'seconds'] }}</p>
+      <button
+        class="archive-button"
+        nbButton
+        outline
+        size="small"
+        [disabled]="summary.isLoading()"
+        (click)="summary.reload()"
+      >
+        {{ 'Обнови' | t }}
+      </button>
+    </div>
   }
 </section>

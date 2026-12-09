@@ -19,6 +19,8 @@ import { AccountWriteService } from '../auth/account-write.service';
 import { AuthService } from '../auth/auth.service';
 import type { SignedInAccount } from '../auth/strategies/jwt.strategy';
 import { BackOfficeGuard } from '../back-office/back-office.guard';
+import { PublishingService } from '../publishing/publishing.service';
+import { isArchivePreview } from './archive-image-preview';
 import { MediaLibraryScope } from './admin/media-library-scope.service';
 import type { AllConfigType } from '../config/config.type';
 import type {
@@ -66,6 +68,13 @@ interface ReadGrantClaims {
   scope?: 'back-office-preview';
 }
 
+interface ArchivePreviewClaims {
+  purpose: 'archive-image';
+  slug: string;
+  assetId: string;
+  accessVersion: number;
+}
+
 @Injectable()
 export class MediaService {
   constructor(
@@ -80,6 +89,7 @@ export class MediaService {
     private readonly library: MediaLibraryScope,
     private readonly storage: StorageAdminService,
     private readonly advertising: AdvertisingService,
+    private readonly publishing: PublishingService,
     @InjectModel(MediaWorkerHeartbeat.name)
     private readonly workerHeartbeats: Model<MediaWorkerHeartbeat>,
     private readonly config: ConfigService<AllConfigType>,
@@ -414,11 +424,89 @@ export class MediaService {
     };
   }
 
+  async createArchivePreviewGrant(
+    slug: string,
+    assetId: string,
+  ): Promise<ReadGrantDto> {
+    const asset = await this.archiveImage(slug, assetId);
+    const expiresSeconds = this.value('readGrantExpiresSeconds');
+    const grant = await this.jwt.signAsync(
+      {
+        purpose: 'archive-image',
+        slug,
+        assetId,
+        accessVersion: asset.accessVersion,
+      } satisfies ArchivePreviewClaims,
+      {
+        secret: this.config.getOrThrow('media.readGrantSecret', {
+          infer: true,
+        }),
+        algorithm: 'HS256',
+        audience: 'archive-image',
+        expiresIn: expiresSeconds,
+      },
+    );
+    return {
+      assetId,
+      variant: MediaVariant.Preview,
+      grant,
+      url: `/media/v1/assets/${assetId}/preview`,
+      expiresAtUtc: new Date(Date.now() + expiresSeconds * 1_000).toISOString(),
+    };
+  }
+
+  private async archiveImage(
+    slug: string,
+    assetId: string,
+  ): Promise<MediaUpload> {
+    const material = await this.publishing.publicBySlug(slug);
+    if (!material.images?.some((image) => image.assetId === assetId)) {
+      throw new NotFoundException({ code: 'media_not_found' });
+    }
+    const asset = await this.uploads.findById(assetId).exec();
+    if (!asset || !isArchivePreview(asset) || !asset.rightsEvidence?.trim()) {
+      throw new NotFoundException({ code: 'media_not_found' });
+    }
+    this.requireReadable(asset, MediaVariant.Preview);
+    return asset;
+  }
+
+  private async authorizeArchivePreview(
+    assetId: string,
+    dto: AuthorizeReadRequestDto,
+  ): Promise<ReadDecisionDto> {
+    if (dto.variant !== MediaVariant.Preview) this.invalidReadGrant();
+    const claims = await this.jwt
+      .verifyAsync<ArchivePreviewClaims>(dto.grant, {
+        secret: this.config.getOrThrow('media.readGrantSecret', {
+          infer: true,
+        }),
+        algorithms: ['HS256'],
+        audience: 'archive-image',
+      })
+      .catch(() => this.invalidReadGrant());
+    if (
+      claims.purpose !== 'archive-image' ||
+      typeof claims.slug !== 'string' ||
+      claims.assetId !== assetId ||
+      !Number.isSafeInteger(claims.accessVersion)
+    ) {
+      this.invalidReadGrant();
+    }
+    const asset = await this.archiveImage(claims.slug, assetId);
+    if (asset.accessVersion !== claims.accessVersion) this.invalidReadGrant();
+    return this.readDecision(asset, MediaVariant.Preview);
+  }
+
   async authorizeRead(
     assetId: string,
     dto: AuthorizeReadRequestDto,
   ): Promise<ReadDecisionDto> {
-    if (this.jwt.decode(dto.grant)?.purpose === 'campaign-delivery') {
+    const purpose = this.jwt.decode(dto.grant)?.purpose;
+    if (purpose === 'archive-image') {
+      return this.authorizeArchivePreview(assetId, dto);
+    }
+    if (purpose === 'campaign-delivery') {
       if (dto.variant !== MediaVariant.Preview) this.invalidReadGrant();
       const asset = await this.advertising.authorizePreview(assetId, dto.grant);
       if (!asset) this.invalidReadGrant();

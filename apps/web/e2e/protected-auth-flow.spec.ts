@@ -138,7 +138,7 @@ test('rotates the refresh token and returns an administrator to the direct route
   await page.getByRole('button', { name: 'Продължи' }).click();
 
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole('heading', { name: 'Работен панел' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Обзор на архива' })).toBeVisible();
   expect(api.refreshCalls).toBe(1);
   expect(api.refreshAuthorization).toBe('Bearer refresh-1');
   const storedToken = await page.evaluate(() =>
