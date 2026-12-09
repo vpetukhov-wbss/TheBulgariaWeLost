@@ -9,6 +9,15 @@
     <p>{{ description() }}</p>
   }
 </header>
+@if (!episodes) {
+  <nav class="archive-nav" [attr.aria-label]="'Раздели на архива' | t">
+    <a routerLink="/archive">{{ 'Всички материали' | t }}</a>
+    @for (group of groupKinds; track group) {
+      <a [routerLink]="['/archive', group]">{{ groups[group] | t }}</a>
+    }
+    <a routerLink="/archive/periods">{{ 'Периоди' | t }}</a>
+  </nav>
+}
 @if (entry.hasValue()) {
   @let section = entry.value();
   @if (section.kind === 'topics' || section.kind === 'categories') {
@@ -172,15 +181,6 @@
   </div>
 } @else {
   <ng-container *ngTemplateOutlet="searchResults" />
-}
-@if (!episodes) {
-  <nav class="archive-nav" [attr.aria-label]="'Раздели на архива' | t">
-    <a routerLink="/archive">{{ 'Всички материали' | t }}</a>
-    @for (group of groupKinds; track group) {
-      <a [routerLink]="['/archive', group]">{{ groups[group] | t }}</a>
-    }
-    <a routerLink="/archive/periods">{{ 'Периоди' | t }}</a>
-  </nav>
 }
 
 <ng-template #searchResults>

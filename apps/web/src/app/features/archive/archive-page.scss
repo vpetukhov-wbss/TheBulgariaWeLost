@@ -162,6 +162,10 @@ legend {
   font-weight: 600;
 }
 
+.archive-nav {
+  margin-block-end: 16px;
+}
+
 .search-results h2 {
   margin-block: 8px 18px;
   font-size: 18px;
@@ -195,8 +199,7 @@ legend {
   list-style: none;
 }
 
-.next,
-.archive-nav {
+.next {
   margin-block-start: 18px;
 }
 
