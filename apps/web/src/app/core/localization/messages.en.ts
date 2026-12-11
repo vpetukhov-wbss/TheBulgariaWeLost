@@ -144,6 +144,7 @@ export const english: Messages = {
   'Блокиране на профила': 'Block account',
   'Блокирани профили': 'Blocked accounts',
   'България, която изгубихме': 'The Bulgaria We Lost',
+  България: 'Bulgaria',
   'България, която изгубихме · Дигитален архив': 'The Bulgaria We Lost · Digital archive',
   'В кошчето': 'In trash',
   'В опашката': 'Queued',
@@ -478,6 +479,32 @@ export const english: Messages = {
   'Има промяна на сървъра. Твоите промени остават на екрана. Копирай текста, който искаш да запазиш, преди да заредиш актуалната версия.':
     'The server copy has changed. Your edits are still on screen. Copy any text you want to keep before loading the latest version.',
   'Имам право на публично показване': 'I have the right to display this publicly',
+  'Публикуване в YouTube': 'Publication on YouTube',
+  'Разрешавам редакцията да използва материала и приложените файлове в публичния YouTube канал на архива.':
+    'I give the editors permission to use this material and its attachments on the archive’s public YouTube channel.',
+  'Разрешавам публикуване само в сайта.': 'I give permission to publish on the website only.',
+  'Посочи дали разрешаваш публикуване в YouTube.':
+    'Choose whether you give permission for publication on YouTube.',
+  'Авторът разрешава използване в YouTube.': 'The author gives permission for use on YouTube.',
+  'Авторът разрешава публикуване само в сайта.':
+    'The author gives permission to publish on the website only.',
+  'Изборът на автора е за версия {0}. За тази версия е нужно потвърждение.':
+    'The author’s choice applies to revision {0}. Confirm permission for the version shown.',
+  'Няма записано разрешение за YouTube.': 'There is no recorded permission for YouTube.',
+  'Избери издание': 'Choose an edition',
+  'Издания на архива': 'Archive editions',
+  'Всички издания': 'All editions',
+  'Снимки, документи и лични истории от различни страни и десетилетия.':
+    'Photographs, documents and personal stories from different countries and decades.',
+  'В подготовка': 'In preparation',
+  САЩ: 'United States',
+  Украйна: 'Ukraine',
+  Франция: 'France',
+  Германия: 'Germany',
+  СССР: 'Soviet Union',
+  '50-те до 90-те години': '1950s to 1990s',
+  'Съветският период': 'The Soviet period',
+  '50-те години до 1991 г.': '1950s to 1991',
   Име: 'First name',
   'Име за показване': 'Display name',
   'Име на сайта': 'Site name',

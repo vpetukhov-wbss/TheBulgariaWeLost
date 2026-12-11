@@ -5,123 +5,129 @@
         <a class="skip-link" href="#main-content" (click)="skipToContent($event, mainContent)">
           {{ 'Към основното съдържание' | t }}
         </a>
-        <a class="brand" routerLink="/" (click)="menuOpen.set(false)">
-          <span class="monogram" aria-hidden="true">{{ 'Б' | t }}</span>
-          <span>{{ siteName() }}</span>
+        <a
+          class="brand"
+          [routerLink]="inPortal() ? '/' : '/bulgaria'"
+          (click)="menuOpen.set(false)"
+        >
+          <span class="monogram" aria-hidden="true">{{ inPortal() ? 'A' : ('Б' | t) }}</span>
+          <span>{{ inPortal() ? 'Atlas of Decades' : siteName() }}</span>
         </a>
-        <button
-          #menuButton
-          class="menu-button archive-button"
-          nbButton
-          outline
-          type="button"
-          aria-controls="portal-navigation"
-          [attr.aria-expanded]="menuOpen()"
-          (click)="menuOpen.set(!menuOpen())"
-        >
-          {{ 'Меню' | t }}
-        </button>
-        <div
-          id="portal-navigation"
-          class="header-navigation"
-          [class.is-open]="menuOpen()"
-          (keydown.escape)="closeMenu()"
-        >
-          <nav class="main-links" [attr.aria-label]="'Основна навигация' | t">
-            <a
-              routerLink="/"
-              routerLinkActive="current"
-              [routerLinkActiveOptions]="{ exact: true }"
-              ariaCurrentWhenActive="page"
-              (click)="menuOpen.set(false)"
-              >{{ 'Начало' | t }}</a
-            >
-            <a
-              routerLink="/archive"
-              [class.current]="inArchive()"
-              [attr.aria-current]="inArchive() ? 'location' : null"
-              (click)="menuOpen.set(false)"
-              >{{ 'Архив' | t }}</a
-            >
-            <a
-              routerLink="/episodes"
-              routerLinkActive="current"
-              ariaCurrentWhenActive="page"
-              (click)="menuOpen.set(false)"
-              >{{ 'Епизоди' | t }}</a
-            >
-            <a
-              routerLink="/about"
-              routerLinkActive="current"
-              ariaCurrentWhenActive="page"
-              (click)="menuOpen.set(false)"
-              >{{ 'За проекта' | t }}</a
-            >
-          </nav>
-          <div class="header-actions">
-            <a
-              *nbIsGranted="['view', 'back-office']"
-              class="archive-button"
-              nbButton
-              outline
-              routerLink="/admin"
-              (click)="menuOpen.set(false)"
-              >{{ 'Работен панел' | t }}</a
-            >
-            <ng-template [nbIsGranted]="['view', 'account']">
+        @if (!inPortal()) {
+          <button
+            #menuButton
+            class="menu-button archive-button"
+            nbButton
+            outline
+            type="button"
+            aria-controls="portal-navigation"
+            [attr.aria-expanded]="menuOpen()"
+            (click)="menuOpen.set(!menuOpen())"
+          >
+            {{ 'Меню' | t }}
+          </button>
+          <div
+            id="portal-navigation"
+            class="header-navigation"
+            [class.is-open]="menuOpen()"
+            (keydown.escape)="closeMenu()"
+          >
+            <nav class="main-links" [attr.aria-label]="'Основна навигация' | t">
               <a
+                routerLink="/bulgaria"
+                routerLinkActive="current"
+                [routerLinkActiveOptions]="{ exact: true }"
+                ariaCurrentWhenActive="page"
+                (click)="menuOpen.set(false)"
+                >{{ 'Начало' | t }}</a
+              >
+              <a
+                routerLink="/archive"
+                [class.current]="inArchive()"
+                [attr.aria-current]="inArchive() ? 'location' : null"
+                (click)="menuOpen.set(false)"
+                >{{ 'Архив' | t }}</a
+              >
+              <a
+                routerLink="/episodes"
+                routerLinkActive="current"
+                ariaCurrentWhenActive="page"
+                (click)="menuOpen.set(false)"
+                >{{ 'Епизоди' | t }}</a
+              >
+              <a
+                routerLink="/about"
+                routerLinkActive="current"
+                ariaCurrentWhenActive="page"
+                (click)="menuOpen.set(false)"
+                >{{ 'За проекта' | t }}</a
+              >
+            </nav>
+            <div class="header-actions">
+              <a
+                *nbIsGranted="['view', 'back-office']"
                 class="archive-button"
                 nbButton
                 outline
-                routerLink="/account"
+                routerLink="/admin"
                 (click)="menuOpen.set(false)"
-                >{{ 'Профил' | t }}</a
+                >{{ 'Работен панел' | t }}</a
+              >
+              <ng-template [nbIsGranted]="['view', 'account']">
+                <a
+                  class="archive-button"
+                  nbButton
+                  outline
+                  routerLink="/account"
+                  (click)="menuOpen.set(false)"
+                  >{{ 'Профил' | t }}</a
+                >
+                <a
+                  class="archive-button"
+                  nbButton
+                  outline
+                  routerLink="/media/upload"
+                  (click)="menuOpen.set(false)"
+                  >{{ 'Качи файл' | t }}</a
+                >
+                <button
+                  class="archive-button"
+                  nbButton
+                  ghost
+                  type="button"
+                  [disabled]="signOut.busy()"
+                  (click)="menuOpen.set(false); signOut.run()"
+                >
+                  {{ 'Изход' | t }}
+                </button>
+              </ng-template>
+              <a
+                *nbIsGranted="['sign-in', 'session']"
+                class="archive-button"
+                nbButton
+                outline
+                routerLink="/login"
+                (click)="menuOpen.set(false)"
+                >{{ 'Вход' | t }}</a
               >
               <a
                 class="archive-button"
                 nbButton
-                outline
-                routerLink="/media/upload"
+                status="primary"
+                routerLink="/account/materials/new"
                 (click)="menuOpen.set(false)"
-                >{{ 'Качи файл' | t }}</a
+                >{{ 'Добави материал' | t }}</a
               >
-              <button
-                class="archive-button"
-                nbButton
-                ghost
-                type="button"
-                [disabled]="signOut.busy()"
-                (click)="menuOpen.set(false); signOut.run()"
-              >
-                {{ 'Изход' | t }}
-              </button>
-            </ng-template>
-            <a
-              *nbIsGranted="['sign-in', 'session']"
-              class="archive-button"
-              nbButton
-              outline
-              routerLink="/login"
-              (click)="menuOpen.set(false)"
-              >{{ 'Вход' | t }}</a
-            >
-            <a
-              class="archive-button"
-              nbButton
-              status="primary"
-              routerLink="/account/materials/new"
-              (click)="menuOpen.set(false)"
-              >{{ 'Добави материал' | t }}</a
-            >
+            </div>
           </div>
-        </div>
+        }
       </div>
     </nb-layout-header>
   }
 
   <nb-layout-column class="portal-column">
     <main #mainContent id="main-content" tabindex="-1" [class.in-back-office]="inBackOffice()">
-      @if (!inBackOffice() && presentation().banners.length) {
+      @if (!inBackOffice() && !inPortal() && presentation().banners.length) {
         <app-site-notices [banners]="presentation().banners" />
       }
       <router-outlet />
@@ -129,7 +135,7 @@
     @if (!inBackOffice()) {
       <footer class="footer">
         <div class="footer-main">
-          <span>{{ siteName() }}</span>
+          <span>{{ inPortal() ? 'Atlas of Decades' : siteName() }}</span>
           <nav [attr.aria-label]="'Връзки за проекта' | t">
             <div class="footer-links">
               <a routerLink="/about">{{ 'За проекта' | t }}</a>
@@ -141,11 +147,14 @@
               <a routerLink="/report">{{ 'Подай сигнал' | t }}</a>
               <a routerLink="/advertisers">{{ 'За рекламодатели' | t }}</a>
               <a routerLink="/support">{{ 'Подкрепи архива' | t }}</a>
+              @if (!inPortal()) {
+                <a routerLink="/">{{ 'Всички издания' | t }}</a>
+              }
             </div>
           </nav>
         </div>
         <div class="footer-settings">
-          @if (hasFooter()) {
+          @if (!inPortal() && hasFooter()) {
             <app-site-footer [settings]="presentation()" />
           }
           <app-site-locale-picker />

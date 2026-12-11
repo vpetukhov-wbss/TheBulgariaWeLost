@@ -4920,18 +4920,32 @@ components:
           items:
             type: string
         correctionNote: { type: string, maxLength: 500 }
+        youtubePublicationConsent:
+          $ref: "#/components/schemas/YoutubePublicationConsent"
         version:
           type: integer
           minimum: 1
         updatedAtUtc:
           type: string
           format: date-time
+    YoutubePublicationConsent:
+      type: object
+      additionalProperties: false
+      required: [allowed, revisionNumber, recordedAtUtc, textVersion]
+      properties:
+        allowed: { type: boolean }
+        revisionNumber: { type: integer, minimum: 1 }
+        recordedAtUtc: { type: string, format: date-time }
+        textVersion: { type: integer, minimum: 1 }
     SubmitAuthorMaterialRequest:
       type: object
       additionalProperties: false
       required: [expectedVersion]
       properties:
         expectedVersion: { type: integer, minimum: 1 }
+        youtubePublicationAllowed:
+          type: boolean
+          description: The author’s choice about publication on the archive YouTube channel. Omission grants no permission.
     AuthorCatalogOption:
       type: object
       required: [id, label]

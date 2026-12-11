@@ -193,3 +193,4 @@ export type { UpdateSiteSettingsRequest } from './models/update-site-settings-re
 export type { UploadSession } from './models/upload-session';
 export type { WithdrawTranslationRequest } from './models/withdraw-translation-request';
 export type { WorkerStatus } from './models/worker-status';
+export type { YoutubePublicationConsent } from './models/youtube-publication-consent';

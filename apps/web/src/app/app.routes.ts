@@ -20,7 +20,17 @@ const publishedMaterial: UrlMatcher = (segments) => {
 };
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', loadComponent: () => import('./home').then((m) => m.Home) },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Atlas of Decades',
+    loadComponent: () => import('./features/portal/portal-home').then((m) => m.PortalHome),
+  },
+  {
+    path: 'bulgaria',
+    pathMatch: 'full',
+    loadComponent: () => import('./home').then((m) => m.Home),
+  },
   { path: 'archive', pathMatch: 'full', loadComponent: archivePage },
   { path: 'episodes', data: { episodes: true }, loadComponent: archivePage },
   { path: 'archive/periods', data: { periods: true }, loadComponent: archivePage },
