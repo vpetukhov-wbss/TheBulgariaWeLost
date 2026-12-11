@@ -13,6 +13,7 @@ import { mongo } from 'mongoose';
 import request from 'supertest';
 import { parse } from 'yaml';
 import { uuidv7 } from 'uuidv7';
+import type { YoutubePublicationConsent } from '../src/publishing/persistence/material.schema';
 
 const databaseUrl = new URL(
   process.env.API_TEST_DATABASE_URL ??
@@ -2829,17 +2830,20 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         .post(`/api/admin/v1/materials/${id}/transitions`)
         .auth(reviewer.token, { type: 'bearer' })
         .send({ action, expectedVersion, reason });
-    const submit = (expectedVersion: number) =>
+    const submit = (
+      expectedVersion: number,
+      youtubePublicationAllowed: boolean,
+    ) =>
       api
         .post(`${detail}/submissions`)
         .auth(author.token, { type: 'bearer' })
-        .send({ expectedVersion });
+        .send({ expectedVersion, youtubePublicationAllowed });
     await api.get(detail).auth(reviewer.token, { type: 'bearer' }).expect(404);
     await api
       .put(`${saved}/${id}`)
       .auth(author.token, { type: 'bearer' })
       .expect(404);
-    const incomplete = await submit(1).expect(422);
+    const incomplete = await submit(1, false).expect(422);
     assert.equal(incomplete.body.code, 'submission_incomplete');
 
     const categoryId = randomUUID();
@@ -2916,7 +2920,23 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       .auth(author.token, { type: 'bearer' })
       .expect(200);
     assert.deepEqual(reloaded.body.draft.blocks, blocks);
-    await submit(2).expect(200);
+    await api
+      .post(`${detail}/submissions`)
+      .auth(author.token, { type: 'bearer' })
+      .send({ expectedVersion: 2, youtubePublicationAllowed: 'true' })
+      .expect(422);
+    await api
+      .post(`${detail}/submissions`)
+      .auth(reviewer.token, { type: 'bearer' })
+      .send({ expectedVersion: 2, youtubePublicationAllowed: true })
+      .expect(404);
+    const firstSubmission = await submit(2, true).expect(200);
+    const firstConsent = firstSubmission.body
+      .youtubePublicationConsent as YoutubePublicationConsent;
+    assert.equal(firstConsent.allowed, true);
+    assert.equal(firstConsent.revisionNumber, 2);
+    assert.equal(firstConsent.textVersion, 1);
+    assert(Number.isFinite(Date.parse(firstConsent.recordedAtUtc)));
     const queue = await api
       .get('/api/admin/v1/materials')
       .query({ workingStatus: 'Submitted', type: 'Story' })
@@ -2969,14 +2989,38 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       .expect(200);
     const resubmitted = await submit(
       (corrected.body as MaterialResponse).version,
+      false,
     ).expect(200);
     assert.equal(resubmitted.body.correctionNote, undefined);
+    const secondConsent = resubmitted.body
+      .youtubePublicationConsent as YoutubePublicationConsent;
+    assert.equal(secondConsent.allowed, false);
+    assert.equal(secondConsent.revisionNumber, 3);
+    const editorDetail = await api
+      .get(`/api/admin/v1/materials/${id}`)
+      .auth(reviewer.token, { type: 'bearer' })
+      .expect(200);
+    assert.deepEqual(
+      editorDetail.body.youtubePublicationConsent,
+      secondConsent,
+    );
+    const history = await db
+      .db()
+      .collection('auditEvents')
+      .find({ targetId: id, action: 'MaterialSubmitForReview' })
+      .sort({ targetVersion: 1 })
+      .toArray();
+    assert.deepEqual(
+      history.map((event) => event.metadata?.youtubePublicationConsent),
+      [firstConsent, secondConsent],
+    );
     await editorTransition('StartReview', 7).expect(200);
     await editorTransition('Publish', 8).expect(200);
     const publicMaterial = await api
       .get(`/api/v1/materials/${created.body.slug}`)
       .expect(200);
     assert.deepEqual(publicMaterial.body.content.blocks, blocks);
+    assert.equal(publicMaterial.body.youtubePublicationConsent, undefined);
 
     const bookmark = () =>
       api

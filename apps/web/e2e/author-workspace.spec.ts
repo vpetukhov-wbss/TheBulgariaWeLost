@@ -102,7 +102,10 @@ async function mockApi(page: Page) {
       return respond(route, 200, state.detail, headers());
     }
     if (path === `${root}/${id}/submissions`) {
-      expect(request.postDataJSON()).toEqual({ expectedVersion: state.detail.version });
+      expect(request.postDataJSON()).toEqual({
+        expectedVersion: state.detail.version,
+        youtubePublicationAllowed: true,
+      });
       state.detail.version += 1;
       state.detail.workingStatus = 'Submitted';
       state.detail.allowedActions = [];
@@ -244,6 +247,11 @@ test('protects author routes and resumes a saved block draft after reloading', a
   await expect(page.getByText('Черновата е запазена.')).toBeVisible();
   await page.reload();
   await expect(block).toHaveValue('Текстът се пази на сървъра.');
+  await page.getByRole('button', { name: 'Изпрати за преглед' }).click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Посочи дали разрешаваш публикуване в YouTube.',
+  );
+  await page.getByRole('radio', { name: /Разрешавам редакцията да използва материала/ }).check();
   await page.getByRole('button', { name: 'Изпрати за преглед' }).click();
   await expect(page.getByText('Материалът е изпратен за редакционен преглед.')).toBeVisible();
   await expect(block).not.toBeEditable();

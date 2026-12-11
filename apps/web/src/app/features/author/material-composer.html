@@ -318,6 +318,32 @@
                   }
                 </ul>
               }
+              <fieldset>
+                <legend>{{ 'Публикуване в YouTube' | t }}</legend>
+                <label class="rights-check">
+                  <input
+                    type="radio"
+                    name="youtubePublicationAllowed"
+                    [formControl]="youtubePublicationAllowed"
+                    [value]="true"
+                    required
+                  />
+                  {{
+                    'Разрешавам редакцията да използва материала и приложените файлове в публичния YouTube канал на архива.'
+                      | t
+                  }}
+                </label>
+                <label class="rights-check">
+                  <input
+                    type="radio"
+                    name="youtubePublicationAllowed"
+                    [formControl]="youtubePublicationAllowed"
+                    [value]="false"
+                    required
+                  />
+                  {{ 'Разрешавам публикуване само в сайта.' | t }}
+                </label>
+              </fieldset>
               <div class="submit-actions">
                 <button nbButton outline type="submit" [disabled]="conflict()">
                   {{ 'Запази чернова' | t }}

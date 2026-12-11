@@ -85,13 +85,24 @@ test('the archive retains shareable filters after keyboard navigation and back',
 }) => {
   await fixtures(page);
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Избери издание' })).toBeVisible();
+  const editions = page.getByRole('list', { name: 'Издания на архива' });
+  await expect(editions.getByRole('listitem')).toHaveCount(6);
+  await expect(editions.getByText('В подготовка')).toHaveCount(5);
+  await expect(page.locator('.archive-photo img')).not.toHaveJSProperty('naturalWidth', 0);
+  const bulgaria = editions.getByRole('link', { name: /България/ });
+  await bulgaria.press('Enter');
+  await expect(page).toHaveURL(/\/bulgaria$/);
   await page.getByRole('link', { name: 'Всички материали' }).click();
+  const result = page.getByRole('link', { name: material.title });
+  await expect(result).toBeVisible();
   const search = page.getByRole('searchbox', { name: 'Търси в архива' });
   await search.fill('Спомен');
   await page.getByLabel('От година').fill('1964');
   await search.press('Enter');
-  await expect(page).toHaveURL(/fromYear=1964/);
-  const result = page.getByRole('link', { name: material.title });
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get('q') === 'Спомен' && url.searchParams.get('fromYear') === '1964',
+  );
   await result.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: material.title })).toBeVisible();
@@ -137,6 +148,18 @@ test('mobile production routes use the archive layout and load published image p
   await page.setViewportSize({ width: 390, height: 960 });
   await fixtures(page);
   await page.goto('/');
+  const chooser = page.getByRole('list', { name: 'Издания на архива' });
+  await expect(chooser).toBeVisible();
+  await expect(chooser.locator('img')).toHaveCount(6);
+  await expect
+    .poll(() =>
+      chooser
+        .locator('img')
+        .evaluateAll((flags) => flags.every((flag) => (flag as HTMLImageElement).naturalWidth > 0)),
+    )
+    .toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await chooser.getByRole('link', { name: /България/ }).click();
   const nav = page.getByRole('navigation', { name: 'Основна навигация' });
   const menu = page.getByRole('button', { name: 'Меню', exact: true });
   await expect(nav).toBeHidden();

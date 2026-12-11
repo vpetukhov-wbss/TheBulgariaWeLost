@@ -1,0 +1,58 @@
+<section class="portal-layout" aria-labelledby="edition-title">
+  <figure class="archive-photo">
+    <img
+      src="/assets/archive/train.jpg"
+      [alt]="'Парен локомотив на Българските държавни железници' | t"
+      width="740"
+      height="554"
+      fetchpriority="high"
+    />
+    <figcaption>
+      <a href="https://commons.wikimedia.org/wiki/File:BASA-3K-15-409-2-Train_of_Bulgaria.jpg">
+        {{ 'Държавна агенция „Архиви“ · ф. 3К, оп. 15, а.е. 409, л. 2' | t }}
+      </a>
+    </figcaption>
+  </figure>
+
+  <div class="edition-chooser">
+    <h1 id="edition-title">{{ 'Избери издание' | t }}</h1>
+    <p class="introduction">
+      {{ 'Снимки, документи и лични истории от различни страни и десетилетия.' | t }}
+    </p>
+
+    <ul class="edition-list" [attr.aria-label]="'Издания на архива' | t">
+      <li>
+        <a class="edition-card available" [routerLink]="bulgaria.path">
+          <span class="card-top">
+            <img
+              class="flag"
+              [src]="'/assets/flags/' + bulgaria.flag + '.png'"
+              alt=""
+              width="48"
+              height="32"
+            />
+            <span class="arrow" aria-hidden="true">→</span>
+          </span>
+          <strong>{{ bulgaria.name | t }}</strong>
+          <span class="card-detail">{{ bulgaria.subtitle | t }}</span>
+        </a>
+      </li>
+      @for (edition of plannedEditions; track edition.flag) {
+        <li class="edition-card">
+          <span class="card-top">
+            <img
+              class="flag"
+              [src]="'/assets/flags/' + edition.flag + '.png'"
+              alt=""
+              width="48"
+              height="32"
+            />
+            <span class="status">{{ 'В подготовка' | t }}</span>
+          </span>
+          <strong>{{ edition.name | t }}</strong>
+          <span class="card-detail">{{ edition.subtitle | t }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+</section>

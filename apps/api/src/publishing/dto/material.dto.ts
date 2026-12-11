@@ -17,6 +17,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -283,6 +284,28 @@ export class SubmitAuthorMaterialDto {
   @IsInt()
   @Min(1)
   expectedVersion: number;
+
+  @ApiPropertyOptional({
+    description:
+      'The author’s choice about publication on the archive YouTube channel. Omission grants no permission.',
+  })
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @IsBoolean()
+  youtubePublicationAllowed?: boolean;
+}
+
+export class YoutubePublicationConsentDto {
+  @ApiProperty()
+  allowed: boolean;
+
+  @ApiProperty({ minimum: 1 })
+  revisionNumber: number;
+
+  @ApiProperty({ format: 'date-time' })
+  recordedAtUtc: string;
+
+  @ApiProperty({ minimum: 1 })
+  textVersion: number;
 }
 
 export class RestoreMaterialRevisionDto {
@@ -370,6 +393,9 @@ export class MaterialDetailDto {
 
   @ApiPropertyOptional({ maxLength: 500 })
   correctionNote?: string;
+
+  @ApiPropertyOptional({ type: YoutubePublicationConsentDto })
+  youtubePublicationConsent?: YoutubePublicationConsentDto;
 
   @ApiProperty({ minimum: 1 })
   version: number;

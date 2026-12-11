@@ -255,6 +255,33 @@
                 (ngModelChange)="setRights({ statement: $event })"
               ></textarea>
             </label>
+            <h2>{{ 'Публикуване в YouTube' | t }}</h2>
+            @if (material.youtubePublicationConsent; as consent) {
+              @if (
+                !stale() &&
+                !dirty() &&
+                consent.revisionNumber ===
+                  (material.workingRevisionNumber ?? material.publishedRevisionNumber)
+              ) {
+                <p>
+                  {{
+                    (consent.allowed
+                      ? 'Авторът разрешава използване в YouTube.'
+                      : 'Авторът разрешава публикуване само в сайта.'
+                    ) | t
+                  }}
+                </p>
+              } @else {
+                <p>
+                  {{
+                    'Изборът на автора е за версия {0}. За тази версия е нужно потвърждение.'
+                      | t: [consent.revisionNumber | siteNumber]
+                  }}
+                </p>
+              }
+            } @else {
+              <p>{{ 'Няма записано разрешение за YouTube.' | t }}</p>
+            }
             @if (editDraft.mediaRefs.length) {
               <h2>{{ 'Свързани файлове' | t }}</h2>
               <ul class="wrap">
