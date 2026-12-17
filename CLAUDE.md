@@ -24,6 +24,7 @@
 ## Инженерни сетъпи
 
 - Правилата за NestJS, Angular и .NET в `.claude/rules/` се прилагат според засегнатите файлове. Проектната архитектура, базата и правилата за публикуване и права се определят от настоящия документ и правилата на архива.
+- **Многоезични истории и видеа:** при работа по преводи, езикови предпочитания, видео, озвучаване, субтитри и споделяне задължително следвай [проектната памет и приемателния сценарий](.claude/rules/multilingual-story-video.md). Това е изискване за бъдеща реализация; не го представяй като вече завършен видео модул.
 - Използвай Angular конвенциите на workspace-а, типизиран API клиент и проверка на правата на сървъра. При промяна на договора провери API и Angular клиента поотделно и тествай засегнатия поток между тях.
 - Правилата, уменията и агентите са адаптирани от [dotnet](https://github.com/vpetukhov-wbss/ai-engineering-setups/tree/f5c3583f91383240edf3710fc7f1168b7b11dfa7/setups/dotnet) и [angular](https://github.com/vpetukhov-wbss/ai-engineering-setups/tree/f5c3583f91383240edf3710fc7f1168b7b11dfa7/setups/angular) в AI Engineering Setups. [MIT известие](docs/licenses/ai-engineering-setups-MIT.txt)
 
