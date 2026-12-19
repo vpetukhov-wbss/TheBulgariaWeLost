@@ -21,7 +21,8 @@ export class ArchiveSeo {
     alternates: readonly Alternate[] = [],
   ): void {
     const url = new URL(path, this.document.location.origin).href;
-    const fullTitle = title + this.locale.text(' · България, която изгубихме');
+    const fullTitle =
+      path === '/' ? title : title + this.locale.text(' · България, която изгубихме');
     const canonical =
       this.document.querySelector<HTMLLinkElement>('link[rel="canonical"]') ??
       this.document.createElement('link');

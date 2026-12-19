@@ -248,7 +248,10 @@ test('guest, author, editor and administrator can complete the staging archive f
         const publicPath = '/api/v1/materials/' + draft.slug;
         const submit = async (expectedVersion: number) =>
           json<MaterialDetail>(
-            await author.post(authorPath + '/submissions', { expectedVersion }),
+            await author.post(authorPath + '/submissions', {
+              expectedVersion,
+              youtubePublicationAllowed: true,
+            }),
             200,
           );
         const review = async (action: string, expectedVersion: number, reason?: string) =>
@@ -457,7 +460,7 @@ test('guest, author, editor and administrator can complete the staging archive f
       expect(ad?.mediaAssetId).toBe(mediaAssetId);
 
       await guestPage.setViewportSize({ width: 1280, height: 720 });
-      await guestPage.goto('/');
+      await guestPage.goto('/bulgaria');
       const banner = guestPage.getByRole('complementary', { name: 'Реклама' });
       await expect(banner.getByRole('link', { name: new RegExp(adText) })).toBeVisible();
       await banner.scrollIntoViewIfNeeded();
@@ -835,7 +838,10 @@ async function publishStory(
     200,
   );
   const submitted = await json<MaterialDetail>(
-    await author.post(ownPath + '/submissions', { expectedVersion: revised.version }),
+    await author.post(ownPath + '/submissions', {
+      expectedVersion: revised.version,
+      youtubePublicationAllowed: false,
+    }),
     200,
   );
   const transitions = backOffice + '/materials/' + story.id + '/transitions';

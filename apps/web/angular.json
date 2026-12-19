@@ -35,7 +35,8 @@
             ],
             "assets": [
               { "glob": "episode-share.png", "input": "src/assets", "output": "assets" },
-              { "glob": "train.jpg", "input": "src/mock-assets", "output": "assets/archive" }
+              { "glob": "train.jpg", "input": "src/mock-assets", "output": "assets/archive" },
+              { "glob": "*.png", "input": "src/assets/flags", "output": "assets/flags" }
             ],
             "polyfills": ["zone.js"],
             "allowedCommonJsDependencies": ["eva-icons"]

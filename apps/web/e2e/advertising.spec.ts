@@ -57,7 +57,7 @@ test('shows one labelled public banner, counts impressions and does not send an 
   });
   await page.route('https://example.test/**', (route) => route.fulfill({ body: 'Sponsor' }));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/bulgaria');
   const slot = page.getByRole('complementary', { name: 'Реклама' });
   await expect(slot).toBeVisible();
   await expect

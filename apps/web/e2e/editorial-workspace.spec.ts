@@ -3,6 +3,7 @@ import type { Page, Route } from '@playwright/test';
 import type { CatalogDetail } from '../src/app/api/generated/models/catalog-detail';
 import type { MaterialDetail } from '../src/app/api/generated/models/material-detail';
 import type { MaterialDraft } from '../src/app/api/generated/models/material-draft';
+import type { SubmitAuthorMaterialRequest } from '../src/app/api/generated/models/submit-author-material-request';
 import type { TransitionMaterialRequest } from '../src/app/api/generated/models/transition-material-request';
 
 const editorId = '019a9451-2b60-7000-8000-000000000511';
@@ -148,7 +149,15 @@ async function mockApi(page: Page, role: 'Editor' | 'User', state: ReturnType<ty
       return json(route, 200, materialView(), etag());
     }
     if (path === `${authoring}/submissions`) {
-      expect(req.postDataJSON()).toEqual({ expectedVersion: material.version });
+      const body = req.postDataJSON() as SubmitAuthorMaterialRequest;
+      expect(body.expectedVersion).toBe(material.version);
+      expect(typeof body.youtubePublicationAllowed).toBe('boolean');
+      material.youtubePublicationConsent = {
+        allowed: body.youtubePublicationAllowed === true,
+        revisionNumber: material.workingRevisionNumber!,
+        recordedAtUtc: state.updatedAtUtc,
+        textVersion: 1,
+      };
       state.transitions.push('SubmitForReview');
       material.workingStatus = 'Submitted';
       delete material.correctionNote;
@@ -238,6 +247,9 @@ test('keeps queue filters across an author correction, compares revisions and pu
   const authorPage = await context.newPage();
   await mockApi(authorPage, 'User', state);
   await authorPage.goto(`/account/materials/${materialId}`);
+  await authorPage
+    .getByRole('radio', { name: /Разрешавам редакцията да използва материала/ })
+    .check();
   await authorPage.getByRole('button', { name: 'Изпрати за преглед' }).click();
   await expect(authorPage.getByText('Материалът е изпратен за редакционен преглед.')).toBeVisible();
 
@@ -248,6 +260,7 @@ test('keeps queue filters across an author correction, compares revisions and pu
   await page.getByRole('combobox', { name: 'Тип', exact: true }).selectOption('Story');
   await expect(page).toHaveURL(/stage=Submitted&type=Story$/);
   await page.getByRole('link', { name: originalTitle }).click();
+  await expect(page.getByText('Авторът разрешава използване в YouTube.')).toBeVisible();
   await confirmAction(page, 'Започни преглед');
   await confirmAction(page, 'Върни за корекции', correction);
   await expect(page.getByText(correction, { exact: true })).toBeVisible();
@@ -258,6 +271,7 @@ test('keeps queue filters across an author correction, compares revisions and pu
   await authorPage.reload();
   await expect(authorPage.getByText(correction, { exact: false })).toBeVisible();
   await authorPage.getByLabel('Заглавие', { exact: true }).fill(fixedTitle);
+  await authorPage.getByRole('radio', { name: 'Разрешавам публикуване само в сайта.' }).check();
   await authorPage.getByRole('button', { name: 'Изпрати за преглед' }).click();
   await expect(authorPage.getByText('Материалът е изпратен за редакционен преглед.')).toBeVisible();
   await page.reload();
@@ -267,6 +281,7 @@ test('keeps queue filters across an author correction, compares revisions and pu
   await expect(page.getByRole('heading', { name: 'Ревизия №2 спрямо №3' })).toBeVisible();
   await expect(page.getByText(originalTitle, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Съдържание и права' }).click();
+  await expect(page.getByText('Авторът разрешава публикуване само в сайта.')).toBeVisible();
   await confirmAction(page, 'Започни преглед');
   await confirmAction(page, 'Публикувай');
   await page.getByRole('link', { name: 'Виж публикацията' }).click();
@@ -279,6 +294,32 @@ test('keeps queue filters across an author correction, compares revisions and pu
     'StartReview',
     'Publish',
   ]);
+});
+
+test('an editor cannot mistake a previous revision’s YouTube permission for a current one', async ({
+  page,
+}) => {
+  const state = fixture();
+  state.material.workingStatus = 'InReview';
+  state.material.youtubePublicationConsent = {
+    allowed: true,
+    revisionNumber: 1,
+    recordedAtUtc: state.updatedAtUtc,
+    textVersion: 1,
+  };
+  await mockApi(page, 'Editor', state);
+  await page.goto('/admin/materials/' + materialId);
+  const allowed = page.getByText('Авторът разрешава използване в YouTube.');
+  const previous = page.getByText('Изборът на автора е за версия 1.', { exact: false });
+  await expect(allowed).toBeVisible();
+  await page.getByLabel('Заглавие', { exact: true }).fill(fixedTitle);
+  await expect(allowed).toHaveCount(0);
+  await expect(previous).toBeVisible();
+  await page.getByRole('button', { name: 'Запази редакцията' }).click();
+  await expect(page.getByText('Записана е нова работна ревизия.')).toBeVisible();
+  await page.reload();
+  await expect(previous).toBeVisible();
+  await expect(allowed).toHaveCount(0);
 });
 
 test('lets editors approve a catalog category and hides the administrator-only merge', async ({
@@ -318,6 +359,7 @@ test('an editor saves episode fields in a revision and publishes it', async ({ p
     }),
   );
   await page.goto('/admin/materials/' + materialId);
+  await expect(page.getByText('Няма записано разрешение за YouTube.')).toBeVisible();
   await page.getByLabel('Адрес в YouTube').fill('https://youtu.be/abcDEF123_0');
   await page.getByRole('button', { name: 'Извлечен текст' }).click();
   await expect(page.getByLabel('Автоматично извлечен текст за редакторски преглед')).toHaveValue(

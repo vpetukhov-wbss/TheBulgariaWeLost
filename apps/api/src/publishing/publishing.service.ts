@@ -52,6 +52,7 @@ import {
   MaterialStatus,
   MaterialType,
   WorkingStatus,
+  type YoutubePublicationConsent,
 } from './persistence/material.schema';
 import {
   PublishingAuditEvent,
@@ -348,8 +349,9 @@ export class PublishingService {
     id: string,
     dto: TransitionMaterialDto,
     correlationId: string,
-    author = false,
+    authorSubmission?: { youtubePublicationAllowed?: boolean },
   ): Promise<MaterialDetailDto> {
+    const author = authorSubmission !== undefined;
     await this.withTransaction(async (session) => {
       await this.accountWrite.requireActive(principal.profile.id, session);
       const material = await this.materials
@@ -358,7 +360,8 @@ export class PublishingService {
         .exec();
       this.requireAccess(material, principal, author);
       this.requireVersion(material!, dto.expectedVersion, false);
-      if (author) {
+      let youtubePublicationConsent: YoutubePublicationConsent | undefined;
+      if (authorSubmission) {
         if (dto.action !== MaterialTransition.SubmitForReview)
           this.invalidTransition();
         const revision = await this.currentRevision(material!, session);
@@ -369,15 +372,31 @@ export class PublishingService {
             message: blockers,
           });
         }
+        if (authorSubmission.youtubePublicationAllowed !== undefined) {
+          youtubePublicationConsent = {
+            allowed: authorSubmission.youtubePublicationAllowed,
+            revisionNumber: revision.revisionNumber,
+            recordedAtUtc: new Date().toISOString(),
+            textVersion: 1,
+          };
+        }
       }
       this.requireReason(dto);
       const updates = await this.transitionUpdates(material!, dto, session);
+      const unset =
+        author && !youtubePublicationConsent
+          ? { ...updates.unset, youtubePublicationConsent: 1 }
+          : updates.unset;
       const nextVersion = material!.version + 1;
       const result = await this.materials.updateOne(
         { _id: id, version: dto.expectedVersion },
         {
-          $set: { ...updates.set, updatedAt: new Date() },
-          ...(updates.unset ? { $unset: updates.unset } : {}),
+          $set: {
+            ...updates.set,
+            ...(youtubePublicationConsent ? { youtubePublicationConsent } : {}),
+            updatedAt: new Date(),
+          },
+          ...(unset ? { $unset: unset } : {}),
           ...(updates.revisionCreated
             ? { $inc: { lastRevisionNumber: 1, version: 1 } }
             : { $inc: { version: 1 } }),
@@ -404,6 +423,7 @@ export class PublishingService {
         correlationId,
         session,
         dto.reason,
+        youtubePublicationConsent ? { youtubePublicationConsent } : undefined,
       );
     });
     return this.get(principal, id, author);
@@ -863,6 +883,9 @@ export class PublishingService {
       ...(material.workingStatus === WorkingStatus.ChangesRequested &&
       material.correctionNote
         ? { correctionNote: material.correctionNote }
+        : {}),
+      ...(material.youtubePublicationConsent
+        ? { youtubePublicationConsent: material.youtubePublicationConsent }
         : {}),
       version: material.version,
       updatedAtUtc: material.updatedAt.toISOString(),
