@@ -2633,6 +2633,11 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       .get('/api/v1/archive/sitemap.xml')
       .expect('Content-Type', /application\/xml/)
       .expect(200);
+    const origin = new URL(
+      process.env.FRONTEND_DOMAIN ?? 'http://127.0.0.1:4200',
+    ).origin;
+    assert(sitemap.text.includes(`<loc>${origin}/</loc>`));
+    assert(sitemap.text.includes(`<loc>${origin}/bulgaria</loc>`));
     assert(sitemap.text.includes('/materials/' + published.slug + '</loc>'));
 
     assert.equal(typeof found.body.nextCursor, 'string');
@@ -2832,7 +2837,7 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
         .send({ action, expectedVersion, reason });
     const submit = (
       expectedVersion: number,
-      youtubePublicationAllowed: boolean,
+      youtubePublicationAllowed?: boolean,
     ) =>
       api
         .post(`${detail}/submissions`)
@@ -2973,6 +2978,16 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     await editorTransition(
       'RequestChanges',
       4,
+      'Потвърди условията за използване на материала.',
+    ).expect(200);
+    // A legacy client can resubmit the same revision without granting permission.
+    const legacy = await submit(5).expect(200);
+    assert.equal(legacy.body.youtubePublicationConsent, undefined);
+    const reviewed = await editorTransition('StartReview', 6).expect(200);
+    assert.equal(reviewed.body.youtubePublicationConsent, undefined);
+    await editorTransition(
+      'RequestChanges',
+      7,
       'Уточни името на фабриката.',
     ).expect(200);
     const feedback = await api
@@ -3012,10 +3027,10 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
       .toArray();
     assert.deepEqual(
       history.map((event) => event.metadata?.youtubePublicationConsent),
-      [firstConsent, secondConsent],
+      [firstConsent, undefined, secondConsent],
     );
-    await editorTransition('StartReview', 7).expect(200);
-    await editorTransition('Publish', 8).expect(200);
+    await editorTransition('StartReview', 10).expect(200);
+    await editorTransition('Publish', 11).expect(200);
     const publicMaterial = await api
       .get(`/api/v1/materials/${created.body.slug}`)
       .expect(200);
@@ -3041,7 +3056,7 @@ void describe('NestJS archive API', { timeout: 60_000 }, () => {
     assert.deepEqual(otherBookmarks.body.items, []);
     await editorTransition(
       'Withdraw',
-      9,
+      12,
       'Допълнителна редакционна проверка.',
     ).expect(200);
     assert.deepEqual(

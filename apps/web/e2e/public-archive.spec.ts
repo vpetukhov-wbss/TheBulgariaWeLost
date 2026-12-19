@@ -80,6 +80,47 @@ async function fixtures(page: Page) {
   });
 }
 
+test('the portal keeps the chosen language and separates edition links on a narrow screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await fixtures(page);
+  await page.goto('/');
+  const picker = page.getByRole('combobox', { name: 'Език на сайта' });
+  await expect(picker).toBeInViewport();
+  await picker.selectOption('en');
+  const editions = page.getByRole('list', { name: 'Archive editions' });
+  await expect(editions.getByRole('link')).toHaveCount(1);
+  await expect(editions.getByText('In preparation')).toHaveCount(5);
+  const cards = editions.getByRole('listitem');
+  await expect(cards).toHaveCount(6);
+  expect(
+    await cards.evaluateAll((items) => items.every((item) => item.scrollWidth <= item.clientWidth)),
+  ).toBe(true);
+  const canonical = page.locator('link[rel=canonical]');
+  const origin = new URL(page.url()).origin;
+  await expect(canonical).toHaveAttribute('href', origin + '/');
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+    'content',
+    'Photographs, documents and personal stories from different countries and decades.',
+  );
+  await editions.getByRole('link', { name: /Bulgaria/ }).click();
+  await expect(page).toHaveURL(/\/bulgaria$/);
+  await expect(page.getByRole('heading', { name: 'The Bulgaria We Lost' })).toBeVisible();
+  await expect(canonical).toHaveAttribute('href', origin + '/bulgaria');
+  await expect(page.getByRole('combobox', { name: 'Site language' })).toHaveValue('en');
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('link', { name: 'All editions' }).click();
+  await expect(page).toHaveTitle('Atlas of Decades');
+  await expect(canonical).toHaveAttribute('href', origin + '/');
+  await expect(page.getByRole('combobox', { name: 'Site language' })).toHaveValue('en');
+  await editions.getByRole('link', { name: /Bulgaria/ }).click();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+});
+
 test('the archive retains shareable filters after keyboard navigation and back', async ({
   page,
 }) => {

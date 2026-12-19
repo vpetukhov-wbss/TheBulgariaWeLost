@@ -92,6 +92,7 @@ h1 {
 
 .card-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
@@ -99,6 +100,7 @@ h1 {
 }
 
 .flag {
+  flex: none;
   width: 48px;
   height: 32px;
   object-fit: cover;
@@ -130,5 +132,16 @@ h1 {
   .archive-photo > img {
     min-height: 0;
     height: clamp(180px, 47vw, 320px);
+  }
+}
+
+@media (max-width: 24rem) {
+  .edition-card {
+    padding: 10px;
+  }
+
+  .flag {
+    width: 36px;
+    height: 24px;
   }
 }

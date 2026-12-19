@@ -296,6 +296,32 @@ test('keeps queue filters across an author correction, compares revisions and pu
   ]);
 });
 
+test('an editor cannot mistake a previous revision’s YouTube permission for a current one', async ({
+  page,
+}) => {
+  const state = fixture();
+  state.material.workingStatus = 'InReview';
+  state.material.youtubePublicationConsent = {
+    allowed: true,
+    revisionNumber: 1,
+    recordedAtUtc: state.updatedAtUtc,
+    textVersion: 1,
+  };
+  await mockApi(page, 'Editor', state);
+  await page.goto('/admin/materials/' + materialId);
+  const allowed = page.getByText('Авторът разрешава използване в YouTube.');
+  const previous = page.getByText('Изборът на автора е за версия 1.', { exact: false });
+  await expect(allowed).toBeVisible();
+  await page.getByLabel('Заглавие', { exact: true }).fill(fixedTitle);
+  await expect(allowed).toHaveCount(0);
+  await expect(previous).toBeVisible();
+  await page.getByRole('button', { name: 'Запази редакцията' }).click();
+  await expect(page.getByText('Записана е нова работна ревизия.')).toBeVisible();
+  await page.reload();
+  await expect(previous).toBeVisible();
+  await expect(allowed).toHaveCount(0);
+});
+
 test('lets editors approve a catalog category and hides the administrator-only merge', async ({
   page,
 }) => {
@@ -333,6 +359,7 @@ test('an editor saves episode fields in a revision and publishes it', async ({ p
     }),
   );
   await page.goto('/admin/materials/' + materialId);
+  await expect(page.getByText('Няма записано разрешение за YouTube.')).toBeVisible();
   await page.getByLabel('Адрес в YouTube').fill('https://youtu.be/abcDEF123_0');
   await page.getByRole('button', { name: 'Извлечен текст' }).click();
   await expect(page.getByLabel('Автоматично извлечен текст за редакторски преглед')).toHaveValue(

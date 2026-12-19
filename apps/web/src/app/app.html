@@ -13,7 +13,9 @@
           <span class="monogram" aria-hidden="true">{{ inPortal() ? 'A' : ('Б' | t) }}</span>
           <span>{{ inPortal() ? 'Atlas of Decades' : siteName() }}</span>
         </a>
-        @if (!inPortal()) {
+        @if (inPortal()) {
+          <app-site-locale-picker class="portal-language" />
+        } @else {
           <button
             #menuButton
             class="menu-button archive-button"
@@ -148,17 +150,19 @@
               <a routerLink="/advertisers">{{ 'За рекламодатели' | t }}</a>
               <a routerLink="/support">{{ 'Подкрепи архива' | t }}</a>
               @if (!inPortal()) {
-                <a routerLink="/">{{ 'Всички издания' | t }}</a>
+                <a routerLink="/" (click)="menuOpen.set(false)">{{ 'Всички издания' | t }}</a>
               }
             </div>
           </nav>
         </div>
-        <div class="footer-settings">
-          @if (!inPortal() && hasFooter()) {
-            <app-site-footer [settings]="presentation()" />
-          }
-          <app-site-locale-picker />
-        </div>
+        @if (!inPortal()) {
+          <div class="footer-settings">
+            @if (hasFooter()) {
+              <app-site-footer [settings]="presentation()" />
+            }
+            <app-site-locale-picker />
+          </div>
+        }
       </footer>
     }
   </nb-layout-column>

@@ -9,14 +9,15 @@ import { TranslatePipe } from './translate.pipe';
   template: `
     <label class="picker">
       <span>{{ 'Език на сайта' | t }}</span>
-      <select
-        #language
-        [value]="locale.locale()"
-        [disabled]="locale.switching()"
-        (change)="choose(language)"
-      >
+      <select #language [disabled]="locale.switching()" (change)="choose(language)">
         @for (option of options; track option.code) {
-          <option [value]="option.code" [attr.lang]="option.code">{{ option.name }}</option>
+          <option
+            [value]="option.code"
+            [attr.lang]="option.code"
+            [selected]="option.code === locale.locale()"
+          >
+            {{ option.name }}
+          </option>
         }
       </select>
     </label>
@@ -31,6 +32,18 @@ import { TranslatePipe } from './translate.pipe';
     }
   `,
   styles: `
+    :host(.portal-language) {
+      margin-inline-start: auto;
+    }
+    @media (max-width: 26rem) {
+      :host(.portal-language) .picker > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
     .picker {
       display: flex;
       align-items: center;

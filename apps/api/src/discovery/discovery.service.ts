@@ -189,6 +189,7 @@ export class DiscoveryService implements OnModuleInit, OnModuleDestroy {
     ).origin;
     const paths = [
       '/',
+      '/bulgaria',
       '/archive',
       '/archive/periods',
       '/archive/topics',

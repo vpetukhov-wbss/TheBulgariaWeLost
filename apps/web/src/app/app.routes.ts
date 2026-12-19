@@ -23,7 +23,6 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    title: 'Atlas of Decades',
     loadComponent: () => import('./features/portal/portal-home').then((m) => m.PortalHome),
   },
   {
