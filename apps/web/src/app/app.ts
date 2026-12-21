@@ -36,6 +36,7 @@ export class App {
     () =>
       this.router.lastSuccessfulNavigation()?.finalUrl?.root.children['primary']?.segments[0]?.path,
   );
+  protected readonly inPortal = computed(() => this.routeSection() === undefined);
   protected readonly inBackOffice = computed(() => this.routeSection() === 'admin');
   protected readonly inArchive = computed(() =>
     ['archive', 'materials'].includes(this.routeSection() ?? ''),

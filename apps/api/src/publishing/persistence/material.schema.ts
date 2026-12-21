@@ -34,6 +34,13 @@ export interface MaterialRights {
   statement: string;
 }
 
+export interface YoutubePublicationConsent {
+  allowed: boolean;
+  revisionNumber: number;
+  recordedAtUtc: string;
+  textVersion: number;
+}
+
 export enum MaterialBlockType {
   Heading = 'Heading',
   Paragraph = 'Paragraph',
@@ -126,6 +133,9 @@ export class Material {
 
   @Prop({ type: String, maxlength: 500 })
   correctionNote?: string;
+
+  @Prop({ type: Object })
+  youtubePublicationConsent?: YoutubePublicationConsent;
 
   @Prop({ default: 1, required: true })
   version: number;

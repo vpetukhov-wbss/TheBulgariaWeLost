@@ -35,7 +35,7 @@ export class Home {
       seo.set(
         locale.text('Начало'),
         locale.text('Дигитален архив на снимки, документи и лични истории от България.'),
-        '/',
+        '/bulgaria',
       ),
     );
   }

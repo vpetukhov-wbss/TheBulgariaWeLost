@@ -5,7 +5,7 @@
   @let content = version?.content ?? current.content;
   <article>
     <nav class="crumbs" [attr.aria-label]="'Текуща страница' | t">
-      <a routerLink="/">{{ 'Начало' | t }}</a>
+      <a routerLink="/bulgaria">{{ 'Начало' | t }}</a>
       <span aria-hidden="true">›</span>
       @if (current.type === 'Episode') {
         <a routerLink="/episodes">{{ 'Епизоди' | t }}</a>

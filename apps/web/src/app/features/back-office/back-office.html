@@ -3,7 +3,7 @@
     @let principal = state.principal;
     <div class="workspace">
       <aside class="sidebar" id="workspace-navigation" [class.is-open]="navigationOpen()">
-        <a class="workspace-brand" routerLink="/" (click)="navigationOpen.set(false)">
+        <a class="workspace-brand" routerLink="/bulgaria" (click)="navigationOpen.set(false)">
           <span class="monogram" aria-hidden="true">{{ 'Б' | t }}</span>
           <strong>{{ siteName() }}</strong>
         </a>
@@ -110,7 +110,7 @@
           <nb-alert status="warning" role="alert">{{
             'Тази сесия няма достъп до работния панел.' | t
           }}</nb-alert>
-          <a class="archive-button" nbButton outline routerLink="/">{{
+          <a class="archive-button" nbButton outline routerLink="/bulgaria">{{
             'Към началната страница' | t
           }}</a>
         }

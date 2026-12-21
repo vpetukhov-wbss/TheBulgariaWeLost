@@ -76,6 +76,7 @@ export class MaterialComposer implements OnInit {
   protected readonly success = signal('');
   protected readonly conflict = signal(false);
   protected readonly blockers = signal<string[]>([]);
+  protected readonly youtubePublicationAllowed = new FormControl<boolean | null>(null);
   protected readonly canEdit = computed(
     () => this.material()?.allowedActions.includes('SubmitForReview') ?? false,
   );
@@ -135,6 +136,7 @@ export class MaterialComposer implements OnInit {
     try {
       const result = await firstValueFrom(this.api.getAuthorMaterial$Response({ id: this.id }));
       this.apply(result.body, result.headers.get('ETag'));
+      this.youtubePublicationAllowed.reset();
       this.success.set('');
     } catch (error: unknown) {
       this.error.set(
@@ -204,8 +206,13 @@ export class MaterialComposer implements OnInit {
   protected async save(submit = false): Promise<void> {
     if (!this.id || !this.canEdit() || this.busy() || this.loading() || this.conflict()) return;
     const value = this.form.getRawValue();
+    const youtubePublicationAllowed = this.youtubePublicationAllowed.value;
     this.error.set('');
     this.success.set('');
+    if (submit && youtubePublicationAllowed === null) {
+      this.error.set('Посочи дали разрешаваш публикуване в YouTube.');
+      return;
+    }
     if (this.form.invalid || value.title.trim().length < 3) {
       this.error.set('Провери заглавието и допустимата дължина на полетата.');
       return;
@@ -242,14 +249,15 @@ export class MaterialComposer implements OnInit {
       );
       this.apply(saved.body, saved.headers.get('ETag'));
       this.success.set('Черновата е запазена.');
-      if (submit) {
+      if (submit && youtubePublicationAllowed !== null) {
         const submitted = await firstValueFrom(
           this.api.submitAuthorMaterial$Response({
             id: this.id,
-            body: { expectedVersion: saved.body.version },
+            body: { expectedVersion: saved.body.version, youtubePublicationAllowed },
           }),
         );
         this.apply(submitted.body, submitted.headers.get('ETag'));
+        this.youtubePublicationAllowed.reset();
         this.success.set('Материалът е изпратен за редакционен преглед.');
       }
     } catch (error: unknown) {

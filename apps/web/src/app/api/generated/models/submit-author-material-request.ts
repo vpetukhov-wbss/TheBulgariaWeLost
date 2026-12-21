@@ -3,4 +3,9 @@
 
 export interface SubmitAuthorMaterialRequest {
   expectedVersion: number;
+
+  /**
+   * The author’s choice about publication on the archive YouTube channel. Omission grants no permission.
+   */
+  youtubePublicationAllowed?: boolean;
 }

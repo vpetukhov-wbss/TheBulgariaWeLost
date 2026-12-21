@@ -17,7 +17,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { isUUID } from 'class-validator';
 import type { Response } from 'express';
 import type { SignedInAccount } from '../auth/strategies/jwt.strategy';
@@ -28,7 +28,7 @@ import {
   MaterialTransition,
   SubmitAuthorMaterialDto,
   UpdateMaterialDraftDto,
-  type MaterialDetailDto,
+  MaterialDetailDto,
 } from './dto/material.dto';
 import { PublishingService } from './publishing.service';
 import { SavedMaterialsService } from './saved-materials.service';
@@ -128,6 +128,7 @@ export class AuthorController {
 
   @Post('materials/:id/submissions')
   @HttpCode(200)
+  @ApiOkResponse({ type: MaterialDetailDto })
   async submit(
     @Req() request: AuthorRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -142,7 +143,7 @@ export class AuthorController {
         expectedVersion: dto.expectedVersion,
       },
       request.correlationId,
-      true,
+      { youtubePublicationAllowed: dto.youtubePublicationAllowed },
     );
     return this.withEtag(response, material);
   }
